@@ -1,0 +1,99 @@
+import * as THREE from 'three';
+import type { Quality } from '../core/contracts';
+import { QUALITY } from '../data/quality';
+import spec from './materials.json';
+import * as S from './shaders';
+import type { TextureSet } from './textures';
+
+export interface EnvUniforms {
+  uTime: THREE.IUniform<number>; uNight: THREE.IUniform<number>; uWet: THREE.IUniform<number>; uWind: THREE.IUniform<number>; uPower: THREE.IUniform<number>;
+  uSkyTop: THREE.IUniform<THREE.Color>; uSkyHorizon: THREE.IUniform<THREE.Color>;
+}
+export type UberFlag = 'FOLIAGE' | 'VEHICLE' | 'LITFRONT' | 'ANIMATED';
+type Shader = THREE.WebGLProgramParametersWithUniforms;
+
+/** Builds the few shared materials. Every world object uses one of them, so draw state rarely changes. */
+export class Materials {
+  readonly env: EnvUniforms = {
+    uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 0.3 }, uPower: { value: 1 },
+    uSkyTop: { value: new THREE.Color(0.2, 0.42, 0.75) }, uSkyHorizon: { value: new THREE.Color(0.75, 0.7, 0.6) },
+  };
+  private readonly made: THREE.Material[] = [];
+
+  constructor(private readonly tex: TextureSet, private readonly quality: Quality) {}
+
+  uber(flags: UberFlag[], extra: Record<string, THREE.IUniform> = {}): THREE.Material {
+    const mat = this.create();
+    mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])), ...this.tier() };
+    if (flags.includes('FOLIAGE') && !flags.includes('LITFRONT')) mat.side = THREE.DoubleSide;
+    this.patch(mat, `uber-${flags.join('-')}`, (s) => {
+      Object.assign(s.uniforms, this.env, extra, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, tSign: { value: this.tex.signs }, tBanner: { value: this.tex.banners }, tBill: { value: this.tex.billboards }, tLeaf: { value: this.tex.foliage } });
+      s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.VERT_PARS}`, '#include <begin_vertex>': S.VERT_BEGIN, '#include <project_vertex>': S.VERT_WORLD });
+      if (flags.includes('ANIMATED')) s.vertexShader = inject(s.vertexShader, { '#include <beginnormal_vertex>': 'kSkin = skinAt(int(aAnim.x)) * (1. - aAnim.z) + skinAt(int(aAnim.y)) * aAnim.z;\nvec3 objectNormal = mat3(kSkin) * normal;' });
+      s.fragmentShader = this.fragment(s.fragmentShader, S.FRAG_PARS, S.FRAG_ALBEDO, S.FRAG_NORMAL, S.FRAG_OUT);
+      // Leaf normals follow the crown, so they often face away from the viewer: any reflection there turns the leaf white.
+      if (flags.includes('FOLIAGE') && s.fragmentShader.includes('#include <lights_physical_fragment>')) s.fragmentShader = inject(s.fragmentShader, { '#include <lights_physical_fragment>': '#include <lights_physical_fragment>\nif (kKind == 12) { material.specularColor = vec3(0.); material.specularColorBlended = vec3(0.); material.specularF90 = 0.; }' });
+    });
+    return mat;
+  }
+
+  ground(): THREE.Material {
+    const mat = this.create();
+    mat.defines = { ...mat.defines, ...this.tier() };
+    this.patch(mat, 'ground', (s) => {
+      Object.assign(s.uniforms, this.env, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, uDirt: { value: spec.layers.indexOf('Dirt') } });
+      s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.GROUND_VERT_PARS}`, '#include <begin_vertex>': S.GROUND_VERT_BEGIN, '#include <project_vertex>': S.GROUND_VERT_PROJECT });
+      s.fragmentShader = this.fragment(s.fragmentShader, S.GROUND_FRAG_PARS, S.GROUND_FRAG_ALBEDO, S.GROUND_FRAG_NORMAL, S.GROUND_FRAG_OUT);
+    });
+    return mat;
+  }
+
+  /** Depth-only material for shadows of foliage and animated people. */
+  depth(kind: 'FOLIAGE' | 'ANIMATED', extra: Record<string, THREE.IUniform> = {}): THREE.Material {
+    const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+    mat.defines = { ...mat.defines, [kind]: '' };
+    this.patch(mat, `depth-${kind}`, (s) => {
+      Object.assign(s.uniforms, this.env, extra, { tLeaf: { value: this.tex.foliage } });
+      s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.VERT_PARS}`, '#include <begin_vertex>': (kind === 'ANIMATED' ? 'kSkin = skinAt(int(aAnim.y));\n' : '') + S.VERT_BEGIN });
+      if (kind === 'FOLIAGE') s.fragmentShader = inject(s.fragmentShader, { '#include <common>': '#include <common>\nvarying vec2 vT; flat varying vec4 vMat; uniform sampler2D tLeaf;', '#include <map_fragment>': 'if (int(vMat.y + .5) == 12 && texture2D(tLeaf, vT).a < .42) discard;' });
+    });
+    return mat;
+  }
+
+  dispose(): void {
+    for (const m of this.made) m.dispose();
+    for (const t of Object.values(this.tex) as (THREE.Texture | null)[]) t?.dispose();
+  }
+
+  private create(): THREE.MeshStandardMaterial | THREE.MeshLambertMaterial {
+    return this.quality === 'low' ? new THREE.MeshLambertMaterial() : new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  }
+
+  private tier(): Record<string, string> {
+    if (this.quality === 'low') return {};
+    return { DETAIL: '', REFLECT: '', NORMAL_SCALE: QUALITY[this.quality].normalScale };
+  }
+
+  private fragment(src: string, pars: string, albedo: string, normal: string, out: string): string {
+    const map: Record<string, string> = { '#include <common>': `#include <common>\n${pars}`, '#include <map_fragment>': albedo, '#include <opaque_fragment>': out };
+    map['#include <normal_fragment_maps>'] = normal;
+    if (src.includes('#include <roughnessmap_fragment>')) map['#include <roughnessmap_fragment>'] = 'float roughnessFactor = kRough;';
+    return inject(src, map);
+  }
+
+  private patch(mat: THREE.Material, key: string, fn: (s: Shader) => void): void {
+    mat.onBeforeCompile = fn;
+    mat.customProgramCacheKey = () => `${key}-${this.quality}`;
+    this.made.push(mat);
+  }
+}
+
+/** Fails loudly if a Three.js update renames a chunk. */
+function inject(src: string, map: Record<string, string>): string {
+  let out = src;
+  for (const [token, code] of Object.entries(map)) {
+    if (!out.includes(token)) throw new Error(`Shader chunk ${token} not found`);
+    out = out.replace(token, () => code);
+  }
+  return out;
+}

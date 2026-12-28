@@ -1,0 +1,31 @@
+.touch { position: absolute; inset: 0; pointer-events: auto; touch-action: none; direction: ltr; --t: clamp(50px, 14.5vh, 74px); --gap: 9px; }
+.tbtn { display: grid; place-items: center; width: var(--t); height: var(--t); padding: 0; border: 0; border-radius: 50%; color: var(--bone); background: rgb(15 21 45 / 0.6); box-shadow: inset 0 0 0 2px rgb(246 236 216 / 0.65); pointer-events: auto; touch-action: none; transition: transform 90ms ease-out, background-color 90ms ease-out, opacity 120ms ease-out; }
+.tbtn .ico { width: 48%; height: 48%; }
+.tbtn.down { transform: scale(0.93); background: var(--madder); }
+.tbtn.off { opacity: 0; pointer-events: none; }
+.stick { position: absolute; left: -64px; top: -64px; width: 128px; height: 128px; border-radius: 50%; background: rgb(15 21 45 / 0.4); box-shadow: inset 0 0 0 2px rgb(246 236 216 / 0.6); pointer-events: none; }
+.stick.sprinting { box-shadow: inset 0 0 0 4px var(--gold); }
+.stick i { position: absolute; inset: 37px; border-radius: 50%; background: var(--bone); box-shadow: inset 0 0 0 6px var(--madder), 0 3px 8px rgb(6 8 22 / 0.4); }
+.touch-left, .touch-right { position: absolute; bottom: calc(var(--sb) + 14px); pointer-events: none; }
+.touch-left { left: calc(var(--sl) + 16px); } .touch-right { right: calc(var(--sr) + 14px); display: flex; flex-direction: column; align-items: flex-end; gap: var(--gap); }
+.steer { display: flex; gap: 14px; }
+.steer .tbtn { width: calc(var(--t) * 1.28); height: calc(var(--t) * 1.28); }
+.wheel { position: relative; width: clamp(120px, 40vh, 190px); aspect-ratio: 1; border-radius: 50%; pointer-events: auto; touch-action: none; background: radial-gradient(circle, transparent 61%, rgb(15 21 45 / 0.75) 62%); box-shadow: inset 0 0 0 2px rgb(246 236 216 / 0.7); }
+.wheel i { position: absolute; inset: 0; transform: rotate(var(--turn, 0rad)); border-radius: 50%; background: linear-gradient(var(--bone), var(--bone)) 50% 0 / 10px 19% no-repeat, linear-gradient(rgb(15 21 45 / 0.75), rgb(15 21 45 / 0.75)) 50% 50% / 92% 13% no-repeat, linear-gradient(rgb(15 21 45 / 0.75), rgb(15 21 45 / 0.75)) 50% 100% / 13% 50% no-repeat; }
+.wheel i::after { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: var(--madder); box-shadow: 0 0 0 2px var(--bone); }
+.pad { display: grid; gap: var(--gap); justify-items: center; align-items: end; }
+.foot { grid-template: '. crouch' 'sprint jump' / auto auto; }
+.foot .t-jump { grid-area: jump; } .foot .t-sprint { grid-area: sprint; } .foot .t-crouch { grid-area: crouch; }
+.drive { grid-template: 'tuner lamps horn' 'handbrake brake gas' / auto auto auto; }
+.t-gas { grid-area: gas; } .t-brake { grid-area: brake; } .t-handbrake { grid-area: handbrake; } .t-horn { grid-area: horn; } .t-lamps { grid-area: lamps; } .t-tuner { grid-area: tuner; }
+.t-gas { height: calc(var(--t) * 1.45); border-radius: calc(var(--t) / 2); background: rgb(29 107 87 / 0.8); }
+.t-lamps, .t-tuner { transform-origin: bottom; width: 48px; height: 48px; }
+.context { display: flex; gap: var(--gap); }
+.t-use, .t-enter { background: var(--gold); color: #24160a; box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4.5px #7a3d10; }
+.touch-menu { position: absolute; top: calc(var(--st) + 6px); right: calc(var(--sr) + 8px); display: flex; gap: 4px; }
+.touch-menu .tbtn { width: 48px; height: 48px; border-radius: 8px; box-shadow: none; }
+[data-hand='left'] .touch-left { left: auto; right: calc(var(--sr) + 16px); }
+[data-hand='left'] .touch-right { right: auto; left: calc(var(--sl) + 14px); align-items: flex-start; }
+[data-hand='left'] .foot { grid-template: 'crouch .' 'jump sprint' / auto auto; }
+[data-hand='left'] .drive { grid-template: 'horn lamps tuner' 'gas brake handbrake' / auto auto auto; }
+[data-hand='left'] .context { flex-direction: row-reverse; }

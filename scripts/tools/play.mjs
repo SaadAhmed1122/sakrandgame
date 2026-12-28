@@ -1,0 +1,23 @@
+// First-run check in headless Chrome: node scripts/tools/play.mjs <outdir> [quality] [WxH] [touch]
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+const [out, q = 'high', size = '1600x900', touch] = process.argv.slice(2), [w, h] = size.split('x').map(Number);
+const server = await createServer({ server: { port: 5230, strictPort: false, hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: touch ? 2 : 1 });
+page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console.log(`[${m.type()}]`, m.text().slice(0, 700)); }); page.on('pageerror', (e) => console.log('[pageerror]', e.stack?.slice(0, 700)));
+const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
+const info = () => page.evaluate(() => { const g = window.game, v = g.sim?.view; return { state: g.parts.state.state, fps: window.__fps?.(), pos: v && [v.player.pose.x, v.player.pose.y, v.player.pose.z].map((n) => +n.toFixed(1)), veh: v?.player.vehicleId, cars: v?.vehicles.length, npcs: v?.npcs.length, hud: v && { money: v.hud.money, stars: v.hud.stars, prompt: v.hud.prompt?.text.en, mission: v.hud.mission?.objective.en } }; });
+await page.goto(`${server.resolvedUrls.local[0]}?dev&q=${q}`);
+await page.waitForFunction('window.game', null, { timeout: 60000 });
+await page.evaluate(() => { let n = 0, t = performance.now(), f = 0; const k = () => { n++; const d = performance.now() - t; if (d > 1000) { f = Math.round((n * 1000) / d); n = 0; t = performance.now(); } requestAnimationFrame(k); }; k(); window.__fps = () => f; });
+await page.waitForTimeout(2500); await shot('p1_title'); console.log('title', JSON.stringify(await info()));
+const { intents } = await page.evaluate(async () => { const m = await import('/src/core/bus.ts'); window.intents = m.intents; return {}; });
+await page.evaluate(() => window.intents.emit('newGame', { difficulty: 'normal' }));
+await page.waitForTimeout(500); await shot('p2_loading');
+await page.waitForFunction("window.game.parts.state.state === 'PLAYING'", null, { timeout: 40000 });
+await page.waitForTimeout(3000); await shot('p3_start'); console.log('start', JSON.stringify(await info()));
+await page.keyboard.down('KeyW'); await page.waitForTimeout(2500); await shot('p4_walk'); await page.keyboard.up('KeyW'); console.log('walk', JSON.stringify(await info()));
+await page.keyboard.press('Escape'); await page.waitForTimeout(600); await shot('p5_pause'); console.log('pause', JSON.stringify(await info()));
+await page.evaluate(() => window.intents.emit('resume', {})); await page.waitForTimeout(1500); console.log('resume', JSON.stringify(await info()));
+await browser.close(); await server.close(); process.exit(0);

@@ -1,0 +1,44 @@
+import type { Quality } from '../core/contracts';
+
+/** Everything that differs between the quality levels. Budgets and measurements: docs/ASSET_PIPELINE.md. */
+export interface QualityProfile {
+  /** Highest device pixel ratio that is drawn. */
+  pixelCap: number;
+  anisotropy: number;
+  /** Texture sizes in pixels: which folder is loaded, and what is kept on the graphics card. Detail 0 = no normal maps. */
+  textures: { file: 512 | 1024; albedo: number; detail: number; signs: 'sign_atlas' | 'sign_atlas_low' | 'sign_atlas_min' };
+  normalScale: string;
+  shadow: { size: number; width: number; bias: number; casters: number } | null;
+  /** Metres. lod0 and landmark0: full models up to here. lod1: simple models up to here, plain boxes beyond. */
+  city: { lod0: number; lod1: number; landmark0: number; far: number; wires: number };
+  /** Metres at which fog hides 95 percent in clear weather. */
+  fogReach: number;
+  vehicleLod: number;
+  personLod: number;
+  crops: { reach: number; cap: number };
+  lamps: number;
+  /** Share of the full number of people and vehicles. Missions never depend on it. */
+  density: number;
+  effects: { particles: number; emit: number; rain: number; dust: number; clouds: boolean };
+}
+
+export const QUALITY: Readonly<Record<Quality, QualityProfile>> = {
+  low: {
+    pixelCap: 1, anisotropy: 1, textures: { file: 512, albedo: 256, detail: 0, signs: 'sign_atlas_min' }, normalScale: '0.8', shadow: null,
+    city: { lod0: 34, lod1: 130, landmark0: 90, far: 650, wires: 110 }, fogReach: 600, vehicleLod: 26, personLod: 11,
+    crops: { reach: 24, cap: 380 }, lamps: 24, density: 0.4, effects: { particles: 260, emit: 0.35, rain: 350, dust: 9, clouds: false },
+  },
+  medium: {
+    pixelCap: 1.5, anisotropy: 4, textures: { file: 512, albedo: 512, detail: 256, signs: 'sign_atlas_low' }, normalScale: '0.8', shadow: { size: 2048, width: 80, bias: 0.09, casters: 60 },
+    city: { lod0: 48, lod1: 190, landmark0: 130, far: 1100, wires: 240 }, fogReach: 1050, vehicleLod: 42, personLod: 18,
+    crops: { reach: 38, cap: 900 }, lamps: 70, density: 0.6, effects: { particles: 620, emit: 0.65, rain: 900, dust: 18, clouds: true },
+  },
+  high: {
+    pixelCap: 2, anisotropy: 8, textures: { file: 1024, albedo: 1024, detail: 512, signs: 'sign_atlas' }, normalScale: '1.0', shadow: { size: 4096, width: 140, bias: 0.06, casters: 110 },
+    city: { lod0: 95, lod1: 340, landmark0: 260, far: 2600, wires: 240 }, fogReach: 2400, vehicleLod: 90, personLod: 38,
+    crops: { reach: 70, cap: 3200 }, lamps: 70, density: 1, effects: { particles: 1500, emit: 1, rain: 2200, dust: 34, clouds: true },
+  },
+};
+
+/** Models that exist only to throw shadows are on this layer: the shadow camera sees it, the player's camera does not. */
+export const SHADOW_LAYER = 1;

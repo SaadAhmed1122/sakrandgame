@@ -1,0 +1,50 @@
+# File map and extension guide
+
+| Folder | Holds | May import |
+|---|---|---|
+| `src/core` | Contracts between modules, event bus | nothing |
+| `src/engine` | Loop, state machine, input, vehicle physics, collision, road graph, saves | core |
+| `src/world` | City data queries, static colliders | core |
+| `src/gameplay` | The simulation: player, traffic, people, police, missions, economy. No Three.js, no DOM | core, engine, data |
+| `src/data` | Balance, shops, missions index, interface texts | core |
+| `src/render` | Three.js drawing of the city and everything that moves | core |
+| `src/fx`, `src/audio`, `src/ui` | Sky, weather and particles; synthesised sound; HUD, menus and touch controls | core |
+| `src/game.ts` | Joins the parts; owns begin, save, retry, ending | all |
+| `game/data`, `game/assets` | Compiled city, source models (GLB) and textures (PNG) | |
+| `public/assets` | Packed files that the game downloads, written by `scripts/build_assets.mjs` | |
+| `scripts/blender` | Blender sources of every model; `scripts/data` the map compiler | |
+| `archive/godot` | The first, abandoned desktop version. Nothing uses it | |
+
+**A mission.** Add a `MissionDef` to `src/gameplay/content/chapterN.ts`: place, giver, reward and a list of objectives (`talk`, `goto`, `enter_vehicle`, `drive_to`, `deliver`, `checkpoints`, `escort`, `photo`, `follow`, `lose_wanted`, `minigame`, ...). Missions run in list order, and the last one ends the story. Check it with `MISSION=<id> npx vitest run tests/gameplay/missions.bot`.
+
+**A real shop or office.** Add one line to `scripts/data/shops.txt` (id, kind, latitude, longitude, names in three languages), then run `scripts/tools/make_signs.py` for its signboard, `.venv/bin/python scripts/data/compile_city.py`, `scripts/tools/check_lanes.py` and `node scripts/build_assets.mjs`. The compiler replaces the invented building at that spot and stops if there is no room. The sign atlas has 192 cells and is nearly full. New lines go at the end, or the later signs move.
+
+**A shop mission.** Add it to `src/gameplay/content/shopMissions.ts`. These are open from the start and do not touch the story. Their pronunciation goes in `scripts/voice/shops.hi.txt`.
+
+**A shop where things can be bought.** Add it to `src/data/shops.ts`. A new suit also needs its colour in `OUTFIT` in `src/render/peopleRenderer.ts`.
+
+**A vehicle.** Add the id to `VEHICLE_IDS`, a tuning in `src/engine/tunings.ts`, camera distance in `src/render/cameraRig.ts`, paint in `src/render/entityRenderer.ts`, and the model in `scripts/blender/vehicles` (named as in `docs/ASSET_CONTRACT.md`). Then run `node scripts/build_assets.mjs`.
+
+**A building or prop.** Build it in `scripts/blender`, place it in `scripts/data/compile_city.py`, then run the compiler, `scripts/tools/check_lanes.py` and `node scripts/build_assets.mjs`.
+
+**A text.** Add the key to all three languages in `src/data/ui_strings.json`; a test fails if one is missing.
+
+**Balance.** Prices, damage, police and difficulty are in `src/data/balance.ts`.
+
+### Add or change a spoken line
+
+1. Write the line with `say(who, english, urdu)` in `src/gameplay/content/`.
+2. Add the pronunciation in Devanagari at the same position in `scripts/voice/story.hi.txt`, `street.hi.txt` or `shops.hi.txt`. The order must match the source.
+3. Run `python scripts/voice/build_voices.py kokoro.onnx voices.bin [--only=who] [--missing]` with `kokoro-onnx` installed. New characters need an entry in `CAST`.
+4. Add the Sindhi sentence at the same position in `scripts/voice/story.sd.txt` (story, then street, then shops) and run `python scripts/voice/build_story_sd.py <model folder> [--only=who]` with `onnxruntime` installed. It names every word that needs a pronunciation in `sindhi_words.txt`.
+5. `npx vitest run tests/gameplay/talk.test.ts` names every line without a recording.
+
+### Add a conversation to the streets
+
+1. Pick sentences from `validated_sentences.tsv` of the Common Voice Sindhi corpus and add them to `src/gameplay/content/overheard.ts`, letter for letter.
+2. Run `python scripts/voice/build_sindhi.py <corpus>/sd` (needs numpy and ffmpeg). It lists sentences it cannot find.
+3. `npx vitest run tests/gameplay/gossip.test.ts`. For Urdu, add a `c(...)` entry to `OVERHEARD_UR` or `REMARKS_UR` and run `python scripts/voice/build_urdu.py <folder with the .parquet files>` (needs numpy, pyarrow and ffmpeg). It stops when no single reader has all lines of a role. Groups of people are placed by `RINGS` in `src/gameplay/anchors.ts`.
+
+### Add a song or a station
+
+Put the MP3 in `public/assets/music`, add its title to `src/audio/tracks.ts` (the file name is the title in lower case with underscores) and its author to `CREDITS.md` and `credits.sound_text`. A new station also needs `RADIO_STATIONS` in `playerDriving.ts` and `radio.N` in the three languages.

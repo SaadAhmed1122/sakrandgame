@@ -1,0 +1,132 @@
+# Real shops, offices, banks, schools and prayer halls of Sakrand. One per line:
+# id | kind | lat | lon | sign cell already in the atlas, or - | building, or - for a shop front | English | Urdu | Sindhi
+# Names and approximate positions only, read from public map listings in December 2026. No logos, photos or phone numbers.
+faqeer_grocery|grocery|26.139584|68.273405|-|-|Faqeer Mohammad Grocery Shop|فقیر محمد گروسری شاپ|فقير محمد گروسري شاپ
+hanif_store|grocery|26.14013|68.27300|17|-|Hanif M General Store|حنیف ایم جنرل اسٹور|حنيف ايم جنرل اسٽور
+imran_kiryana|grocery|26.14013|68.27243|-|-|Imran Kiryana Store|عمران کریانہ اسٹور|عمران ڪرياڻو اسٽور
+muslim_shah|grocery|26.13881|68.27294|-|-|Muslim Shah Jadoon Karyana|مسلم شاہ جدون کریانہ|مسلم شاهه جدون ڪرياڻو
+danyal_store|grocery|26.13969|68.27169|27|-|Danyal General Store|دانیال جنرل اسٹور|دانيال جنرل اسٽور
+saleem_memon|grocery|26.13878|68.27285|-|-|Saleem Memon General Store|سلیم میمن جنرل اسٹور|سليم ميمڻ جنرل اسٽور
+shafi_store|grocery|26.13848|68.27248|-|-|M Shafi General Store|ایم شفیع جنرل اسٹور|ايم شفيع جنرل اسٽور
+abdul_samad|grocery|26.13949|68.27235|-|-|Abdul Samad General Store|عبدالصمد جنرل اسٹور|عبدالصمد جنرل اسٽور
+hamid_khair|grocery|26.13898|68.27261|-|-|Hamid Khair M General Store|حامد خیر ایم جنرل اسٹور|حامد خير ايم جنرل اسٽور
+murk_store|grocery|26.14106|68.27279|14|-|Murk General Store|مرک جنرل اسٹور|مرڪ جنرل اسٽور
+mama_shop|grocery|26.14097|68.27268|-|-|S General Store, Mama Ki Shop|ایس جنرل اسٹور، ماما کی شاپ|ايس جنرل اسٽور، ماما جو دڪان
+khalsa_mart|grocery|26.14101|68.27280|-|-|Khalsa Super Mart|خالصہ سپر مارٹ|خالصا سپر مارٽ
+fine_store|grocery|26.13622|68.27327|-|-|Fine General Store|فائن جنرل اسٹور|فائن جنرل اسٽور
+santosh_store|grocery|26.13655|68.27307|-|-|Santosh General Store|سنتوش جنرل اسٹور|سنتوش جنرل اسٽور
+jamali_karyana|grocery|26.13680|68.27401|-|-|Jamali Karyana Shop|جمالی کریانہ شاپ|جمالي ڪرياڻو شاپ
+mola_bux|grocery|26.13876|68.27447|-|-|Mola Bux Jamali Kiryana|مولا بخش جمالی کریانہ|مولا بخش جمالي ڪرياڻو
+hussaini_store|grocery|26.13906|68.27547|-|-|Hussaini General Store|حسینی جنرل اسٹور|حسيني جنرل اسٽور
+shahid_store|grocery|26.13320|68.27247|-|-|Shahid General Store|شاہد جنرل اسٹور|شاهد جنرل اسٽور
+shahzad_store|grocery|26.13222|68.27689|-|-|Shahzad General Store|شہزاد جنرل اسٹور|شهزاد جنرل اسٽور
+hafiz_kiryana|grocery|26.13116|68.27769|-|-|Hafiz Kiryana & General Store|حافظ کریانہ اینڈ جنرل اسٹور|حافظ ڪرياڻو ۽ جنرل اسٽور
+bismillah_karyana|grocery|26.13665|68.26834|-|-|Bismillah Karyana Store|بسم اللہ کریانہ اسٹور|بسم الله ڪرياڻو اسٽور
+asad_abbas|grocery|26.13690|68.26859|-|-|Asad Abbas Karyana Store|اسد عباس کریانہ اسٹور|اسد عباس ڪرياڻو اسٽور
+bilal_super|grocery|26.14180|68.26845|-|-|Bilal Super Store|بلال سپر اسٹور|بلال سپر اسٽور
+khaskheli_kiryana|grocery|26.14478|68.27274|-|-|Khaskheli Kiryana Store|خاصخیلی کریانہ اسٹور|خاصخيلي ڪرياڻو اسٽور
+himat_ali|grocery|26.14402|68.27288|-|-|Himat Ali Kiryana Store|ہمت علی کریانہ اسٹور|همت علي ڪرياڻو اسٽور
+zahid_store|grocery|26.14658|68.27470|-|-|Zahid General Store|زاہد جنرل اسٹور|زاهد جنرل اسٽور
+sheraz_store|grocery|26.13838|68.26024|-|-|Sheraz Super Store|شیراز سپر اسٹور|شيراز سپر اسٽور
+mehran_store|grocery|26.13852|68.26244|-|-|Mehran General Store|مہران جنرل اسٹور|مهراڻ جنرل اسٽور
+joya_shop|grocery|26.13433|68.27859|-|-|Joya Shop|جویا شاپ|جويا شاپ
+sajjirad_shop|grocery|26.13932|68.28341|-|-|Sajjirad Shop|سجیراڈ شاپ|سجيراڊ شاپ
+sherazi_shop|grocery|26.13619|68.27344|-|-|SherAzi Shop|شیرازی شاپ|شيرازي شاپ
+ali_pan|food|26.14049|68.27330|-|-|Ali Pan Shop|علی پان شاپ|علي پان شاپ
+wahid_dryfruit|grocery|26.13176|68.27711|-|-|New Wahid Dry Fruit|نیو واحد ڈرائی فروٹ|نيو واحد ڊراءِ فروٽ
+jamali_milk|food|26.13312|68.27474|-|-|Jamali Milk Shop|جمالی ملک شاپ|جمالي کير شاپ
+lakho_poultry|food|26.13868|68.27275|-|-|Lakho Poultry Shop|لاکھو پولٹری شاپ|لاکو پولٽري شاپ
+wakil_poultry|food|26.13869|68.27261|-|-|Wakil Poultry Shop|وکیل پولٹری شاپ|وڪيل پولٽري شاپ
+haji_sweets|food|26.13933|68.27391|-|-|Haji Sweets & Bakers|حاجی سویٹس اینڈ بیکرز|حاجي سوئيٽس ۽ بيڪرز
+al_falah|food|26.13821|68.27382|-|-|Al-Falah Sweets & Bakers|الفلاح سویٹس اینڈ بیکرز|الفلاح سوئيٽس ۽ بيڪرز
+bread_bites|food|26.14643|68.27472|-|-|Bread & Bites Cafe|بریڈ اینڈ بائٹس کیفے|بريڊ ۽ بائٽس ڪيفي
+dilshad_hotel|food|26.14074|68.27321|-|-|Dilshad Hotel|دلشاد ہوٹل|دلشاد هوٽل
+kareem_hotel|food|26.14085|68.26880|-|-|Kareem Hotel|کریم ہوٹل|ڪريم هوٽل
+mashaallah_hotel|food|26.13805|68.25982|-|-|New Mashaallah Hotel|نیو ماشاءاللہ ہوٹل|نيو ماشاءالله هوٽل
+makkah_hotel|food|26.14662|68.27439|-|-|New Al-Makkah Hotel|نیو المکہ ہوٹل|نيو المڪه هوٽل
+alnoor_cloth|clothes|26.14014|68.27291|-|-|Al Noor Cloth Shop|النور کلاتھ شاپ|النور ڪپڙي جو دڪان
+zeeshan_cloth|clothes|26.14000|68.27243|-|-|Zeeshan Cloth Center|ذیشان کلاتھ سینٹر|ذيشان ڪلاٿ سينٽر
+alfayaz_cloth|clothes|26.13901|68.27277|-|-|Al Fayaz Cloth House|الفیاض کلاتھ ہاؤس|الفياض ڪلاٿ هائوس
+aziz_cloth|clothes|26.13921|68.27287|-|-|Hafiz Abdul Aziz Cloth House|حافظ عبدالعزیز کلاتھ ہاؤس|حافظ عبدالعزيز ڪلاٿ هائوس
+hania_fashion|clothes|26.14077|68.27167|-|-|Hania Clothings Fashion|ہانیہ کلودنگ فیشن|هانيه ڪلوڊنگ فيشن
+womens_collection|clothes|26.13964|68.27157|-|-|Official Womens Collection|آفیشل ویمنز کلیکشن|آفيشل ويمينز ڪليڪشن
+master_uniform|clothes|26.14036|68.27272|-|-|The Master Uniform|دی ماسٹر یونیفارم|دي ماسٽر يونيفارم
+jamshed_cloth|clothes|26.14163|68.27263|-|-|Jamshed Hayat Cloth House|جمشید حیات کلاتھ ہاؤس|جمشيد حيات ڪلاٿ هائوس
+kf_bangles|clothes|26.14071|68.27245|-|-|KF Bangles Store|کے ایف بینگلز اسٹور|ڪي ايف چوڙين جو اسٽور
+kounj_cosmetics|clothes|26.14049|68.27189|24|-|Kounj Cosmetics & Garments|کونج کاسمیٹکس اینڈ گارمنٹس|ڪونج ڪاسميٽڪس ۽ گارمينٽس
+dukaan_cosmetics|clothes|26.14069|68.27245|-|-|One Dukaan Cosmetics|ون دکان کاسمیٹکس|ون دڪان ڪاسميٽڪس
+meer_hadi_gifts|clothes|26.14086|68.27232|-|-|Meer Hadi Gift Center|میر ہادی گفٹ سینٹر|مير هادي گفٽ سينٽر
+macca_perfumes|clothes|26.13797|68.27270|-|-|Macca Perfumes House|مکہ پرفیومز ہاؤس|مڪه پرفيومز هائوس
+sajid_mobile|mobile|26.13906|68.27261|-|-|Sajid Mobile Shop|ساجد موبائل شاپ|ساجد موبائل شاپ
+khadim_mobile|mobile|26.14244|68.27211|-|-|Khadim Mobile Shop|خادم موبائل شاپ|خادم موبائل شاپ
+hussaini_mobile|mobile|26.14152|68.27237|-|-|Al Hussaini Mobile Shop|الحسینی موبائل شاپ|الحسيني موبائل شاپ
+syed_mobile|mobile|26.14050|68.27330|-|-|Syed Mobile Zone|سید موبائل زون|سيد موبائل زون
+jamali_mobile|mobile|26.14002|68.27322|-|-|Jamali Mobile Zone|جمالی موبائل زون|جمالي موبائل زون
+saim_lakho|mobile|26.13899|68.27345|-|-|Saim Lakho Mobile Zone|صائم لاکھو موبائل زون|صائم لاکو موبائل زون
+laghari_comm|mobile|26.13901|68.27338|-|-|Laghari Communication|لغاری کمیونیکیشن|لغاري ڪميونيڪيشن
+nayyar_comm|mobile|26.13910|68.27215|-|-|Nayyar Communication|نیر کمیونیکیشن|نير ڪميونيڪيشن
+sakrand_comm|mobile|26.13607|68.27270|-|-|Sakrand Communication Center|سکرنڈ کمیونیکیشن سینٹر|سڪرنڊ ڪميونيڪيشن سينٽر
+mobile_doctor|mobile|26.13651|68.27153|-|-|Mobile Doctor|موبائل ڈاکٹر|موبائل ڊاڪٽر
+bhutto_mobile|mobile|26.13618|68.27050|-|-|Bindaas Bhutto Mobile Zone|بنداس بھٹو موبائل زون|بنداس ڀٽو موبائل زون
+mukhi_mobile|mobile|26.13981|68.26910|-|-|Mukhi Vishaal Mobile Shop|مکھی وشال موبائل شاپ|مکي وشال موبائل شاپ
+color_photo|mobile|26.13612|68.27232|-|-|Sindhri Color Photo Studio|سندھڑی کلر فوٹو اسٹوڈیو|سنڌڙي ڪلر فوٽو اسٽوڊيو
+hashir_medical|medical|26.14574|68.27345|-|-|Hashir Medical Store|حاشر میڈیکل اسٹور|حاشر ميڊيڪل اسٽور
+arif_medical|medical|26.13730|68.27368|-|-|Arif Hussain Medical Store|عارف حسین میڈیکل اسٹور|عارف حسين ميڊيڪل اسٽور
+ali_medical|medical|26.13890|68.27245|-|-|Ali Medical Store|علی میڈیکل اسٹور|علي ميڊيڪل اسٽور
+v_care|medical|26.13975|68.27356|-|-|V Care Pharma|وی کیئر فارما|وي ڪيئر فارما
+rawal_medical|medical|26.13821|68.27382|-|-|Rawal Medical Store|راول میڈیکل اسٹور|راول ميڊيڪل اسٽور
+new_hussain_medical|medical|26.13953|68.27397|-|-|New Hussain Medical Store|نیو حسین میڈیکل اسٹور|نيو حسين ميڊيڪل اسٽور
+bashir_medical|medical|26.14053|68.27068|-|-|Bashir & Sons Medical Store|بشیر اینڈ سنز میڈیکل اسٹور|بشير ۽ سنز ميڊيڪل اسٽور
+sindh_veterinary|medical|26.13697|68.27414|-|-|Sindh Veterinary Store|سندھ ویٹرنری اسٹور|سنڌ ويٽرنري اسٽور
+jalbani_pesticide|medical|26.13644|68.27352|-|-|Jalbani Pesticide & Fertiliser|جلبانی کھاد اینڈ زرعی ادویات|جلباڻي ڀاڻ ۽ زرعي دوائون
+kazmi_medical|clinic|26.14155|68.27396|-|-|Kazmi Medical Center|کاظمی میڈیکل سینٹر|ڪاظمي ميڊيڪل سينٽر
+al_haseeb|clinic|26.14374|68.25994|-|-|Al Haseeb Medical Centre|الحسیب میڈیکل سینٹر|الحسيب ميڊيڪل سينٽر
+samo_market|market|26.13977|68.27322|19|-|Mehboob Samo Market|محبوب سمو مارکیٹ|محبوب سمو مارڪيٽ
+sagheer_market|market|26.14055|68.27253|-|-|Haji Sagheer Khanzada Market|حاجی صغیر خانزادہ مارکیٹ|حاجي صغير خانزاده مارڪيٽ
+jamali_market|market|26.13849|68.27410|-|-|Jamali Market|جمالی مارکیٹ|جمالي مارڪيٽ
+naeem_autos|workshop|26.13896|68.26006|-|-|Naeem Auto Spare Parts|نعیم آٹو اسپیئر پارٹس|نعيم آٽو اسپيئر پارٽس
+cholistan_eng|workshop|26.13914|68.26000|-|-|Cholistan Engineering Works|چولستان انجینئرنگ ورکس|چولستان انجنيئرنگ ورڪس
+waseem_autos|workshop|26.13972|68.25865|-|-|Waseem Autos|وسیم آٹوز|وسيم آٽوز
+kashif_autos|workshop|26.13777|68.26535|-|-|New Kashif Autos|نیو کاشف آٹوز|نيو ڪاشف آٽوز
+khilji_battery|workshop|26.14304|68.26547|-|-|Khilji Battery|خلجی بیٹری|خلجي بيٽري
+fiaz_mechanic|workshop|26.14319|68.26644|-|-|Fiaz Auto Mechanic|فیاض آٹو مکینک|فياض آٽو مڪينڪ
+khokhar_autos|workshop|26.13473|68.27472|-|-|Khokhar Autos|کھوکھر آٹوز|کوکر آٽوز
+number_plates|workshop|26.14067|68.27002|-|-|Yasir Number Plates|یاسر نمبر پلیٹس|ياسر نمبر پليٽس
+hamid_electric|workshop|26.14313|68.26703|-|-|Hamid Electric Shop|حامد الیکٹرک شاپ|حامد اليڪٽرڪ شاپ
+meezan_bank|bank|26.13864|68.27276|-|LANDMARK_Bank|Meezan Bank|میزان بینک|ميزان بئنڪ
+ubl|bank|26.13973|68.27168|-|LANDMARK_Bank|United Bank|یونائیٹڈ بینک|يونائيٽيڊ بئنڪ
+mcb|bank|26.13890|68.27245|-|LANDMARK_Bank|MCB Bank|ایم سی بی بینک|ايم سي بي بئنڪ
+allied_bank|bank|26.13508|68.27397|-|LANDMARK_Bank|Allied Bank|الائیڈ بینک|الائيڊ بئنڪ
+askari_bank|bank|26.14240|68.26760|-|LANDMARK_Bank|Askari Bank|عسکری بینک|عسڪري بئنڪ
+nadra|office|26.15051|68.25658|-|LANDMARK_Office|NADRA Registration Center|نادرا رجسٹریشن سینٹر|نادرا رجسٽريشن سينٽر
+post_office|office|26.13538|68.27304|-|LANDMARK_Office|Sakrand Post Office|ڈاک خانہ سکرنڈ|پوسٽ آفيس سڪرنڊ
+town_office|office|26.13608|68.27388|-|LANDMARK_Office|Town Committee Office|ٹاؤن کمیٹی دفتر|ٽائون ڪاميٽي آفيس
+commissioner|office|26.13591|68.27905|-|LANDMARK_Office|Assistant Commissioner Office|دفتر اسسٹنٹ کمشنر|اسسٽنٽ ڪمشنر آفيس
+hesco_office|office|26.14621|68.26201|-|LANDMARK_Office|HESCO Office|حیسکو دفتر|حيسڪو آفيس
+education_office|office|26.13702|68.27190|-|LANDMARK_Office|Education Office|محکمہ تعلیم دفتر|تعليم کاتي جي آفيس
+sub_registrar|office|26.13501|68.27510|-|LANDMARK_Office|Sub Registrar Office|سب رجسٹرار دفتر|سب رجسٽرار آفيس
+passco|office|26.13632|68.27727|-|-|PASSCO Office|پاسکو دفتر|پاسڪو آفيس
+boys_high|school|26.13564|68.27499|-|LANDMARK_School|Govt Boys High School|گورنمنٹ بوائز ہائی اسکول|گورنمينٽ بوائز هاءِ اسڪول
+girls_high|school|26.13866|68.27664|-|LANDMARK_School|Govt Girls High School|گورنمنٹ گرلز ہائی اسکول|گورنمينٽ گرلز هاءِ اسڪول
+horizon|school|26.14199|68.26703|-|LANDMARK_School|The Horizon Schooling System|دی ہورائزن اسکولنگ سسٹم|دي هورائزن اسڪولنگ سسٽم
+urdu_school|school|26.13893|68.27603|-|-|Government Urdu School|گورنمنٹ اردو اسکول|گورنمينٽ اردو اسڪول
+oxford|school|26.14466|68.26278|-|LANDMARK_School|New Oxford Public School|نیو آکسفورڈ پبلک اسکول|نيو آڪسفورڊ پبلڪ اسڪول
+millat_school|school|26.14035|68.27473|-|-|Millat High School|ملت ہائی اسکول|ملت هاءِ اسڪول
+city_foundation|school|26.14040|68.27268|-|-|City Foundation School|سٹی فاؤنڈیشن اسکول|سٽي فائونڊيشن اسڪول
+sunway|school|26.13466|68.27372|-|-|The Sunway Public High School|دی سن وے پبلک ہائی اسکول|دي سن وي پبلڪ هاءِ اسڪول
+jinnah_school|school|26.14168|68.26865|-|-|Jinnah Public High School|جناح پبلک ہائی اسکول|جناح پبلڪ هاءِ اسڪول
+modern_school|school|26.14101|68.26999|-|-|Modern Public High School|ماڈرن پبلک ہائی اسکول|ماڊرن پبلڪ هاءِ اسڪول
+eagle_house|school|26.14056|68.27221|-|-|Eagle House Public School|ایگل ہاؤس پبلک اسکول|ايگل هائوس پبلڪ اسڪول
+rising_star|school|26.14040|68.27386|-|-|Rising Star Schooling System|رائزنگ اسٹار اسکولنگ سسٹم|رائزنگ اسٽار اسڪولنگ سسٽم
+artech|school|26.14050|68.27075|-|-|Artech Academy|آرٹیک اکیڈمی|آرٽيڪ اڪيڊمي
+monotechnic|school|26.13231|68.27928|-|LANDMARK_School|Govt Monotechnic Institute|گورنمنٹ مونو ٹیکنیک انسٹیٹیوٹ|گورنمينٽ مونوٽيڪنڪ انسٽيٽيوٽ
+faizan_shahi|mosque|26.13883|68.27307|-|LANDMARK_GreenMosque|Jamia Masjid Faizan e Madina|جامع مسجد فیضان مدینہ|جامع مسجد فيضان مدينه
+masjid_rehmania|mosque|26.14092|68.27417|-|LANDMARK_Mosque|Jamia Masjid Rehmania|جامع مسجد رحمانیہ|جامع مسجد رحمانيه
+tanki_masjid|mosque|26.14121|68.27457|-|-|Tanki Wari Masjid|ٹنکی والی مسجد|ٽانڪي واري مسجد
+masjid_murtaza|mosque|26.13688|68.26628|-|LANDMARK_Mosque|Masjid Ali ul Murtaza|مسجد علی المرتضیٰ|مسجد علي المرتضيٰ
+masjid_tooba|mosque|26.13346|68.27266|-|LANDMARK_Mosque|Masjid Tooba|مسجد طوبیٰ|مسجد طوبيٰ
+chandio_pump|fuel|26.14131|68.26981|-|LANDMARK_FuelStation|Chandio Petrol Pump|چانڈیو پیٹرول پمپ|چانڊيو پيٽرول پمپ
+noonari_fuel|fuel|26.13805|68.25979|-|LANDMARK_FuelStation|Noonari Filling Station|نوناری فلنگ اسٹیشن|نوناري فلنگ اسٽيشن
+rind_pump|fuel|26.14544|68.27402|-|LANDMARK_FuelStation|Rind Petrol Pump|رند پیٹرول پمپ|رند پيٽرول پمپ
+mallah_petroleum|fuel|26.12848|68.27968|-|LANDMARK_FuelStation|Mallah Petroleum|ملاح پیٹرولیم|ملاح پيٽروليم
+sindh_palace|hall|26.14208|68.26920|-|-|Sindh Palace Marriage Hall|سندھ پیلس شادی ہال|سنڌ پيلس شادي هال

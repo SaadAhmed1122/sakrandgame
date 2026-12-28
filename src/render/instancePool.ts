@@ -1,0 +1,57 @@
+import * as THREE from 'three';
+
+/** An InstancedMesh refilled every frame: begin(), push(), end(). */
+export class InstancePool {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly mat: Float32Array;
+  private readonly inst: Float32Array;
+  private readonly instAttr: THREE.InstancedBufferAttribute;
+  count = 0;
+
+  constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly capacity: number) {
+    const g = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(geometry.attributes)) g.setAttribute(k, a);
+    g.setIndex(geometry.index);
+    this.inst = new Float32Array(capacity * 4);
+    this.instAttr = new THREE.InstancedBufferAttribute(this.inst, 4);
+    this.instAttr.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aInst', this.instAttr);
+    this.mesh = new THREE.InstancedMesh(g, material, capacity);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false; // callers cull each instance
+    this.mesh.matrixAutoUpdate = false;
+    this.mesh.count = 0; this.mesh.visible = false;
+    this.mat = this.mesh.instanceMatrix.array as Float32Array;
+  }
+
+  begin(): void { this.count = 0; }
+
+  /** Copies one 16-float matrix from src at offset. Extra instances beyond capacity are dropped. */
+  push(src: ArrayLike<number>, offset: number, a: number, b: number, c: number, d: number): void {
+    if (this.count >= this.capacity) return;
+    const o = this.count * 16, m = this.mat;
+    for (let k = 0; k < 16; k++) m[o + k] = src[offset + k]!;
+    const i = this.count * 4;
+    this.inst[i] = a; this.inst[i + 1] = b; this.inst[i + 2] = c; this.inst[i + 3] = d;
+    this.count++;
+  }
+
+  end(): void {
+    const im = this.mesh.instanceMatrix;
+    this.mesh.count = this.count; this.mesh.visible = this.count > 0;
+    if (!this.count) return;
+    im.clearUpdateRanges(); im.addUpdateRange(0, this.count * 16); im.needsUpdate = true;
+    this.instAttr.clearUpdateRanges(); this.instAttr.addUpdateRange(0, this.count * 4); this.instAttr.needsUpdate = true;
+  }
+
+  dispose(): void { this.mesh.geometry.dispose(); this.mesh.dispose(); }
+}
+
+/** Writes a yaw-rotated, uniformly scaled transform in column-major order. */
+export function writeMatrix(out: Float32Array, o: number, x: number, y: number, z: number, yaw: number, s: number): void {
+  const c = Math.cos(yaw) * s, n = Math.sin(yaw) * s;
+  out[o] = c; out[o + 1] = 0; out[o + 2] = -n; out[o + 3] = 0;
+  out[o + 4] = 0; out[o + 5] = s; out[o + 6] = 0; out[o + 7] = 0;
+  out[o + 8] = n; out[o + 9] = 0; out[o + 10] = c; out[o + 11] = 0;
+  out[o + 12] = x; out[o + 13] = y; out[o + 14] = z; out[o + 15] = 1;
+}

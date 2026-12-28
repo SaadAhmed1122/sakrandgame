@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+import type { CityJson, Quality } from '../core/contracts';
+import { QUALITY } from '../data/quality';
+import { AssetPack, fetchOk } from './assetPack';
+import { CityRenderer } from './cityRenderer';
+import { createWires, cullByDistance, LightPools } from './dressing';
+import { VehicleRenderer } from './entityRenderer';
+import { createFarCity, updateFarCity } from './farCity';
+import { Fields } from './fields';
+import { Materials } from './materials';
+import { loadTextures } from './textures';
+
+/** At this many fog lengths less than 0.05 percent of the colour behind gets through. */
+const HIDDEN = 2.8;
+
+/** Everything that is always there: ground, buildings, crops, wires, vehicles. */
+export class WorldRenderer {
+  readonly scene = new THREE.Scene();
+  readonly city: CityRenderer; readonly vehicles: VehicleRenderer;
+  private readonly far: THREE.Group; private readonly wires: THREE.Group; private readonly fields: Fields; private readonly pools: LightPools;
+  private readonly tiles: THREE.Group; private detail = 1; private frame = 0;
+
+  private constructor(readonly pack: AssetPack, readonly materials: Materials, json: CityJson, readonly quality: Quality) {
+    this.city = new CityRenderer(pack, materials, json, quality);
+    this.vehicles = new VehicleRenderer(pack, materials, quality);
+    this.far = createFarCity(json, materials.env, this.city.farRange, QUALITY[quality].city.far);
+    this.wires = createWires(json);
+    this.fields = new Fields(pack, materials, json, quality);
+    this.pools = new LightPools(json, materials.env, quality);
+    this.tiles = this.ground();
+    this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh);
+  }
+
+  static async load(base: string, quality: Quality, anisotropy: number, onProgress: (r: number) => void): Promise<{ world: WorldRenderer; json: CityJson }> {
+    let a = 0, b = 0;
+    const report = (): void => onProgress(a * 0.45 + b * 0.55);
+    const [pack, tex, json] = await Promise.all([
+      AssetPack.open(base, (r) => { a = r; report(); }),
+      loadTextures(base, quality, anisotropy, (r) => { b = r; report(); }),
+      fetchOk(`${base}city.json`).then((r) => r.json() as Promise<CityJson>),
+    ]);
+    return { world: new WorldRenderer(pack, new Materials(tex, quality), json, quality), json };
+  }
+
+  update(camera: THREE.PerspectiveCamera, focusX: number, focusZ: number): void {
+    camera.updateMatrixWorld();
+    this.city.update(camera);
+    this.cullGround(camera.position);
+    updateFarCity(this.far, camera.position);
+    cullByDistance(this.wires, camera.position, QUALITY[this.quality].city.wires);
+    this.fields.update(camera.position.x, camera.position.z);
+    this.pools.update(focusX, focusZ);
+  }
+
+  /** Shadow casters differ from what the camera sees; they are on a layer of their own (SHADOW_LAYER). */
+  render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, x: number, z: number): void {
+    if (renderer.shadowMap.enabled) {
+      this.city.updateShadows(x, z);
+      // On a struggling device the shadows move every second frame.
+      renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = this.detail === 1 || (this.frame++ & 1) === 0;
+    }
+    renderer.render(this.scene, camera);
+  }
+
+  /** Simpler models when the device is slow, see PerformanceGuard. */
+  setDetail(k: number): void { this.detail = k; this.city.setDetail(k); this.vehicles.setDetail(k); }
+
+  /** Ground so far away that the fog hides it completely. It is always below the horizon, where sky and fog have one colour. */
+  private cullGround(at: THREE.Vector3): void {
+    const fog = this.scene.fog, reach = fog instanceof THREE.FogExp2 && fog.density > 0 ? HIDDEN / fog.density : Infinity;
+    for (const m of this.tiles.children) m.visible = (m as THREE.Mesh<THREE.BufferGeometry>).geometry.boundingBox!.distanceToPoint(at) < reach;
+  }
+
+  private ground(): THREE.Group {
+    const g = new THREE.Group(), mat = this.materials.ground();
+    for (const n of this.pack.names('GROUND_')) { const m = new THREE.Mesh(this.pack.geometry(n), mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = -1; g.add(m); }
+    return g;
+  }
+}

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Rebuilds every generated asset from source: map data, textures, Blender models, web packs.
+# Needs: Blender 5 (set BLENDER), the reference/ link, .venv (numpy pillow shapely scipy), Chrome for the Urdu and Sindhi signs.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+BLENDER="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
+PY=.venv/bin/python
+"$PY" scripts/data/compile_city.py
+for t in make_textures make_shrine_textures make_truck_art make_leaf_textures make_signs; do "$PY" "scripts/tools/$t.py"; done
+for s in ground/build_ground buildings/build landmarks/build vehicles/build characters/build props/build; do
+  f="scripts/blender/$s.py"
+  [ -f "$f" ] || { echo "Missing $f" >&2; exit 1; }
+  echo "== $f"; "$BLENDER" -b --python-exit-code 1 --python "$f" | grep -vE "INFO|Extracting" || [ "${PIPESTATUS[0]}" -eq 0 ]
+done
+node scripts/build_assets.mjs

@@ -1,0 +1,38 @@
+import type { ActorDef } from '../missionTypes';
+import { t } from './make';
+
+/** Everyone who speaks. All of them are fictional. */
+export const ACTORS: Readonly<Record<string, ActorDef>> = {
+  you: { name: t('You', 'آپ', 'توهان'), char: 'player' },
+  bilawal: { name: t('Bilawal', 'بلاول', 'بلاول'), char: 'man_a' },
+  amma: { name: t('Amma', 'اماں', 'امان'), char: 'woman_a' },
+  rafiq: { name: t('Ustad Rafiq', 'استاد رفیق', 'استاد رفيق'), char: 'man_cap' },
+  aslam: { name: t('Aslam', 'اسلم', 'اسلم'), char: 'vendor' },
+  hina: { name: t('Hina', 'حنا', 'حنا'), char: 'woman_b' },
+  librarian: { name: t('Librarian', 'لائبریرین', 'لائبريرين'), char: 'elder' },
+  ghulam: { name: t('Chacha Ghulam', 'چاچا غلام', 'چاچا غلام'), char: 'elder' },
+  nazeer: { name: t('Nazeer', 'نذیر', 'نذير'), char: 'man_cap' },
+  rashida: { name: t('Rashida', 'راشدہ', 'راشده'), char: 'woman_a' },
+  karim: { name: t('Karim', 'کریم', 'ڪريم'), char: 'vendor' },
+  dino: { name: t('Allah Dino', 'اللہ ڈنو', 'الهه ڏنو'), char: 'farmer' },
+  clerk: { name: t('Mill clerk', 'مل کلرک', 'مل ڪلارڪ'), char: 'man_b' },
+  dispatcher: { name: t('Dispatcher Waseem', 'ڈسپیچر وسیم', 'ڊسپيچر وسيم'), char: 'man_b' },
+  sikandar: { name: t('Sikandar', 'سکندر', 'سڪندر'), char: 'man_ajrak' },
+  master: { name: t('Stationmaster Yaqoob', 'اسٹیشن ماسٹر یعقوب', 'اسٽيشن ماسٽر يعقوب'), char: 'elder' },
+  sana: { name: t('Sana', 'ثنا', 'ثنا'), char: 'student_f' },
+  farzana: { name: t('Dr Farzana', 'ڈاکٹر فرزانہ', 'ڊاڪٽر فرزانا'), char: 'woman_b' },
+  haji: { name: t('Haji Keerio', 'حاجی کیریو', 'حاجي ڪيريو'), char: 'elder' },
+  imran: { name: t('Imran', 'عمران', 'عمران'), char: 'student_m' },
+  yousuf: { name: t('Lineman Yousuf', 'لائن مین یوسف', 'لائين مين يوسف'), char: 'man_b' },
+  shah: { name: t('Inspector Shah', 'انسپکٹر شاہ', 'انسپيڪٽر شاهه'), char: 'police' },
+  jameel: { name: t('Shop helper Jameel', 'دکان کا لڑکا جمیل', 'دڪان وارو جميل'), char: 'vendor' },
+  nadeem: { name: t('Baker Nadeem', 'بیکری والا ندیم', 'بيڪريءَ وارو نديم'), char: 'vendor' },
+  akbar: { name: t('Chacha Akbar', 'چاچا اکبر', 'چاچا اڪبر'), char: 'elder' },
+  parveen: { name: t('Nurse Parveen', 'نرس پروین', 'نرس پروين'), char: 'woman_b' },
+  sherkhan: { name: t('Bank guard Sher Khan', 'چوکیدار شیر خان', 'چوڪيدار شير خان'), char: 'man_cap' },
+  shazia: { name: t('Teacher Shazia', 'ٹیچر شازیہ', 'ٽيچر شازيه'), char: 'woman_a' },
+  saleem: { name: t('Mechanic Saleem', 'مکینک سلیم', 'مڪينڪ سليم'), char: 'man_b' },
+  raju: { name: t('Photographer Raju', 'فوٹوگرافر راجو', 'فوٽوگرافر راجو'), char: 'man_a' },
+  juice: { name: t('Juice seller Majid', 'جوس والا ماجد', 'جوس وارو ماجد'), char: 'vendor' },
+  bangles: { name: t('Bangle seller Zainab', 'چوڑی والی زینب', 'چوڙين واري زينب'), char: 'woman_b' },
+};

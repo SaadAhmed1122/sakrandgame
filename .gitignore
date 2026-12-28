@@ -1,0 +1,12 @@
+.venv/
+.DS_Store
+game/.godot/
+__pycache__/
+*.blend1
+build/
+reference
+docs/refsheets/
+node_modules/
+dist/
+graphify-out/
+screenshots/

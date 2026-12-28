@@ -1,0 +1,104 @@
+import * as THREE from 'three';
+import type { Pose, Quality, SimView, VehicleId, VehicleView } from '../core/contracts';
+import { lerp, VEHICLE_IDS, wrapAngle } from '../core/contracts';
+import { QUALITY } from '../data/quality';
+import type { AssetPack } from './assetPack';
+import { poolMaterial } from './dressing';
+import { InstancePool } from './instancePool';
+import type { Materials } from './materials';
+
+const CAP = 40;
+/** Body colours typical of Sindhi traffic, sRGB. */
+const PAINT: Record<VehicleId, readonly number[]> = {
+  motorbike: [0xa01818, 0x151515, 0x1c2f66], rickshaw: [0x1f7a3a, 0xc8a01c, 0x1b5f8c], van: [0xe4e2da, 0xb9bcc0, 0x5f86a8],
+  sedan: [0xe8e6e0, 0xa7abae, 0x1b1c1f, 0x7a1f1f, 0x2d4468], truck: [0xb3541e, 0x1f5f86, 0x8c1f2a], tractor_trolley: [0xa3221c, 0x1c4d8a],
+  bus: [0xd8d2c0, 0x2f6f9c, 0xc77a1f], police_pickup: [0xf3f3f1], ambulance: [0xf6f6f3],
+};
+
+interface Part { pool: InstancePool; at: THREE.Vector3; kind: 'wheel' | 'front' | 'bar' | 'load' }
+interface Model { body: InstancePool; lod: InstancePool | null; parts: Part[]; empties: Record<string, [number, number, number]> }
+
+/** Instanced vehicles. Interpolates between simulation ticks; owns no game state. */
+export class VehicleRenderer {
+  readonly group = new THREE.Group();
+  private readonly models = new Map<string, Model>();
+  private readonly beams: InstancePool | null;
+  private readonly m = new THREE.Matrix4(); private readonly p = new THREE.Matrix4(); private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
+  private readonly q = new THREE.Quaternion(); private readonly v = new THREE.Vector3(); private readonly one = new THREE.Vector3(1, 1, 1);
+  private readonly frustum = new THREE.Frustum(); private readonly pv = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere();
+  private readonly tints = new Map<number, number>();
+
+  private lodAt: number;
+
+  constructor(pack: AssetPack, private readonly materials: Materials, private readonly quality: Quality) {
+    this.lodAt = QUALITY[quality].vehicleLod;
+    const mat = materials.uber(['VEHICLE']);
+    for (const id of [...VEHICLE_IDS, 'trolley']) if (pack.has(`VEH_${id}`)) this.models.set(id, this.makeModel(pack, id, mat)); else console.warn(`No model for vehicle ${id}`);
+    const g = new THREE.PlaneGeometry(9, 22).rotateX(-Math.PI / 2).translate(0, 0, -11).rotateY(Math.PI);
+    this.beams = new InstancePool(g, poolMaterial(materials.env, true), CAP); this.beams.mesh.renderOrder = 6;
+    this.group.add(this.beams.mesh);
+  }
+
+  /** 1 is normal; less shows simple models closer to the camera. */
+  setDetail(k: number): void { this.lodAt = QUALITY[this.quality].vehicleLod * k; }
+
+  empties(type: string): Record<string, [number, number, number]> { return this.models.get(type)?.empties ?? {}; }
+
+  update(view: SimView, alpha: number, camera: THREE.PerspectiveCamera): void {
+    this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.pv);
+    for (const m of this.models.values()) { m.body.begin(); m.lod?.begin(); for (const p of m.parts) p.pool.begin(); }
+    this.beams?.begin();
+    for (const v of view.vehicles) {
+      this.draw(v.type, v, v.pose, alpha, camera, v.type === 'tractor_trolley' ? 0 : v.loaded);
+      if (v.trailer) this.draw('trolley', v, v.trailer, alpha, camera, v.loaded);
+    }
+    for (const m of this.models.values()) { m.body.end(); m.lod?.end(); for (const p of m.parts) p.pool.end(); }
+    this.beams?.end();
+  }
+
+  /** World matrix of a pose, interpolated. Also used to seat people. */
+  poseMatrix(p: Pose, a: number, out: THREE.Matrix4): THREE.Matrix4 {
+    this.e.set(lerp(p.ppitch, p.pitch, a), p.pyaw + wrapAngle(p.yaw - p.pyaw) * a, lerp(p.proll, p.roll, a));
+    return out.compose(this.v.set(lerp(p.px, p.x, a), lerp(p.py, p.y, a), lerp(p.pz, p.z, a)), this.q.setFromEuler(this.e), this.one);
+  }
+
+  private draw(id: string, v: VehicleView, pose: Pose, alpha: number, camera: THREE.PerspectiveCamera, load: number): void {
+    const model = this.models.get(id);
+    if (!model) return;
+    this.poseMatrix(pose, alpha, this.m);
+    this.sphere.center.setFromMatrixPosition(this.m); this.sphere.radius = 9;
+    const d = this.sphere.center.distanceTo(camera.position), shadowed = d < 60;
+    if (!shadowed && !this.frustum.intersectsSphere(this.sphere)) return;
+    const flags = (v.lights ? 1 : 0) + (v.braking ? 2 : 0) + (v.beacon ? 4 : 0), y = this.sphere.center.y;
+    const tint = id === 'trolley' ? this.packed(0x8a3a1c) : this.packed(PAINT[v.type][v.paint % PAINT[v.type].length]!);
+    if (v.lights && id !== 'trolley' && this.materials.env.uNight.value > 0.1) {
+      this.p.makeTranslation(0, 0.12, 1.6); this.p.premultiply(this.m); this.beams?.push(this.p.elements, 0, 0, 0, 0, 0);
+    }
+    if (model.lod && d > this.lodAt) { model.lod.push(this.m.elements, 0, v.variant, flags, tint, y); return; }
+    model.body.push(this.m.elements, 0, v.variant, flags, tint, y);
+    for (const part of model.parts) {
+      if (part.kind === 'load' && load <= 0.02) continue;
+      const steer = part.kind === 'front' || part.kind === 'bar' ? v.steer : 0, spin = part.kind === 'wheel' || part.kind === 'front' ? v.wheelSpin : 0;
+      this.e.set(spin, steer, 0); this.p.compose(part.at, this.q.setFromEuler(this.e), this.one);
+      if (part.kind === 'load') this.p.scale(this.v.set(1, load, 1));
+      this.p.premultiply(this.m); part.pool.push(this.p.elements, 0, v.variant, flags, tint, y);
+    }
+  }
+
+  private packed(hex: number): number {
+    // The shader squares the channels, a close match for the sRGB curve.
+    let t = this.tints.get(hex); if (t === undefined) this.tints.set(hex, (t = hex)); return t;
+  }
+
+  private makeModel(pack: AssetPack, id: string, mat: THREE.Material): Model {
+    const info = pack.manifest.vehicles[id];
+    const pool = (name: string, cast: boolean): InstancePool => {
+      const p = new InstancePool(pack.geometry(name), mat, CAP); p.mesh.castShadow = cast; p.mesh.receiveShadow = true; this.group.add(p.mesh); return p;
+    };
+    const parts = Object.entries(info?.parts ?? {}).map(([name, at]): Part => ({
+      pool: pool(`VEH_${id}/${name}`, true), at: new THREE.Vector3(...at),
+      kind: name.startsWith('Load') ? 'load' : name === 'Handlebar' ? 'bar' : /^Wheel_F/.test(name) ? 'front' : 'wheel',
+    }));
+    return { body: pool(`VEH_${id}`, true), lod: pack.has(`VEH_${id}_LOD1`) ? pool(`VEH_${id}_LOD1`, false) : null, parts, empties: info?.empties ?? {} };
+  }
+}
