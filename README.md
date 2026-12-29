@@ -8,6 +8,8 @@
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/contributions-welcome-1f5a42" alt="Contributions welcome"></a>
 </p>
 
+<h3 align="center"><a href="https://sakrand.learnandroid.dev">▶ Play now in your browser</a></h3>
+
 # Sakrand City
 
 An open-world browser game set in the real town of Sakrand, Sindh. No install and no server. You come home by bus, earn a living, and help bring back the town festival.
