@@ -75,9 +75,17 @@ export class BattleLayer {
     if (on) this.hud.resize();
   }
 
+  private width = 0; private height = 0; private measured = 0;
+  /** Asking for a size makes the browser lay out the page, so only after a change, and now and then for changes nobody announces. */
+  private measure(dt: number): void {
+    this.measured += dt;
+    if (innerWidth === this.width && innerHeight === this.height && this.measured < 0.5) return;
+    this.width = innerWidth; this.height = innerHeight; this.measured = 0; this.hud.resize();
+  }
+
   update(view: SimView, camYaw: number, dt: number, touching: boolean): void {
     if (!view.battle) return;
-    this.hud.resize();
+    this.measure(dt);
     this.hud.update(view, camYaw, dt, touching);
     this.touch.update(view.battle);
     if (this.wait > 0 && (this.wait -= dt) <= 0) this.showResult();

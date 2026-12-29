@@ -12,7 +12,7 @@ const TAU = Math.PI * 2;
 export class Radar {
   readonly el = h('canvas.radar', { role: 'button' });
   private readonly c: CanvasRenderingContext2D; private readonly p = new Projection(); private readonly marks: MarkPainter;
-  private ring: HTMLCanvasElement | null = null; private size = 0; private radius = 150; private skip = false;
+  private ring: HTMLCanvasElement | null = null; private letter: HTMLCanvasElement | null = null; private size = 0; private radius = 150; private skip = false;
 
   constructor(private readonly ctx: UiContext) {
     const c = this.el.getContext('2d');
@@ -25,7 +25,7 @@ export class Radar {
     const px = Math.round(this.el.clientWidth * Math.min(2, window.devicePixelRatio || 1));
     if (px === this.size || !px) return;
     this.size = this.el.width = this.el.height = px;
-    this.ring = paintRing(px);
+    this.ring = paintRing(px); this.letter = null;
   }
 
   /** `half`: draw every second frame (phones). */
@@ -54,9 +54,18 @@ export class Radar {
     this.north(turn, mid);
   }
 
+  /** The N in its disc, painted once: setting type is the slowest thing a canvas does. */
+  private paintNorth(): HTMLCanvasElement {
+    const s = this.size * 0.055, art = document.createElement('canvas'), c = art.getContext('2d'); art.width = art.height = Math.ceil(s * 2) + 2;
+    if (!c) throw new Error('2D canvas is not available, so the battle map cannot be drawn');
+    const mid = art.width / 2;
+    c.beginPath(); c.arc(mid, mid, s, 0, TAU); c.fillStyle = '#f6ecd8'; c.fill();
+    c.fillStyle = '#0d1228'; c.font = `800 ${s * 1.45}px 'Noto Sans SC', sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('N', mid, mid + s * 0.08);
+    return art;
+  }
+
   private north(turn: number, mid: number): void {
-    const { c } = this, r = mid * (1 - RING * 0.75), s = this.size * 0.055, x = mid + Math.sin(turn) * r, y = mid - Math.cos(turn) * r;
-    c.beginPath(); c.arc(x, y, s, 0, TAU); c.fillStyle = '#f6ecd8'; c.fill();
-    c.fillStyle = '#0d1228'; c.font = `800 ${s * 1.45}px 'Noto Sans SC', sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('N', x, y + s * 0.08);
+    const r = mid * (1 - RING * 0.75), art = this.letter ??= this.paintNorth(), half = art.width / 2;
+    this.c.drawImage(art, mid + Math.sin(turn) * r - half, mid - Math.cos(turn) * r - half);
   }
 }

@@ -59,6 +59,7 @@ export class Game {
     this.markers = new MarkerRenderer(world.pack, world.materials);
     world.scene.add(this.markers.group, this.arena.group);
     if (people) world.scene.add(people.group);
+    for (const g of [this.markers.group, this.arena.group, people?.group]) if (g) g.matrixAutoUpdate = false; // the groups stay, only what is in them moves
     this.scaler = new PerformanceGuard(renderer, quality, (k) => { world.setDetail(k); people?.setDetail(k); });
     this.addSmoke();
     this.loop = createLoop({ step: () => this.step(), render: (a, dt) => this.render(a, dt) });

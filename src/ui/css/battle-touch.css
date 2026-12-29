@@ -73,4 +73,6 @@
   .sk[data-touch] .loot { --ctl: clamp(48px, 14.2vh, 68px); bottom: calc(var(--sb) + 104px + var(--ctl) * 3.32 + 24px); right: calc(var(--sr) + 10px); max-width: 39vw; } .sk[data-touch][data-hand='left'] .loot { left: calc(var(--sl) + 10px); }
   .sk[data-touch] .air-low { max-width: 92vw; }
 }
+/* A browser that keeps its address bar leaves very little height: smaller map and buttons, so that aiming stays free. */
+@media (max-height: 345px) and (orientation: landscape) { .sk[data-touch] .bt { --radar: 84px; } .bt-touch { --t: 44px; --gap: 4px; } .bt-menu .tbtn { width: 44px; height: 44px; } .sk[data-touch] .bt-mid { --ring: 45px; } }
 @media (max-height: 340px) { .sk[data-touch] .height { top: 26%; height: 30%; --off: 30vw; } }

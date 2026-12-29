@@ -42,6 +42,8 @@ export class WorldRenderer {
     this.pools = new LightPools(json, materials.env, quality);
     this.tiles = this.ground();
     this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh, this.pools.cones, this.contact.mesh, this.shutters.mesh);
+    // Nothing here has a place of its own: instances carry theirs. A scene that updates itself makes three.js recompute every object in it, every frame.
+    this.scene.traverse((o) => { o.matrixAutoUpdate = false; });
     const { screen } = QUALITY[quality];
     this.mirror = screen.mirror > 0 ? new Mirror(screen.mirror, materials.mirror, [this.tiles, this.far, this.fields.group, this.pools.mesh, this.pools.cones, this.contact.mesh], ['fx-sky']) : null;
     this.post = screen.bloom > 0 ? new Post(screen) : null;
