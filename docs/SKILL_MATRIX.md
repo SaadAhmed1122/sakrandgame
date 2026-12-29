@@ -1,5 +1,7 @@
 # Skill and agent matrix
 
+> This is the record of the first build. The setup to use today: [AI_WORKFLOW.md](AI_WORKFLOW.md).
+
 > The first plan below was written for a Godot desktop game. The project then moved to the browser (DECISIONS D12 to D17). What actually ran is in the log here.
 
 ## Execution log (browser version)

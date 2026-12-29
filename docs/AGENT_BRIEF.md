@@ -1,6 +1,6 @@
 # Common brief for code sub-agents
-Project root P: the folder that holds `package.json`. The game is a web game (TypeScript, Three.js, Vite) for desktop browsers AND phones. Ignore the old Godot project in `game/` (only `game/data/city.json` and `game/assets/` are live; other agents are writing models there).
-1. Read `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `src/core/contracts.ts`, `src/core/bus.ts` first. The contract is binding. If it is wrong or missing something, say so in your report; do not change it.
+Project root P: the folder that holds `package.json`. The game is a web game (TypeScript, Three.js, Vite) for desktop browsers AND phones. Ignore the old Godot version in `archive/godot`; `game/data/city.json` and `game/assets/` are live.
+1. Read `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `src/core/contracts.ts`, `src/core/bus.ts` first. The contract is binding. If it is wrong or missing something, say so in your report; do not change it, unless your role owns `src/core`.
 2. Edit only the files you own. Do not run git commands, do not change `package.json`, do not install packages (three, vite, vitest, typescript, playwright-core are installed; Chrome is at `/Applications/Google Chrome.app`).
 3. Checks: `npx tsc --noEmit` (errors in other agents' unfinished files are not yours; yours must be zero) and `npx vitest run tests/<yours>`. Use your own port if you start a dev server, and stop only processes you started.
 4. Look up Three.js or browser APIs in Context7 (`/mrdoob/three.js`) when unsure.

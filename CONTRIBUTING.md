@@ -20,6 +20,10 @@ npm run dev
 
 The packed models, textures and voices are in the repository, so Blender and Python are only needed to change them.
 
+## Working with an AI assistant
+
+The agents, skills and rules that built the game are in the repository. Run `bash scripts/setup_ai.sh`, start `claude` and describe your change. Details, also for other tools: [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md). You are responsible for what you submit, so check it yourself.
+
 ## Before you open a pull request
 
 ```bash

@@ -161,4 +161,4 @@ The code and the models, textures and sounds made for this game are under the [M
 
 Full list: [CREDITS.md](CREDITS.md). The people and events are invented. The game is not connected with Rockstar Games.
 
-More: [decisions](docs/DECISIONS.md), [story and design](docs/GDD.md), [skills and agents](docs/SKILL_MATRIX.md).
+More: [decisions](docs/DECISIONS.md), [story and design](docs/GDD.md), [building with AI](docs/AI_WORKFLOW.md).
