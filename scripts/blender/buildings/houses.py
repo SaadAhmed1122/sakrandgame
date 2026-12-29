@@ -1,8 +1,9 @@
 """Ten houses on 9 x 10 m lots: courtyard wall and steel gate in front, flat roofs, roof rooms.
-LOD0 at most 980 triangles, LOD1 at most 105."""
+LOD0 at most 1,180 triangles, LOD1 at most 110."""
 from meshlib import Builder, shade
 from parts import (balusters, cable, chajja, corrugated, dish, drain, jali, laundry, mast, patch, pipe, railing, rebar, side_wall,
                    steel_door, streaks, tank, window)
+from frontage import front
 from furnish import charpoy, drum, sack
 
 HW, D = 4.5, 10.0
@@ -126,6 +127,7 @@ def house_01():
     drain(b, -1.6, 4.2, .1, 3.4)
     box_all(b, 3.75)
     dress(b, g, 4.2, 3.75, 3.75, (T, .9), .95, None)
+    front(b, g, 2.2, box=-1.3, light=(2.55, 2.5), vine=(2.75, 4.4, '#c22f78', .8, 1, 70), glass=(-4.4, -1.0))
     return b
 
 
@@ -161,6 +163,7 @@ def house_02():
     b.solid(.2, 0, HW, 4.4, 2.4)
     b.solid(-HW, 4.4, HW, D, 3.8)
     dress(b, g, 4.4, 3.8, 3.8, (C, .8), .5, None, .36)
+    front(b, g, 2.4, .36, box=.55, light=(.86, 2.35), vine=(3.75, 4.45, '#d9691f', .7, 2, 40), bills=[(-4.0, 1.5, .34, .46, '#d9a521'), (-3.62, 1.44, .3, .42, '#2c5fa8')])
     return b
 
 
@@ -192,6 +195,7 @@ def house_03():
         sack(b, 3.6, 1.0 + .5 * i, .02, col="#b8b0a0", rz=70 + 10 * i)
     box_all(b, 3.7, 4.0, 1.95)
     dress(b, g, 6.0, 3.7, 3.7, post=.36)
+    front(b, g, 1.9, .36, box=1.2, light=(.28, 2.05), glass=(.6, 4.4), water=3.9, vine=(2.2, 3.7, '#b0327f', .7, 3, 60))
     return b
 
 
@@ -227,6 +231,7 @@ def house_04():
         b.box(1.0, 6.8, 3.65, 3.0, 9.4, 5.7, T, .95, skip="d")
     box_all(b, 3.75, 4.4)
     dress(b, g, 4.4, 3.75, 3.75, None, wall=None)
+    front(b, g, 2.3, .5, box=-4.2, light=(1.85, 2.6), vine=(2.3, 4.4, '#c22f78', .6, 4, 80), tiled=(.5, 2.4))
     return b
 
 
@@ -264,6 +269,7 @@ def house_05():
     b.solid(-HW, 0, HW, 5.2, 1.8)
     b.solid(-HW, 5.2, HW, D, 3.2)
     dress(b, g, 5.2, 3.2, 3.2, (P, shade(MUD, .72)), .3, None, .06)
+    front(b, g, 1.75, .06, light=None, water=.9, drain=False, vine=(3.1, 4.4, '#d8cfb8', .55, 5, 60))
     return b
 
 
@@ -301,6 +307,7 @@ def house_06():
     b.solid(-HW, 3.6, HW, D, 3.7)
     b.solid(x0, y0, x1, y1, 6.2)
     dress(b, g, 3.6, 3.7, 3.7, post=.38)
+    front(b, g, 2.1, .38, box=-.6, light=(-1.12, 2.25), glass=(.9, 4.4), bills=[(2.5, 1.3, .36, .5, '#c94f7c'), (2.95, 1.35, .32, .44, '#e6ddc9'), (3.3, 1.28, .3, .44, '#2f7f4a')])
     return b
 
 
@@ -335,6 +342,7 @@ def house_07():
     b.solid(-HW, 0, HW, 3.4, 2.3)
     b.solid(-HW, 3.4, HW, D, 6.9)
     dress(b, g, 3.4, 6.9, 3.6, (T, .85), .95, None, .36)
+    front(b, g, 2.2, .36, box=.7, light=(.9, 2.35), vine=(-4.3, -1.6, '#c22f78', .85, 7, 76), glass=(-1.4, .6))
     return b
 
 
@@ -373,6 +381,7 @@ def house_08():
     b.solid(.6, 0, HW, 5.0, 2.3)
     b.solid(.6, 5.0, HW, D, 3.7)
     dress(b, g, 5.0, 6.9, 3.7, (T, .55), .9, None)
+    front(b, g, 2.3, box=.95, light=(1.1, 2.5), water=-4.1, cool=(-.9, .02, 2.75))
     return b
 
 
@@ -413,6 +422,7 @@ def house_09():
     b.solid(-HW, 0, HW, 3.8, 2.1)
     b.solid(-HW, 3.8, HW, D, 3.5)
     dress(b, g, 3.8, 3.5, 3.5, post=.36)
+    front(b, g, 2.0, .36, box=2.3, light=(1.68, 2.15), glass=(-4.4, -2.0), water=-2.3, bills=[(3.0, 1.2, .36, .5, '#2c5fa8'), (3.45, 1.25, .34, .46, '#d9a521')])
     return b
 
 
@@ -454,6 +464,7 @@ def house_10():
         b.face([(-HW, 3.08, 4.5), (HW, 3.08, 4.5), (HW, 3.08, 4.6), (-HW, 3.08, 4.6)], "M_Metal", "#d8dcda")
     box_all(b, 7.3, 3.0, 2.2)
     dress(b, g, 4.6, 7.3, 7.3, ("M_Marble", .6), .5, None, .5)
+    front(b, g, 2.0, .5, box=-.2, light=(.25, 2.4), vine=(-4.3, -1.2, '#b0327f', .65, 9, 78), cool=(-3.4, 4.6, 4.4))
     return b
 
 

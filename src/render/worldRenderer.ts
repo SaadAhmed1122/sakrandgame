@@ -3,12 +3,13 @@ import type { CityJson, Quality } from '../core/contracts';
 import { QUALITY } from '../data/quality';
 import { AssetPack, fetchOk } from './assetPack';
 import { CityRenderer } from './cityRenderer';
-import { ContactShadows } from './contactShadows';
+import type { ContactShadows } from './contactShadows';
 import { createWires, cullByDistance, LightPools } from './dressing';
 import { VehicleRenderer } from './entityRenderer';
 import { createFarCity, updateFarCity } from './farCity';
 import { Fields } from './fields';
 import { Materials } from './materials';
+import { Shutters } from './shutters';
 import { loadTextures } from './textures';
 
 /** At this many fog lengths less than 0.05 percent of the colour behind gets through. */
@@ -20,19 +21,22 @@ const SHADOW_STEP = 5, SHADOW_FRAMES = 240;
 /** Everything that is always there: ground, buildings, crops, wires, vehicles. */
 export class WorldRenderer {
   readonly scene = new THREE.Scene();
-  readonly city: CityRenderer; readonly vehicles: VehicleRenderer; readonly contact = new ContactShadows();
+  readonly city: CityRenderer; readonly vehicles: VehicleRenderer; readonly contact: ContactShadows;
+  private readonly shutters: Shutters;
   private readonly far: THREE.Group; private readonly wires: THREE.Group; private readonly fields: Fields; private readonly pools: LightPools;
   private readonly tiles: THREE.Group; private detail = 1; private frame = 0; private readonly shadowAt = new THREE.Vector2(1e9, 0);
 
   private constructor(readonly pack: AssetPack, readonly materials: Materials, json: CityJson, readonly quality: Quality) {
     this.city = new CityRenderer(pack, materials, json, quality);
     this.vehicles = new VehicleRenderer(pack, materials, quality);
+    this.contact = this.vehicles.contact;
+    this.shutters = new Shutters(pack, materials, json, quality);
     this.far = createFarCity(json, materials.env, this.city.farRange, QUALITY[quality].city.far);
     this.wires = createWires(json);
     this.fields = new Fields(pack, materials, json, quality);
     this.pools = new LightPools(json, materials.env, quality);
     this.tiles = this.ground();
-    this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh, this.contact.mesh);
+    this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh, this.contact.mesh, this.shutters.mesh);
   }
 
   static async load(base: string, quality: Quality, anisotropy: number, onProgress: (r: number) => void): Promise<{ world: WorldRenderer; json: CityJson }> {
@@ -46,7 +50,7 @@ export class WorldRenderer {
     return { world: new WorldRenderer(pack, new Materials(tex, quality), json, quality), json };
   }
 
-  update(camera: THREE.PerspectiveCamera, focusX: number, focusZ: number): void {
+  update(camera: THREE.PerspectiveCamera, focusX: number, focusZ: number, minutes: number): void {
     camera.updateMatrixWorld();
     this.city.update(camera);
     this.contact.begin(); this.city.addContact(this.contact, camera.position.x, camera.position.z);
@@ -55,6 +59,7 @@ export class WorldRenderer {
     cullByDistance(this.wires, camera.position, QUALITY[this.quality].city.wires);
     this.fields.update(camera.position.x, camera.position.z);
     this.pools.update(focusX, focusZ);
+    this.shutters.update(camera.position.x, camera.position.z, minutes);
   }
 
   /** Shadow casters differ from what the camera sees; they are on a layer of their own (SHADOW_LAYER). */

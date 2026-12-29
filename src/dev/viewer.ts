@@ -24,7 +24,7 @@ function parade(x: number, z: number, yaw: number): SimView {
   const at = (r: number, f: number): [number, number] => [x + Math.sin(yaw) * f - Math.cos(yaw) * r, z + Math.cos(yaw) * f + Math.sin(yaw) * r];
   const vehicles = VEHICLE_IDS.map((type, i): VehicleView => { const [vx, vz] = at((i - 4) * 4, 17 + (i % 2) * 2); return { id: i + 1, type, paint: i, variant: i, pose: makePose(vx, 0, vz, yaw + 2.6), trailer: null, loaded: 1, speed: 0, steer: 0.3, wheelSpin: 0, swayPitch: 0, swayRoll: 0, lights: true, braking: true, beacon: true, horn: false, health: 1, driver: i % 2 ? 'man_a' : 'vendor', passengers: 1, parked: false }; });
   const npcs = [...CHARACTER_IDS, ...CHARACTER_IDS].map((char, i): NpcView => { const [px, pz] = at((i % 13 - 6) * 1.05, i < 13 ? 6 : 9.5); return { id: 100 + i, char, cloth: i * 3, pose: makePose(px, 0, pz, yaw + Math.PI), anim: ANIMATIONS[i % ANIMATIONS.length]!, animRate: 1, visible: true, carrying: null }; });
-  return { vehicles, npcs, player: { ...npcs[0]!, visible: false, vehicleId: null, stamina: 1, health: 1, onFoot: true }, markers: [], hud: null as never, clock: null as never };
+  return { vehicles, npcs, player: { ...npcs[0]!, visible: false, vehicleId: null, stamina: 1, health: 1, onFoot: true }, loose: [], markers: [], hud: null as never, clock: null as never };
 }
 
 const api = {
@@ -43,10 +43,10 @@ const api = {
     sun.intensity = night ? 0.12 : 3.4; hemi.intensity = night ? 0.22 : 1.25; materials.env.uNight.value = night;
     (scene.background as THREE.Color).set(night ? 0x0a1020 : 0xb9c6cc); (scene.fog as THREE.FogExp2).color.set(night ? 0x0c1220 : 0xc9bfa8);
     renderer.info.autoReset = false; renderer.info.reset();
-    world.update(camera, f.x, f.z); world.render(renderer, camera, f.x, f.z);
+    world.update(camera, f.x, f.z, 720); world.render(renderer, camera, f.x, f.z);
     const r = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
     const gl = renderer.getContext(), t0 = performance.now();
-    for (let i = 0; i < 20; i++) { world.update(camera, f.x, f.z); world.render(renderer, camera, f.x, f.z); }
+    for (let i = 0; i < 20; i++) { world.update(camera, f.x, f.z, 720); world.render(renderer, camera, f.x, f.z); }
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     return { ...r, ms: +((performance.now() - t0) / 20).toFixed(2) };
   },

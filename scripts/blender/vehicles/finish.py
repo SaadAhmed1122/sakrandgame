@@ -1,11 +1,15 @@
 """Turns accumulators into Blender objects, derives the far LOD, writes .blend and .glb."""
 import math
 import os
+import sys
 
 import bpy
 from mathutils import Vector
 
 from vlib import ART, DARK, GLASS, HEAD, MATERIALS, METAL, NO_GRIME, PAINT, RUBBER, TAIL, TYRE, Acc, lerp, smooth01
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from clean_save import save_blend  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 MODELS = os.path.join(ROOT, "game", "assets", "models")
@@ -234,12 +238,10 @@ class Vehicle:
             e = link(bpy.data.objects.new(n, None), root, p)
             e.empty_display_size = 0.15
         self._join_lod1()
-        os.makedirs(BLENDS, exist_ok=True)
         os.makedirs(MODELS, exist_ok=True)
         for me in [m for m in bpy.data.meshes if not m.users]:
             bpy.data.meshes.remove(me)
-        bpy.context.preferences.filepaths.save_version = 0
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLENDS, self.name + ".blend"))
+        save_blend(os.path.join(BLENDS, self.name + ".blend"))
         path = os.path.join(MODELS, self.name + ".glb")
         # bake the normals here: the exporter would otherwise un-share the wheel meshes
         dg = bpy.context.evaluated_depsgraph_get()

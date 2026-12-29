@@ -56,7 +56,7 @@ async function main(): Promise<void> {
     const u = world.materials.env, e = fx.env;
     u.uTime.value = time; u.uNight.value = e.night; u.uWet.value = e.wetness; u.uWind.value = e.wind; u.uPower.value = e.outage ? 0 : 1;
     u.uSkyHorizon.value.copy(e.fogColor); u.uSkyTop.value.setRGB(0.16, 0.34, 0.66).multiplyScalar(1 - e.night * 0.94).lerp(e.fogColor, e.dustTint * 0.8);
-    world.update(rig.camera, p.x, p.z);
+    world.update(rig.camera, p.x, p.z, sim.view.clock.minutes);
     if (live) world.vehicles.update(sim.view, alpha, rig.camera, world.contact);
     world.render(renderer, rig.camera, p.x, p.z);
     audio.update(dt, live && state.state === 'PLAYING' ? sim.view : null, rig.camera.position.x, rig.camera.position.z, rig.yaw);

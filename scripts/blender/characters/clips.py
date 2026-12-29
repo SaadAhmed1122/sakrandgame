@@ -1,4 +1,4 @@
-"""The 18 clips. Each entry: name -> (length in seconds, function(t) -> pose)."""
+"""The 23 clips. Each entry: name -> (length in seconds, function(t) -> pose)."""
 import math
 from anim import P, crouch_walk, keyed, run, sn, sprint, walk
 from meshkit import ss
@@ -127,9 +127,61 @@ def get_up(t):
     return keyed([(0, LIE), (.40, curl), (.72, tuck), (1.05, squat), (1.40, rise), (1.8, STAND)], t)
 
 
+TRAY = dict(hand_l=(.165, -.335, 1.075), hand_r=(-.165, -.335, 1.075), arm_l=(24, 8, 80, 0, 60, 0), arm_r=(24, 8, 80, 0, 60, 0))
+
+
+def carry(t):
+    """Holds a tea tray level in front."""
+    s, b = sn(t, 3), sn(t, 3, 1, .2)
+    return P(hips=(.014 + .006 * s, 0, .921 + .002 * b), hrot=(0, -1.6 - .5 * s, 0), spine=(-1, 1, 0), chest=(-1.5 - b, .6, 0), head=(4 + b, 1, 6 * sn(t, 3, 1, .5)), foot_l=(.10, .01, .085, 0, 8), foot_r=(-.13, -.03, .085, 0, -12), knee_l=8, knee_r=12, **TRAY)
+
+
+def carry_walk(t):
+    p = walk(t)
+    p.update(TRAY)
+    p['chest'] = (-3, 0, 0)
+    return p
+
+
+def bowl(t):
+    """Over-arm: gathers, the arm comes over the top, follows through. The ball leaves the hand at 0.62 s."""
+    ready = P(hips=(0, 0, .925), arm_r=(30, 6, 70, 0, 0, 0), arm_l=(30, 6, 70, 0, 0, 0))
+    gather = P(hips=(0, .03, .90), hrot=(-6, 0, -34), spine=(-6, 0, 0), chest=(-6, 0, -14), arm_l=(150, 10, 12, 0, 0, 0), arm_r=(-60, 10, 10, 0, 0, 0), foot_l=(.09, -.30, .20, 10, 0), foot_r=(-.10, .14, .085, 0, -40))
+    over = P(hips=(0, -.12, .90), hrot=(8, 0, 6), spine=(6, 0, 0), chest=(4, 0, 6), arm_l=(20, 14, 40, 0, 0, 0), arm_r=(-186, 8, 4, 0, 0, 0), foot_l=(.10, -.42, .085, 0, 4), foot_r=(-.10, .24, .15, 44, -10))
+    through = P(hips=(0, -.22, .86), hrot=(26, 0, 22), spine=(16, 0, 0), chest=(10, 0, 12), arm_l=(-30, 16, 30, 0, 0, 0), arm_r=(-318, 4, 14, 0, 0, 0), foot_l=(.10, -.42, .085, 0, 4), foot_r=(-.09, -.12, .20, 30, -4))
+    back = P(hips=(0, -.02, .925), arm_r=(-354, 2, 14, 0, 0, 0))
+    return keyed([(0, ready), (.36, gather), (.62, over), (.86, through), (1.4, back)], t)
+
+
+def grip(x, y, z, dx, dy, dz):
+    """Both hands on a bat: left hand on top, the blade goes on beyond the right one."""
+    return dict(hand_l=(x, y, z), hand_r=(x + dx * .11, y + dy * .11, z + dz * .11), arm_l=(30, 6, 30, 0, 40, 0), arm_r=(30, 6, 30, 0, 40, 0))
+
+
+BAT_FEET = dict(foot_l=(.20, -.04, .085, 0, 50), foot_r=(-.20, .03, .085, 0, -14))
+STANCE = P(hips=(0, .05, .84), hrot=(14, 0, -40), spine=(12, 0, 0), chest=(8, 0, 0), head=(0, 0, 34), knee_l=18, knee_r=14, **BAT_FEET, **grip(-.02, -.36, .80, -.25, .0, -.97))
+
+
+def bat_wait(t):
+    s = sn(t, 2)
+    p = dict(STANCE)
+    p['hips'] = (.008 * s, .05, .84 + .004 * sn(t, 2, 2))
+    p.update(grip(-.02, -.36, .80 + .012 * s, -.25, .10 * s, -.97))
+    return p
+
+
+def bat_hit(t):
+    """Lifts the bat back and drives through the ball at 0.45 s."""
+    lift = P(hips=(-.05, .05, .85), hrot=(8, 0, -52), spine=(8, 0, 0), chest=(4, 0, -14), head=(0, 0, 50), knee_l=18, knee_r=14, **BAT_FEET, **grip(-.24, -.20, 1.12, -.55, .55, .62))
+    hit = P(hips=(.06, -.04, .84), hrot=(16, 0, -20), spine=(12, 0, 0), chest=(8, 0, 8), head=(4, 0, 10), knee_l=18, knee_r=14, foot_l=(.20, -.22, .085, 0, 40), foot_r=(-.20, .03, .085, 0, -14), **grip(.02, -.44, .86, -.20, -.30, -.93))
+    end = P(hips=(.08, -.04, .87), hrot=(6, 0, 16), spine=(4, 0, 0), chest=(0, 0, 16), head=(0, 0, -6), knee_l=14, knee_r=14, foot_l=(.20, -.22, .085, 0, 40), foot_r=(-.20, .03, .12, 24, 0), **grip(.24, -.30, 1.32, .30, .10, .95))
+    return keyed([(0, STANCE), (.26, lift), (.45, hit), (.68, end), (.90, end), (1.3, STANCE)], t)
+
+
 CLIPS = {'idle': (3.0, idle), 'walk': (1.0, walk), 'run': (.7, run), 'sprint': (.55, sprint), 'jump': (.8, jump), 'fall': (1.0, fall), 'crouch_idle': (3.0, crouch_idle), 'crouch_walk': (1.2, crouch_walk),
          'talk': (4.0, talk), 'sit': (3.0, sit), 'drive': (2.0, drive), 'ride': (2.0, ride), 'knockdown': (1.2, knockdown), 'get_up': (1.8, get_up), 'wave': (2.0, wave),
-         'listen': (6.0, listen), 'explain': (5.0, explain), 'sit_talk': (4.0, sit_talk)}
-LOOPS = [c for c in CLIPS if c not in ('jump', 'knockdown', 'get_up')]
-SPEED = {'walk': 1.4, 'run': 3.6, 'sprint': 6.0, 'crouch_walk': 1.0}
-FEET = {'walk': .61, 'run': .36, 'sprint': .23, 'crouch_walk': .64}
+         'listen': (6.0, listen), 'explain': (5.0, explain), 'sit_talk': (4.0, sit_talk),
+         'carry': (3.0, carry), 'carry_walk': (1.0, carry_walk), 'bowl': (1.4, bowl), 'bat_wait': (2.0, bat_wait), 'bat_hit': (1.3, bat_hit)}
+LOOPS = [c for c in CLIPS if c not in ('jump', 'knockdown', 'get_up', 'bowl', 'bat_hit')]
+SPEED = {'walk': 1.4, 'carry_walk': 1.4, 'run': 3.6, 'sprint': 6.0, 'crouch_walk': 1.0}
+FEET = {'walk': .61, 'carry_walk': .61, 'run': .36, 'sprint': .23, 'crouch_walk': .64}

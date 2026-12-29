@@ -1,5 +1,5 @@
 import { isWoman } from '../core/contracts';
-import type { CharacterId, NpcView } from '../core/contracts';
+import type { CarryId, CharacterId, NpcView } from '../core/contracts';
 import { CAPS, HEAT, PALETTE, PED_HOURS, PEOPLE } from '../data/balance';
 import { ANCHOR_CHARS, Anchors, WOMEN } from './anchors';
 import { Npc, keepPrevious, setPose, type NpcState, type Vehicle } from './entities';
@@ -13,7 +13,7 @@ const JUMP = 60;
 const WALKERS: readonly (readonly [CharacterId, number])[] = [
   ['man_a', 15], ['man_b', 14], ['man_young', 12], ['man_cap', 10], ['man_ajrak', 10], ['labourer', 7], ['elder', 6], ['woman_a', 9], ['woman_b', 8], ['woman_abaya', 8], ['woman_elder', 4], ['student_m', 5], ['student_f', 5], ['farmer', 6],
 ];
-const CARRIED: Readonly<Partial<Record<CharacterId, string>>> = { farmer: 'sack', labourer: 'sack', woman_elder: 'bag', woman_a: 'bag', man_b: 'bag' };
+const CARRIED: Readonly<Partial<Record<CharacterId, CarryId>>> = { farmer: 'sack', labourer: 'sack', woman_elder: 'bag', woman_a: 'bag', man_b: 'bag' };
 const WALKER_IDS: readonly CharacterId[] = WALKERS.map((w) => w[0]);
 const spot = { x: 0, y: 0, z: 0 };
 
@@ -69,7 +69,7 @@ export class People {
     for (let k = 0; k < 3 && this.list.length > this.goal - 4; k++) {
       let far: Npc | null = null, best = 26 ** 2;
       for (const n of this.list) {
-        if (n.home === 'actor' || n.home === 'officer' || n.state === 'actor' || n.state === 'officer') continue;
+        if (n.home === 'actor' || n.home === 'officer' || n.home === 'busy' || n.state === 'actor' || n.state === 'officer') continue;
         const d = dist2(n.pose.x, n.pose.z, p.x, p.z);
         if (d > best && !this.w.inSight(n.pose.x, 0, n.pose.z)) { best = d; far = n; }
       }
@@ -135,7 +135,7 @@ export class People {
     const p = this.w.player.pos;
     let far: Npc | null = null, best = 0;
     for (const n of this.list) {
-      if (n.state === 'actor' || n.state === 'officer') continue;
+      if (n.state === 'actor' || n.state === 'officer' || n.home === 'busy') continue;
       const d = dist2(n.pose.x, n.pose.z, p.x, p.z);
       if (d > best) { best = d; far = n; }
     }
@@ -202,7 +202,7 @@ export class People {
 
   private spawnAtAnchor(minRange: number, visible: boolean): void {
     const p = this.w.player.pos;
-    const i = this.anchors.pickNear(p.x, p.z, minRange, PEOPLE.spawnMax * this.reach * (1 - 0.1 * this.busy), this.w.clock.bazaarOpen);
+    const i = this.anchors.pickNear(p.x, p.z, minRange, PEOPLE.spawnMax * this.reach * (1 - 0.1 * this.busy), this.w.clock.bazaarOpen || this.w.clock.opening);
     const a = this.anchors.list[i];
     if (!a || !this.hidden(a.x, a.z, visible)) return;
     this.fill(i);

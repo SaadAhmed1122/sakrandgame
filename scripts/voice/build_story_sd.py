@@ -19,6 +19,7 @@ CAST = {
     'nazeer': (.15, 1.03, 1.0), 'karim': (.05, 1.04, 1.07), 'dino': (.06, .88, .9), 'clerk': (.18, 1.05, .98), 'dispatcher': (.03, .95, 1.07), 'sikandar': (.1, .91, .94),
     'master': (.08, .85, .88), 'haji': (.0, .83, .9), 'imran': (.18, 1.08, 1.03), 'yousuf': (.04, .98, 1.04), 'shah': (.0, .92, .98), 'juice': (.1, .96, 1.07),
     'jameel': (.15, 1.09, 1.04), 'nadeem': (.05, .94, 1.04), 'akbar': (.12, .84, .9), 'sherkhan': (.0, .87, .94), 'saleem': (.06, .93, 1.02), 'raju': (.14, 1.05, 1.05),
+    'bashir': (.13, 1.1, 1.07), 'qasim': (.02, .96, 1.02), 'ramzan': (.07, .82, .88),
     'man1': (.08, 1.02, 1.03), 'man2': (.0, .95, 1.03), 'old1': (.1, .84, .88), 'student1': (.2, 1.1, 1.05),
     'amma': (.95, .92, .93), 'hina': (1.0, 1.03, 1.02), 'rashida': (.9, .95, 1.03), 'sana': (1.0, 1.08, 1.05), 'farzana': (.95, .98, .98), 'parveen': (1.0, 1.0, 1.0),
     'shazia': (.92, 1.02, 1.0), 'bangles': (.88, .98, 1.0), 'woman1': (.9, .9, .95), 'woman2': (1.0, 1.01, 1.04), 'gps': (1.0, 1.0, .96),
@@ -76,9 +77,11 @@ def main() -> None:
     lines, sindhi, lexicon = script(), (HERE / 'story.sd.txt').read_text().strip().split('\n'), words(folder)
     if len(lines) != len(sindhi): sys.exit(f'story.sd.txt has {len(sindhi)} lines but the game has {len(lines)}')
     texts = {en: sd for (_, _, en, _), sd in zip(lines, sindhi)}
-    jobs = [(vid, who, sounds(sd, lexicon)) for (vid, who, _, _), sd in zip(lines, sindhi) if only in (None, who)]
+    real = set(json.loads((ROOT / 'src/data/voice_real.json').read_text())['sd'])  # people's own voices stay, see studio.py
+    jobs = [(vid, who, sounds(sd, lexicon)) for (vid, who, _, _), sd in zip(lines, sindhi) if only in (None, who) and vid not in real]
     table = ROOT / 'src/data/voice_story_sd.json'
-    seconds = json.loads(table.read_text()) if only and table.exists() else {}
+    old = json.loads(table.read_text()) if table.exists() else {}
+    seconds = old if only else {vid: s for vid, s in old.items() if vid in real}
     with ProcessPoolExecutor(5, initializer=start, initargs=(str(folder),)) as pool: seconds.update(pool.map(record, jobs))
     table.write_text(json.dumps(dict(sorted(seconds.items())), separators=(',', ':')).replace(',', ',\n') + '\n')
     (ROOT / 'src/gameplay/content/sindhi.json').write_text(json.dumps(texts, ensure_ascii=False, indent=1) + '\n')

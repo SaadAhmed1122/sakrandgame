@@ -1,5 +1,5 @@
 import { makePose } from '../core/contracts';
-import type { AnimId, CharacterId, NpcView, PlayerView, Pose, RoadEdge, VehicleId, VehicleView } from '../core/contracts';
+import type { AnimId, CarryId, CharacterId, NpcView, PlayerView, Pose, RoadEdge, VehicleId, VehicleView } from '../core/contracts';
 import { VEHICLES, type VehicleSpec } from '../data/balance';
 import type { VehicleBody } from '../engine/vehicleBody';
 
@@ -54,11 +54,11 @@ export class Vehicle implements VehicleView {
   taken = false;
 }
 
-export type NpcState = 'walk' | 'stand' | 'talk' | 'sit' | 'dodge' | 'panic' | 'down' | 'getup' | 'actor' | 'officer' | 'chat';
+export type NpcState = 'walk' | 'stand' | 'talk' | 'sit' | 'dodge' | 'panic' | 'down' | 'getup' | 'actor' | 'officer' | 'chat' | 'busy';
 
 export class Npc implements NpcView {
   id = 0; char: CharacterId = 'man_a'; cloth = 0;
-  pose: Pose = makePose(); anim: AnimId = 'idle'; animRate = 1; visible = true; carrying: string | null = null;
+  pose: Pose = makePose(); anim: AnimId = 'idle'; animRate = 1; visible = true; carrying: CarryId | null = null;
 
   state: NpcState = 'walk';
   /** State to return to after a dodge, panic or fall. */
@@ -74,7 +74,7 @@ export class Npc implements NpcView {
 
 export class PlayerEntity implements PlayerView {
   readonly id = 0; char: CharacterId = 'player'; cloth = 0;
-  pose: Pose = makePose(); anim: AnimId = 'idle'; animRate = 1; visible = true; carrying: string | null = null;
+  pose: Pose = makePose(); anim: AnimId = 'idle'; animRate = 1; visible = true; carrying: CarryId | null = null;
   vehicleId: number | null = null; stamina = 1; health = 1; onFoot = true;
 }
 

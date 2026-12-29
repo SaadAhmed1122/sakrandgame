@@ -66,6 +66,14 @@ export class OneShots {
     this.g.samples.once(surface === 'dirt' || surface === 'field' ? 'step_dirt' : 'step_hard', s.input, (run ? 1.08 : 0.96) + Math.random() * 0.12);
   }
 
+  /** A taped ball on a wooden bat, some houses away. */
+  bat(x: number, z: number): void {
+    const s = this.strip('sfx', 0.3, this.ear.hear(x, z, 8, 70) * 0.6, this.ear.pan);
+    if (!s) return;
+    s.input.frequency.value = 3600;
+    this.hiss(s, 0.03, 0.9); this.tone(s, { f: 760, to: 310, len: 0.07, vol: 0.9, type: 'triangle' });
+  }
+
   /** A donkey's hoof: a harder, shorter step. */
   hoof(x: number, z: number): void {
     const s = this.strip('sfx', 0.3, this.ear.hear(x, z, 6, 45) * 0.5, this.ear.pan);

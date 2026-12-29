@@ -1,15 +1,18 @@
 import * as THREE from 'three';
 import type { Pose, Quality, SimView, VehicleId, VehicleView } from '../core/contracts';
 import { lerp, VEHICLE_IDS, wrapAngle } from '../core/contracts';
+import { CAPS } from '../data/balance';
 import { QUALITY } from '../data/quality';
 import { TUNINGS } from '../engine/tunings';
 import type { AssetPack } from './assetPack';
-import type { ContactShadows } from './contactShadows';
+import { CONTACT_ROOM, ContactShadows } from './contactShadows';
 import { poolMaterial } from './dressing';
+import { FrameInstances } from './frameInstances';
 import { InstancePool } from './instancePool';
 import type { Materials } from './materials';
 
-const CAP = 40;
+/** Vehicles that missions add to the usual traffic. */
+const EXTRA = 10;
 /** A leg swings this far, in radians, and takes this many strides for each turn of a wheel. A whole number, because wheelSpin starts again after whole turns. */
 const STRIDE = 0.42, STEPS = 1;
 /** Body colours typical of Sindhi traffic, sRGB. */
@@ -26,6 +29,8 @@ interface Model { body: InstancePool; lod: InstancePool | null; parts: Part[]; e
 /** Instanced vehicles. Interpolates between simulation ticks; owns no game state. */
 export class VehicleRenderer {
   readonly group = new THREE.Group();
+  readonly contact: ContactShadows;
+  private readonly cap: number; private readonly shared: FrameInstances;
   private readonly models = new Map<string, Model>();
   private readonly beams: InstancePool | null;
   private readonly m = new THREE.Matrix4(); private readonly axle = new THREE.Matrix4(); private readonly p = new THREE.Matrix4(); private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -37,10 +42,14 @@ export class VehicleRenderer {
 
   constructor(pack: AssetPack, private readonly materials: Materials, private readonly quality: Quality) {
     this.lodAt = QUALITY[quality].vehicleLod;
-    const mat = materials.uber(['VEHICLE']);
-    for (const id of [...VEHICLE_IDS, 'trolley']) if (pack.has(`VEH_${id}`)) this.models.set(id, this.makeModel(pack, id, mat)); else console.warn(`No model for vehicle ${id}`);
+    this.cap = Math.ceil(CAPS.vehicles * QUALITY[quality].density) + EXTRA;
+    const mat = materials.uber(['VEHICLE']), ids = [...VEHICLE_IDS, 'trolley'];
+    const parts = ids.reduce((n, id) => n + Object.keys(pack.manifest.vehicles[id]?.parts ?? {}).length, 0);
+    this.shared = new FrameInstances(CONTACT_ROOM + this.cap * (1 + ids.length * 2 + parts));
+    this.contact = new ContactShadows(this.shared);
+    for (const id of ids) if (pack.has(`VEH_${id}`)) this.models.set(id, this.makeModel(pack, id, mat)); else console.warn(`No model for vehicle ${id}`);
     const g = new THREE.PlaneGeometry(9, 22).rotateX(-Math.PI / 2).translate(0, 0, -11).rotateY(Math.PI);
-    this.beams = new InstancePool(g, poolMaterial(materials.env, true), CAP); this.beams.mesh.renderOrder = 6;
+    this.beams = new InstancePool(g, poolMaterial(materials.env, true), this.cap, this.shared); this.beams.mesh.renderOrder = 6;
     this.group.add(this.beams.mesh);
   }
 
@@ -109,12 +118,13 @@ export class VehicleRenderer {
   private makeModel(pack: AssetPack, id: string, mat: THREE.Material): Model {
     const info = pack.manifest.vehicles[id];
     const pool = (name: string, cast: boolean, times = 1): InstancePool => {
-      const p = new InstancePool(pack.geometry(name), mat, CAP * times); p.mesh.castShadow = cast && QUALITY[this.quality].shadow.live; p.mesh.receiveShadow = true; this.group.add(p.mesh); return p;
+      const p = new InstancePool(pack.geometry(name), mat, this.cap * times, this.shared); p.mesh.castShadow = cast && QUALITY[this.quality].shadow.live; p.mesh.receiveShadow = true; this.group.add(p.mesh); return p;
     };
     // Wheels and legs of the same shape are one draw call.
     const names = Object.entries(info?.parts ?? {}), parts: Part[] = [], shapes: { geo: THREE.BufferGeometry; pool: InstancePool }[] = [];
+    const alike = (geo: THREE.BufferGeometry): number => names.filter(([n]) => sameShape(pack.geometry(`VEH_${id}/${n}`), geo)).length;
     for (const [name, at] of names) {
-      const geo = pack.geometry(`VEH_${id}/${name}`), known = shapes.find((x) => sameShape(x.geo, geo)), p = known?.pool ?? pool(`VEH_${id}/${name}`, true, names.length);
+      const geo = pack.geometry(`VEH_${id}/${name}`), known = shapes.find((x) => sameShape(x.geo, geo)), p = known?.pool ?? pool(`VEH_${id}/${name}`, true, alike(geo));
       if (!known) shapes.push({ geo, pool: p });
       parts.push({ pool: p, at: new THREE.Vector3(...at), kind: kindOf(name), phase: name === 'Leg_FR' || name === 'Leg_RL' ? Math.PI : 0, owner: !known });
     }

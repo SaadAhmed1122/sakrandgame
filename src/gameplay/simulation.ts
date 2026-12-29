@@ -17,6 +17,7 @@ import { Places } from './places';
 import { Player } from './player';
 import { Police } from './police';
 import { Progress } from './progress';
+import { StreetLife } from './streetLife';
 import { StreetTalk } from './streetTalk';
 import { TaskRunner } from './taskRunner';
 import { Traffic } from './traffic';
@@ -56,6 +57,7 @@ export class Simulation implements SimulationApi {
     w.activities = new Activities(w);
     w.street = new StreetTalk(w);
     w.gossip = new Gossip(w);
+    w.life = new StreetLife(w);
     w.calls = new Calls(w);
     w.interactions = new Interactions(w);
     w.collectibles = new Collectibles(w);
@@ -66,7 +68,7 @@ export class Simulation implements SimulationApi {
     w.player.teleport(at.x, at.z, w.city.placeYaw(START), at.y);
     w.input.camYaw = w.player.pos.yaw;
     this.populate();
-    this.view = { player: w.player.view, vehicles: w.vehicles.view, npcs: w.people.view, markers: this.hud.markers, hud: this.hud.view, clock: w.clock.view };
+    this.view = { player: w.player.view, vehicles: w.vehicles.view, npcs: w.people.view, loose: w.life.loose, markers: this.hud.markers, hud: this.hud.view, clock: w.clock.view };
     this.refresh();
     this.listen();
   }
@@ -85,6 +87,7 @@ export class Simulation implements SimulationApi {
     w.calls.step(dt);
     w.player.step(dt);
     w.people.step(dt);
+    w.life.step(dt);
     w.gossip.step(dt);
     w.police.step(dt);
     w.traffic.step(dt);
@@ -148,6 +151,7 @@ export class Simulation implements SimulationApi {
     for (let i = w.vehicles.list.length - 1; i >= 0; i--) w.vehicles.remove(w.vehicles.list[i]!);
     this.parked.reset();
     w.traffic.prewarm();
+    w.life.reset();
     w.people.prewarm();
   }
 

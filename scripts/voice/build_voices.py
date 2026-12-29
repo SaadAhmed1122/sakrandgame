@@ -46,6 +46,9 @@ CAST = {
     'shazia': ({'hf_alpha': .7, 'bf_emma': .3}, {'bf_emma': .6, 'hf_alpha': .4}, 1.04, 1.02),
     'saleem': ({'hm_psi': .7, 'am_adam': .3}, {'am_adam': .6, 'hm_psi': .4}, .92, 1.02),
     'raju': ({'hm_omega': .8, 'am_echo': .2}, {'am_echo': .55, 'hm_omega': .45}, 1.05, 1.08),
+    'bashir': ({'hm_psi': .75, 'am_fenrir': .25}, {'am_fenrir': .55, 'hm_psi': .45}, 1.09, 1.1),
+    'qasim': ({'hm_omega': .7, 'am_onyx': .3}, {'am_onyx': .5, 'hm_omega': .5}, .96, 1.04),
+    'ramzan': ({'hm_psi': .5, 'bm_lewis': .5}, {'bm_lewis': .6, 'hm_psi': .4}, .82, .87),
     'juice': ({'hm_psi': .9, 'am_puck': .1}, {'am_puck': .5, 'hm_psi': .5}, .94, 1.1),
     'bangles': ({'hf_beta': .85, 'bf_alice': .15}, {'bf_alice': .55, 'hf_beta': .45}, 1.03, 1.0),
     'man1': ({'hm_omega': 1.0}, {'am_liam': .5, 'hm_omega': .5}, 1.03, 1.05),
@@ -109,7 +112,9 @@ if __name__ == '__main__':
     missing = '--missing' in sys.argv  # only lines that have no recording yet
     seconds = json.loads(manifest.read_text()) if (only or missing) and manifest.exists() else {}
     lines = script()
-    jobs = [(i, who, hi if lang == 'ur' else en, lang) for i, who, en, hi in lines for lang in ('ur', 'en') if only in (None, who) and not (missing and lang in seconds.get(i, {}))]
+    real = json.loads((ROOT / 'src/data/voice_real.json').read_text())  # people's own voices stay, see studio.py
+    if not (only or missing) and manifest.exists(): seconds = {i: {l: s for l, s in c.items() if i in real[l]} for i, c in json.loads(manifest.read_text()).items() if any(i in real[l] for l in c)}
+    jobs = [(i, who, hi if lang == 'ur' else en, lang) for i, who, en, hi in lines for lang in ('ur', 'en') if only in (None, who) and i not in real[lang] and not (missing and lang in seconds.get(i, {}))]
     with ProcessPoolExecutor(5, initializer=start, initargs=tuple(args[:2])) as pool:
         for vid, lang, s in pool.map(record, jobs):
             seconds.setdefault(vid, {})[lang] = s

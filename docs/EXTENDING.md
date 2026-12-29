@@ -35,6 +35,16 @@
 
 **Balance.** Prices, damage, police and difficulty are in `src/data/balance.ts`.
 
+**Street life.** Hours, distances and numbers are in `src/data/streetLife.ts`. A new scene is a class with `step(dt)` and `reset()` that `StreetLife` calls. Give the people the state and home `busy`, and let them go when the player is far away. Test it in `tests/gameplay/streetLife.test.ts`.
+
+**A carried thing.** Add the id to `CarryId` in `contracts.ts`, the model to `scripts/blender/props/living.py` and its place in the hand to `src/render/held.ts`.
+
+**An animal beside the road.** `scripts/data/animals.py`, then as for a prop.
+
+**The front of a house.** `front(...)` at the end of each house in `scripts/blender/buildings/houses.py`; the parts are in `frontage.py`.
+
+**A real voice.** See [RECORDING.md](RECORDING.md).
+
 ### Add or change a spoken line
 
 1. Write the line with `say(who, english, urdu)` in `src/gameplay/content/`.
@@ -42,6 +52,7 @@
 3. Run `python scripts/voice/build_voices.py kokoro.onnx voices.bin [--only=who] [--missing]` with `kokoro-onnx` installed. New characters need an entry in `CAST`.
 4. Add the Sindhi sentence at the same position in `scripts/voice/story.sd.txt` (story, then street, then shops) and run `python scripts/voice/build_story_sd.py <model folder> [--only=who]` with `onnxruntime` installed. It names every word that needs a pronunciation in `sindhi_words.txt`.
 5. `npx vitest run tests/gameplay/talk.test.ts` names every line without a recording.
+6. `python3 scripts/voice/studio.py script` updates the lists for real speakers.
 
 ### Add a conversation to the streets
 

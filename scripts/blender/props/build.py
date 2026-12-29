@@ -8,12 +8,14 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 import bpy                                           # noqa: E402
 import numpy as np                                   # noqa: E402
 import kit                                           # noqa: E402  (adds the character toolkit to the path)
+from clean_save import save_blend                    # noqa: E402
 import bazaar                                        # noqa: E402
 import flora                                         # noqa: E402
+import living                                        # noqa: E402
 import market                                        # noqa: E402
 import rides                                         # noqa: E402
 import stage                                         # noqa: E402
@@ -24,7 +26,7 @@ MODELS, BLENDS, ATLAS = ROOT / 'game/assets/models', ROOT / 'assets/blender', RO
 SPECS = {  # preview colour, roughness, metallic; the game replaces these by name
     'M_Metal': ('#ffffff', .5, .3), 'M_MetalRust': ('#e0b090', .8, .2), 'M_MetalCorrugated': ('#d8d8d8', .6, .2), 'M_Wood': ('#ffffff', .8, 0), 'M_Fabric': ('#ffffff', .95, 0), 'M_Rubber': ('#ffffff', .92, 0),
     'M_Plastic': ('#ffffff', .45, 0), 'M_Brick': ('#c98a62', .9, 0), 'M_Concrete': ('#ffffff', .9, 0), 'M_Asphalt': ('#5a5854', .95, 0), 'M_Glass': ('#40484c', .1, 0), 'M_Dark': ('#8a8480', .95, 0),
-    'M_Emissive': ('#ffffff', .5, 0), 'M_Lettering': ('#ffffff', .6, 0), 'M_TailLight': ('#b8281e', .3, 0), 'M_Banner': ('#d8c49a', .8, 0), 'M_Billboard': ('#7fa2b8', .7, 0), 'M_Ajrak': ('#ffffff', .95, 0), 'M_Bark': ('#b0a08c', .95, 0), 'M_Foliage': ('#ffffff', .85, 0)}
+    'M_Emissive': ('#ffffff', .5, 0), 'M_Lettering': ('#ffffff', .6, 0), 'M_TailLight': ('#b8281e', .3, 0), 'M_Banner': ('#d8c49a', .8, 0), 'M_Billboard': ('#7fa2b8', .7, 0), 'M_Ajrak': ('#ffffff', .95, 0), 'M_Hide': ('#ffffff', .9, 0), 'M_Shutter': ('#9aa4a8', .6, .2), 'M_Bark': ('#b0a08c', .95, 0), 'M_Foliage': ('#ffffff', .85, 0)}
 PROPS = {
     'PROP_Billboard': street.billboard, 'PROP_BrickPile': market.brick_pile, 'PROP_Charpoy': market.charpoy, 'PROP_CrateStack': market.crate_stack, 'PROP_DrinkCrates': market.drink_crates,
     'PROP_FruitStall': market.fruit_stall, 'PROP_Handcart': market.handcart, 'PROP_ParkedBikes': rides.parked_bikes, 'PROP_SackPile': market.sack_pile, 'PROP_StreetBanner': street.street_banner,
@@ -33,7 +35,7 @@ PROPS = {
     'PROP_PlasticChair': market.plastic_chair, 'PROP_Table': market.table, 'PROP_ClothStall': market.cloth_stall, 'PROP_AjrakBundle': market.ajrak_bundle, 'PROP_Parcel': market.parcel,
     'PROP_CricketWicket': market.cricket_wicket, 'PROP_CanalBridge': street.canal_bridge, 'PROP_StringLights': street.string_lights,
     'PROP_BazaarRoof': bazaar.bazaar_roof_a, 'PROP_BazaarRoofB': bazaar.bazaar_roof_b, 'PROP_VegCart': bazaar.veg_cart, 'PROP_QingqiRow': bazaar.qingqi_row, 'PROP_PavingWork': bazaar.paving_work,
-    'PROP_HighwayGantry': bazaar.gantry, 'PROP_ShoeWall': bazaar.shoe_wall}
+    'PROP_HighwayGantry': bazaar.gantry, 'PROP_ShoeWall': bazaar.shoe_wall, **living.LIVING}
 FLORA = {'TREE_Acacia': flora.acacia, 'TREE_Neem': flora.neem, 'TREE_Palm': flora.palm, 'TREE_Banana': flora.banana, 'FLORA_Shrub': flora.shrub, 'FLORA_DryGrass': flora.drygrass,
          'CROP_Sugarcane': flora.sugarcane, 'CROP_Cotton': flora.cotton, 'CROP_Wheat': flora.wheat}
 LIMIT = {'PROP_UtilityPole': 120, 'PROP_StreetLight': 150, 'PROP_ParkedBikes': 1800,
@@ -87,7 +89,7 @@ def make(table):
     for name, fn in table.items():
         r = fn()
         m, lo, col = r[:3]
-        if name.startswith('PROP_') and name != 'PROP_CanalBridge':
+        if name.startswith('PROP_') and name != 'PROP_CanalBridge' and name not in living.HELD and name not in living.ANIMALS:
             grime(m)
             grime(lo)
         ob = m.build(name, SPECS, weld=not name.startswith(('CROP', 'FLORA')))
@@ -239,9 +241,7 @@ def main():
                 paste(far_cells(obs, Path(d)), ROOT / '.venv/bin/python')
         export(MODELS / f'{file}.glb', obs)
         check(MODELS / f'{file}.glb', table)
-        BLENDS.mkdir(parents=True, exist_ok=True)
-        bpy.context.preferences.filepaths.save_version = 0
-        bpy.ops.wm.save_as_mainfile(filepath=str(BLENDS / f'{file}.blend'), compress=True)
+        save_blend(BLENDS / f'{file}.blend')
     (HERE / 'colliders.json').write_text('{\n' + ',\n'.join(f'{json.dumps(k)}: {json.dumps(v)}' for k, v in sorted(boxes.items())) + '\n}\n')
     print('PROPS OK', len(PROPS), 'props', len(FLORA), 'plants', len(boxes), 'with colliders')
 

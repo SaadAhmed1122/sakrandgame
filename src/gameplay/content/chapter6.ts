@@ -72,7 +72,7 @@ export const CHAPTER_6: readonly MissionDef[] = [
       { type: 'enter_vehicle', vehicle: 'van', place: 'cinema_chowk', text: t('Get in the loaded van', 'بھری ہوئی وین میں بیٹھیں', 'ڀريل وين ۾ ويهو') },
       { type: 'deliver', places: ['sabzi_mandi'], cargo: 'carts', text: t('Take the carts to Sabzi Mandi', 'ٹھیلے سبزی منڈی پہنچائیں', 'ٺيلا سبزي منڊي پهچايو') },
       {
-        type: 'lose_wanted', stars: 2, failOnBust: true, text: t('A mistaken report! Stay out of sight until it is cleared', 'غلط اطلاع! معاملہ صاف ہونے تک نظروں سے دور رہیں', 'غلط اطلاع! معاملو صاف ٿيڻ تائين نظرن کان پري رهو'),
+        type: 'lose_wanted', stars: 1, failOnBust: true, text: t('A mistaken report! Stay out of sight until it is cleared', 'غلط اطلاع! معاملہ صاف ہونے تک نظروں سے دور رہیں', 'غلط اطلاع! معاملو صاف ٿيڻ تائين نظرن کان پري رهو'),
         lines: [say('shah', 'Listen: someone phoned in a cart thief, and it is you! I am calling them off. Keep out of sight until I do.', 'سنو: کسی نے فون کیا کہ ٹھیلا چور ہے، اور وہ تم ہو! میں انہیں روک رہا ہوں۔ تب تک نظر نہ آنا۔')],
       },
     ],

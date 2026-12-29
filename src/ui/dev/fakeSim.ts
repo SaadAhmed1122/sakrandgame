@@ -32,7 +32,7 @@ export class FakeSim implements SimulationApi {
       money: 14250, stars: 0, evading: false, district: null, health: 0.9, stamina: 0.7, prompt: null, vehicle: null, mission: null,
       route: roads.findPath(this.player.pose, target), target, activity: null, busted: 0,
     };
-    this.view = { player: this.player, vehicles: this.vehicles, npcs: this.npcs, markers: this.markers, hud: this.hud, clock: this.clock };
+    this.view = { player: this.player, vehicles: this.vehicles, npcs: this.npcs, loose: [], markers: this.markers, hud: this.hud, clock: this.clock };
     intents.on('setWaypoint', (p) => { this.hud.target = p ? { x: p.x, y: 0, z: p.z } : null; this.hud.route = p ? this.roads.findPath(this.player.pose, { x: p.x, y: 0, z: p.z }) : []; });
   }
 

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import type { FrameInstances } from './frameInstances';
 import { InstancePool } from './instancePool';
 
-const CAP = 420;
+export const CONTACT_ROOM = 420;
 /** Metres: contact shadows fade out between these distances. */
 const FADE_FROM = 38, FADE_TO = 60;
 const LIFT = 0.05;
@@ -15,8 +16,8 @@ export class ContactShadows {
   private readonly pool: InstancePool;
   private readonly m = new Float32Array(16);
 
-  constructor() {
-    this.pool = new InstancePool(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), material(), CAP);
+  constructor(shared: FrameInstances) {
+    this.pool = new InstancePool(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), material(), CONTACT_ROOM, shared);
     this.mesh = this.pool.mesh;
     this.mesh.renderOrder = 4; // under lamp light and headlight beams
   }

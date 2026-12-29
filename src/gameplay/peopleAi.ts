@@ -28,6 +28,7 @@ export class PeopleAi {
       case 'actor': this.act(n, dt); return;
       case 'chat': this.chat(n, dt); break;
       case 'officer': return; // moved by Police
+      case 'busy': break; // moved by StreetLife
     }
     if ((this.w.tick + n.id) % THINK === 0 && n.state !== 'dodge') this.watchTraffic(n);
   }
@@ -53,7 +54,7 @@ export class PeopleAi {
   }
 
   hearHorn(n: Npc, v: Vehicle): void {
-    if (n.state !== 'walk' && n.state !== 'talk' && n.state !== 'stand') return;
+    if (n.state !== 'walk' && n.state !== 'talk' && n.state !== 'stand' && n.state !== 'busy') return;
     if (n.anchor >= 0) return;
     const dx = n.pose.x - v.pose.x, dz = n.pose.z - v.pose.z;
     if (dx * dx + dz * dz > 144) return;
@@ -219,6 +220,8 @@ export class PeopleAi {
     n.stuck = moved < n.speed * dt * 0.35 ? n.stuck + dt : Math.max(0, n.stuck - dt * 0.5);
     n.pose.yaw = approachAngle(n.pose.yaw, Math.atan2(dx, dz), TURN * dt);
     locomotion(n, moved / dt);
+    if (n.carrying === 'tray' && n.anim === 'walk') n.anim = 'carry_walk';
+    else if (n.carrying === 'tray' && n.anim === 'idle') n.anim = 'carry';
   }
 
   private shift(n: Npc, dx: number, dz: number): void {

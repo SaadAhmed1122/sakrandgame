@@ -39,7 +39,7 @@ def main():
     if "houses" in want:
         from houses import HOUSES
         if make:
-            export.build_kit("kit_houses", HOUSES, 9.0, 10.0, (3.15, 9.0), (980, 105))
+            export.build_kit("kit_houses", HOUSES, 9.0, 10.0, (3.15, 9.0), (1180, 110))
         done.append("kit_houses")
     for name, (fn, lot, *limits) in L.items():   # limits: optional (LOD0, LOD1) triangle caps
         if "landmarks" in want or name in want:

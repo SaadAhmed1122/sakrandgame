@@ -99,6 +99,7 @@ class GameSound implements GameAudio {
     const near = (fn: (s: OneShots) => void): void => { if (this.engine && this.running) fn(this.engine.shots); };
     events.on('collision', (e) => near((s) => s.collision(e.x, e.z, e.impulse)));
     events.on('knockdown', (e) => near((s) => s.thud(e.x, e.z)));
+    events.on('streetSound', (e) => near((s) => s.bat(e.x, e.z)));
     events.on('footstep', (e) => near((s) => s.footstep(e.x, e.z, e.surface, e.run)));
     events.on('horn', (e) => near((s) => { if (e.id !== this.ownVehicle || HELD_HORN[e.type] === undefined) s.horn(e.x, e.z, e.type, e.id); }));
     events.on('playerVehicle', (e) => { const closed = e.type ? !VEHICLES[e.type].open : this.cabin; this.cabin = e.type !== null && closed; if (closed) near((s) => s.door()); });

@@ -10,12 +10,16 @@ import json
 import math
 import os
 import re
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from clean_save import save_blend  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 MODELS = ROOT / "game/assets/models"
@@ -319,9 +323,7 @@ class Builder:
 
     def _write(self):
         MODELS.mkdir(parents=True, exist_ok=True)
-        BLENDS.mkdir(parents=True, exist_ok=True)
-        bpy.context.preferences.filepaths.save_version = 0
-        bpy.ops.wm.save_as_mainfile(filepath=str(BLENDS / f"{self.name}.blend"), compress=True)
+        save_blend(BLENDS / f"{self.name}.blend")
         out = MODELS / f"{self.name}.glb"
         bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", export_yup=True, export_apply=True,
                                   export_vertex_color="NAME", export_vertex_color_name="Col",

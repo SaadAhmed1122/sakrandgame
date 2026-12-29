@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { events } from './core/bus';
 import type { Quality } from './core/contracts';
 import { QUALITY } from './data/quality';
+import { keepAwake } from './engine/awake';
 import { InputManager } from './engine/input';
 import { createSaves } from './engine/saves';
 import { createSettings } from './engine/settings';
@@ -27,6 +28,7 @@ function createRenderer(): { renderer: THREE.WebGLRenderer; detected: Quality } 
 
 async function main(): Promise<void> {
   const store = storage(), settings = createSettings(store, events), saves = createSaves(store), state = createStateMachine(events);
+  keepAwake(events);
   const { renderer, detected } = createRenderer();
   const forced = new URLSearchParams(location.search).get('q') as Quality | null;
   const quality = forced ?? (settings.value.quality === 'auto' ? detected : settings.value.quality);

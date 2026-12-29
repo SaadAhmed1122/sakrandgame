@@ -111,7 +111,7 @@ The bottleneck was the processor preparing draw calls, not triangles or pixels.
 
 ### Rules that keep it fast
 
-- Draw repeated things through `InstancePool`, with a `_LOD1` model. For things that stand still use `pushFixed` and `endFixed`, which upload only what changed.
+- Draw repeated things through `InstancePool`, with a `_LOD1` model. Pools that change every frame share one `FrameInstances` buffer. For things that stand still use `pushFixed` and `endFixed`, which upload only what changed.
 - Dark borders on the ground go through `ContactShadows.add`, never a mesh of their own.
 - Something that only throws a shadow goes on `SHADOW_LAYER`. Never add a second render pass for it.
 - No new material for a new object: add a layer to `src/render/materials.json`.
@@ -146,3 +146,13 @@ All held 60 frames per second on the computer. On a real budget phone (vivo V231
 | 46 fps | 46 to 48 | 47 | 54 to 57 | 49 to 54 | 55 | 48 to 50 |
 
 The performance guard drew the picture at 88 to 100 percent size during the run.
+
+After D48 to D55 (street life, animals, shutters, far crowd, house fronts), 29 December 2026, busiest of bazaar, walking, station and night:
+
+| | Draw calls | Triangles | Texture memory | People and vehicles |
+|---|---|---|---|---|
+| Low, `--phone` | 118 | 196 k | 73 MB | 43 and 10 |
+| Medium, `--phone` | 189 | 302 k | 114 MB | 58 and 16 |
+| High, computer | 266 | 746 k | 325 MB | 86 and 27 |
+
+All held 60 frames per second on the computer. On a real phone this version has not been measured yet.

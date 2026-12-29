@@ -29,6 +29,8 @@ export interface GameParts {
 }
 
 const AUTOSAVE_SECONDS = 60;
+/** Minute of the day behind the main menu: the shops are open. */
+const MENU_TIME = 12 * 60;
 const FINALE = MISSIONS[MISSIONS.length - 1]!.id;
 
 /** Runs the game: owns the current simulation and connects it with rendering, UI, effects and sound. */
@@ -74,7 +76,7 @@ export class Game {
     const cam = this.rig.camera, at = view ? view.player.pose : cam.position;
     this.fx.update(dt, cam, view);
     this.syncEnvironment();
-    world.update(cam, at.x, at.z);
+    world.update(cam, at.x, at.z, view?.clock.minutes ?? MENU_TIME);
     if (view) {
       world.vehicles.update(view, a, cam, world.contact);
       if (people) { people.hidePlayer = this.rig.firstPerson && view.player.vehicleId !== null; people.update(view, a, playing ? dt : 0, cam, world.vehicles, world.contact); }
@@ -124,7 +126,7 @@ export class Game {
       this.rig.update(sim.view, 1, 0.016, { dx: 0, dy: 0 }, 0, new THREE.Vector3());
       events.emit('loading', { ratio: 0.7, label: 'loading.shaders' });
       await frame();
-      this.parts.world.update(this.rig.camera, sim.view.player.pose.x, sim.view.player.pose.z);
+      this.parts.world.update(this.rig.camera, sim.view.player.pose.x, sim.view.player.pose.z, sim.view.clock.minutes);
       await this.parts.renderer.compileAsync(this.parts.world.scene, this.rig.camera);
       events.emit('loading', { ratio: 1, label: 'loading.ready' });
       await wait(700);

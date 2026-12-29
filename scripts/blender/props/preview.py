@@ -94,4 +94,18 @@ if 'bazaar' in want:
     view('VegCart_close', [('VegCart', 0, 0)], (0, -.1, .85), (-.5, -1.9, 1.6), 40)
     view('Qingqi_close', [('QingqiRow', 0, 0)], (-1.5, 0, .9), (-4.0, -2.0, 1.5), 40)
     view('Gantry_close', [('HighwayGantry', 0, 0)], (-2.6, 0, 7.0), (-2.6, -8, 5.5), 36)
+if 'living' in want:
+    P = load('kit_props')
+    stage.stage(1800, 900)
+    rows = [('Goat', -3.2, 0, -60), ('Goat', -2.2, .6, 30), ('GoatLying', -1.2, 0, -30), ('Buffalo', 1.0, .4, -50), ('BrickWicket', 2.9, 0, -20), ('Shutter', 3.6, .6, 0)]
+    held = [('TeaTray', -2.7, -1.6, .3), ('ShoppingBag', -1.8, -1.6, .5), ('HeadSack', -.8, -1.6, .2), ('CricketBat', .3, -1.6, .85), ('TapeBall', .9, -1.6, .1)]
+    for tag in ('', '_LOD1'):
+        made = [put(P, f'PROP_{n}{tag}', x, y, a) for n, x, y, a in rows]
+        for n, x, y, z in held:
+            made.append(put(P, f'PROP_{n}{tag}', x, y, -25))
+            made[-1].location.z = z
+        made[5].location.z = 1.2
+        stage.shoot(stage.SHOTS / f'props_living{tag}.png', (0, 0, .6), (-1.0, -8.2, 2.6), None, 48)
+        for o in made:
+            bpy.data.objects.remove(o)
 print('PREVIEW OK', want)

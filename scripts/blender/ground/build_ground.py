@@ -8,6 +8,8 @@ Road vertex colour red: 1 at the centre, 0 at the frayed edge (shader blends to 
 import bpy, json, math, sys
 from collections import defaultdict
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from clean_save import save_blend  # noqa: E402
 R = Path(__file__).resolve().parents[3]; D = json.loads((R / "game/data/city.json").read_text())
 TILE = 1024.0
 COL = dict(M_Dirt=(.68,.56,.38), M_FieldSoil=(.42,.31,.2), M_RoadAsphalt=(.16,.16,.16), M_RoadBrick=(.5,.4,.3), M_RoadDirt=(.62,.5,.34), M_Paint=(.9,.88,.8), M_Water=(.2,.33,.3), M_Concrete=(.55,.52,.47), M_Ballast=(.35,.31,.27), M_Rail=(.3,.2,.15), M_Pavement=(.55,.45,.36))
@@ -166,7 +168,7 @@ def export():
         me.from_pydata([(x - ox, y - oy, z) for x, y, z in V], [], F); uv = me.uv_layers.new(name="UVMap"); uv.data.foreach_set("uv", [k for q in U for k in q])
         ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", [k for q in C for k in q]); me.color_attributes.active_color = ca
         me.materials.append(mats[mat]); me.validate(); ob = bpy.data.objects.new(n, me); ob.location = (ox, oy, 0); bpy.context.scene.collection.objects.link(ob); tris += sum(len(f) - 2 for f in F)
-    bpy.ops.wm.save_as_mainfile(filepath=str(R / "assets/blender/world_ground.blend"), compress=True)
+    save_blend(R / "assets/blender/world_ground.blend")
     bpy.ops.export_scene.gltf(filepath=str(R / "game/assets/models/world_ground.glb"), export_format="GLB", export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_materials="EXPORT", export_animations=False)
     print("GROUND nodes", len(buf), "triangles", tris)
 

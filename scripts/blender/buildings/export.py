@@ -1,6 +1,7 @@
 """Bake grime, weld, create Blender objects, save .blend, export .glb, write colliders.json, check the contract."""
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -8,6 +9,9 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import meshlib as ml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from clean_save import save_blend  # noqa: E402
 
 COLLIDERS = Path(__file__).with_name("colliders.json")
 DUST = (.66, .53, .38)
@@ -128,8 +132,7 @@ def mesh_object(name, b):
 
 def save(name, cols):
     """Write the .blend, the .glb and this file's entries in colliders.json."""
-    ml.BLENDS.mkdir(parents=True, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(ml.BLENDS / f"{name}.blend"), compress=True)
+    save_blend(ml.BLENDS / f"{name}.blend")
     glb = ml.MODELS / f"{name}.glb"
     bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_yup=True, export_vertex_color="ACTIVE",
                               export_all_vertex_colors=False, export_materials="EXPORT", export_animations=False,

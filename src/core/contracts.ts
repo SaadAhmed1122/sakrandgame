@@ -32,10 +32,10 @@ export const CHARACTER_IDS = ['player', 'man_a', 'man_b', 'man_cap', 'man_ajrak'
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 /** Decides the voice, the company people keep and the colours of their clothes. */
 export const isWoman = (c: CharacterId): boolean => c.startsWith('woman') || c === 'student_f';
-export const ANIMATIONS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'knockdown', 'get_up', 'wave', 'listen', 'explain', 'sit_talk'] as const;
+export const ANIMATIONS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'knockdown', 'get_up', 'wave', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bowl', 'bat_wait', 'bat_hit'] as const;
 export type AnimId = (typeof ANIMATIONS)[number];
 /** Ground speed (m/s) at which each locomotion clip plays at rate 1. */
-export const ANIM_SPEED: Partial<Record<AnimId, number>> = { walk: 1.4, run: 3.6, sprint: 6.0, crouch_walk: 1.0 };
+export const ANIM_SPEED: Partial<Record<AnimId, number>> = { walk: 1.4, carry_walk: 1.4, run: 3.6, sprint: 6.0, crouch_walk: 1.0 };
 
 // ---------------------------------------------------------------- city.json
 
@@ -123,17 +123,22 @@ export interface VehicleView {
   health: number; // 0..1
   driver: CharacterId | null; passengers: number; parked: boolean;
 }
+/** What a person can hold: sack on the head, bag in the right hand, tea tray and bat in both. */
+export type CarryId = 'sack' | 'bag' | 'tray' | 'bat';
 export interface NpcView {
   readonly id: number; readonly char: CharacterId; readonly cloth: number;
-  pose: Pose; anim: AnimId; animRate: number; visible: boolean; carrying: string | null;
+  pose: Pose; anim: AnimId; animRate: number; visible: boolean; carrying: CarryId | null;
 }
 export interface PlayerView extends NpcView { vehicleId: number | null; stamina: number; health: number; onFoot: boolean }
 export type MarkerKind = 'objective' | 'mission' | 'shop' | 'activity' | 'pickup' | 'waypoint' | 'property' | 'checkpoint';
 export interface MarkerView { readonly id: string; kind: MarkerKind; x: number; y: number; z: number; radius: number; prop: string | null; label: string }
 
+/** Small things that nobody holds: the ball and the crate of a cricket match in a lane. */
+export interface LooseView { readonly kind: 'ball' | 'wicket'; pose: Pose; visible: boolean }
+
 /** Live arrays, reused every tick: read, never keep or mutate. */
 export interface SimView {
-  player: PlayerView; vehicles: readonly VehicleView[]; npcs: readonly NpcView[]; markers: readonly MarkerView[];
+  player: PlayerView; vehicles: readonly VehicleView[]; npcs: readonly NpcView[]; loose: readonly LooseView[]; markers: readonly MarkerView[];
   hud: HudSnapshot; clock: ClockSnapshot;
 }
 
@@ -164,6 +169,8 @@ export interface GameEvents {
   dialogue: { speaker: Localized; text: Localized; seconds: number; voice: string; actor: number | null; you: boolean; phone: boolean; next: string | null } | null;
   /** Someone in the street calls out. No subtitle is needed to understand it. */
   speech: { voice: string; x: number; z: number };
+  /** Something in the street makes a short sound: a bat meets a ball. */
+  streetSound: { id: 'bat'; x: number; z: number };
   /** People near the player talk to each other in Sindhi. Null when they stop. */
   overheard: { actor: number; voice: string; next: string | null; text: Localized; x: number; z: number; seconds: number } | null;
   /** The phone rings with work; null when it stops. */

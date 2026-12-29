@@ -30,9 +30,11 @@ try {
   await wait(700); await heard('story line is spoken', 'voice', 2000); await shot('s1_story');
   const first = await page.evaluate(() => window.game.sim.world.dialogue.line?.voice); await page.waitForFunction((v) => window.game.sim.world.dialogue.line?.voice !== v, first, { timeout: 15000 }); check('next line follows by itself', true);
   await page.evaluate(() => { const g = window.game.sim.world; g.dialogue.stop(); g.tasks.stop(); g.missions.active = null; g.missions.autoStart = 0; g.missions.completed.add('c1_m1'); });
-  // Someone in the street.
-  await page.evaluate(() => { const g = window.game.sim.world, n = g.people.list.find((p) => (p.state === 'walk' || p.state === 'stand') && g.player && Math.abs(p.pose.x - g.player.pos.x) < 200); g.player.teleport(n.pose.x + 1.3, n.pose.z, 0, n.pose.y); });
-  await wait(250); await page.evaluate(() => window.game.sim.world.street.start()); await wait(900); await heard('a passer-by talks', 'voice', 2500); await wait(700); await shot('s2_street');
+  // Someone in the street. A long jump refills the street and the person may be gone, so jump again until someone stands within reach.
+  for (let i = 0; i < 8 && !(await page.evaluate(() => Boolean(window.game.sim.world.street.near))); i++) {
+    await page.evaluate(() => { const g = window.game.sim.world, n = g.people.list.find((p) => (p.state === 'walk' || p.state === 'stand') && g.player && Math.abs(p.pose.x - g.player.pos.x) < 200); g.player.teleport(n.pose.x + 1.3, n.pose.z, 0, n.pose.y); }); await wait(250);
+  }
+  await page.evaluate(() => window.game.sim.world.street.start()); await wait(900); await heard('a passer-by talks', 'voice', 2500); await wait(700); await shot('s2_street');
   await page.evaluate(() => window.game.sim.world.dialogue.stop()); await heard('music while walking', 'music', 3000);
   // The phone.
   await page.evaluate(() => { window.game.sim.world.calls.wait = 0; }); await wait(900); check('the phone rings', await page.locator('.call').isVisible()); await shot('s3_call');

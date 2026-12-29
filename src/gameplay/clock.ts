@@ -1,3 +1,4 @@
+import { SPREAD } from '../data/shopHours';
 import type { ClockSnapshot, SaveData, Weather } from '../core/contracts';
 import { CLOCK } from '../data/balance';
 import { TEXT } from './content/text';
@@ -31,6 +32,8 @@ export class WorldClock {
   /** Continuous minutes since the start of day 1. */
   get total(): number { return this.view.day * 1440 + this.view.minutes; }
   get shopsOpen(): boolean { return this.view.minutes >= CLOCK.open && this.view.minutes < CLOCK.close; }
+  /** The hour in which the keepers come and pull up their shutters. */
+  get opening(): boolean { return this.view.minutes >= CLOCK.open - SPREAD && this.view.minutes < CLOCK.open; }
   get bazaarOpen(): boolean { return this.shopsOpen || (this.view.minutes >= CLOCK.nightBazaarOpen && this.view.minutes < CLOCK.nightBazaarClose); }
 
   step(dt: number): void {

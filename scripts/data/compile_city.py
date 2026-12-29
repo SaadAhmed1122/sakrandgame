@@ -14,6 +14,7 @@ from shapely.prepared import prep
 from shapely.strtree import STRtree
 from shapely import affinity
 import real_town
+from animals import graze
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "reference/map-data/sakrand-osm.json"
@@ -407,6 +408,9 @@ def main():
             if free(Point(x, y).buffer(.8)): put(rng.choice(["TREE_Neem", "TREE_Neem", "TREE_Acacia", "TREE_Palm"]), x, y, rng.uniform(0, 360), rng.uniform(.8, 1.3)); n += 1
             s += step * rng.uniform(.7, 1.3)
 
+    quiet = [Point(p["x"], p["y"]) for p in out_places if p["kind"] in ("mosque", "bazaar", "chowk", "market") or p["id"] in ("dargah", "tower", "station", "hospital")]
+    animals = graze(roads, inst, put, free, off_road, lambda p: bz(p) > 120 and all(p.distance(o) > 75 for o in quiet) and all(math.dist((p.x, p.y), (o["x"], o["y"])) > 16 for o in out_places), town)
+
     districts = [dict(id=i, name=n_, x=x, y=y, r=rr) for i, n_, x, y, rr in [
         ("lailabad", "Lailabad Colony", 40, 330, 260), ("khanzada", "Khanzada Mohalla", -60, 240, 200), ("old_sakrand", "Old Sakrand", 0, -80, 260),
         ("asghar", "Asghar Colony", 120, 700, 260), ("hussainabad", "Hussainabad Colony", -400, 430, 320), ("wapda", "WAPDA Colony", -800, 860, 260),
@@ -430,7 +434,7 @@ def main():
                 if v not in seen: seen.add(v); st.append(v)
         best = max(best, c)
     print(f"roads {len(roads)} nodes {len(nodes)} edges {len(edges)} largest component {best/len(nodes):.1%}")
-    print(f"shops {shops} houses {houses} trees {n} fields {len(fields)} places {len(out_places)} canals {len(canals)} rails {len(rails)}")
+    print(f"shops {shops} houses {houses} trees {n} animals {animals} fields {len(fields)} places {len(out_places)} canals {len(canals)} rails {len(rails)}")
     print({k: len(v) for k, v in inst.items() if not k.startswith("BLDG")}); print("size MB", OUT.stat().st_size / 1e6)
 
 

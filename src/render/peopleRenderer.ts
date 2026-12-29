@@ -1,20 +1,27 @@
 import * as THREE from 'three';
-import type { AnimId, CharacterId, NpcView, Quality, SimView } from '../core/contracts';
+import type { AnimId, CarryId, CharacterId, NpcView, Quality, SimView } from '../core/contracts';
 import { CHARACTER_IDS, isWoman, lerp, wrapAngle } from '../core/contracts';
 import { postureOf } from '../data/balance';
 import { QUALITY } from '../data/quality';
 import { fetchOk, type AssetPack, type CharacterEntry } from './assetPack';
 import type { VehicleRenderer } from './entityRenderer';
 import type { ContactShadows } from './contactShadows';
+import { FrameInstances } from './frameInstances';
+import { Held, HELD_ROOM } from './held';
 import { InstancePool } from './instancePool';
 import type { Materials } from './materials';
 
-const CAP = 48, FADE = 0.18, CONTACT_REACH = 40;
+const CAP = 48, CROWD_CAP = 96, FADE = 0.18, CONTACT_REACH = 40;
 /** Shalwar kameez colours seen in the reference photos, sRGB. */
 const CLOTH = [0xe9e4d8, 0xcfc6b2, 0x9fb3c4, 0x6f7f8c, 0xb7a487, 0x8a9a86, 0x4c5563, 0xd9d3c6, 0x7b6a58, 0xa9b8a0, 0x2f3a4c, 0xc7b8a6];
 /** The player's own suits, indexed by PlayerView.cloth: starting suit, white, sky, bottle green, festival maroon (data/shops.ts). */
 const OUTFIT = [0x9fb3c4, 0xf1eee6, 0x7fb4dc, 0x1f5a42, 0x7a2036];
 const CLOTH_W = [0xa62b3c, 0x2f5f8f, 0xc28a2a, 0x3b7a5a, 0x7a3f7a, 0xd0d0c8, 0xb5533c, 0x1f3f5f];
+
+/** Two very simple bodies stand in for everybody far away: one draw call for all men, one for all women. */
+const CROWD = { man: 'CHAR_man_a_LOD2', woman: 'CHAR_woman_b_LOD2' } as const;
+/** Clothes that do not depend on the person, for the far bodies. */
+const CROWD_CLOTH: Partial<Record<CharacterId, number>> = { woman_abaya: 0x17161a, student_m: 0xe6e6e2, student_f: 0xe6e6e2, police: 0x4a5a6c };
 
 /** Seats of passengers in the order they fill up, and whether they look backwards. Women sit at the back together. */
 const SEATS = [['Seat_Passenger', false], ['Seat_PassengerBack', true], ['Seat_Passenger2', false], ['Seat_PassengerBack2', true]] as const;
@@ -24,14 +31,16 @@ const RIDERS_BACK: readonly CharacterId[] = ['woman_abaya', 'woman_a', 'woman_el
 const HEIGHT = 0.045;
 
 interface AnimState { clip: AnimId; time: number; prevRow: number; fade: number; seen: number }
-interface Model { scale: number; near: InstancePool; far: InstancePool | null; nearAnim: THREE.InstancedBufferAttribute; farAnim: THREE.InstancedBufferAttribute | null }
+interface Model { scale: number; near: InstancePool; far: InstancePool }
 
 /** Crowd rendering: bone matrices live in a texture, every body type is one instanced draw. */
 export class PeopleRenderer {
   readonly group = new THREE.Group();
   hidePlayer = false;
-  private lodAt: number;
+  private lodAt: number; private crowdAt: number;
   private readonly models = new Map<CharacterId, Model>();
+  private readonly pools: InstancePool[] = [];
+  private readonly men: InstancePool; private readonly women: InstancePool; private readonly held: Held;
   private readonly states = new Map<number, AnimState>();
   private readonly m = new THREE.Matrix4(); private readonly seat = new THREE.Matrix4(); private readonly q = new THREE.Quaternion(); private readonly v = new THREE.Vector3();
   private readonly one = new THREE.Vector3(1, 1, 1); private readonly up = new THREE.Vector3(0, 1, 0);
@@ -39,19 +48,20 @@ export class PeopleRenderer {
   private readonly turned = new THREE.Matrix4().makeRotationY(Math.PI);
   private frame = 0;
 
-  private constructor(pack: AssetPack, materials: Materials, private readonly info: CharacterEntry, bones: THREE.DataTexture, private readonly quality: Quality) {
-    this.lodAt = QUALITY[quality].personLod;
-    const extra = { uBones: { value: bones } }, mat = materials.uber(['ANIMATED'], extra), depth = materials.depth('ANIMATED', extra);
+  private constructor(pack: AssetPack, materials: Materials, private readonly info: CharacterEntry, bones: THREE.DataTexture, table: Uint16Array, private readonly quality: Quality) {
+    this.lodAt = QUALITY[quality].personLod; this.crowdAt = QUALITY[quality].personCrowd;
+    const extra = { uBones: { value: bones } }, mat = materials.uber(['ANIMATED'], extra), depth = materials.depth('ANIMATED', extra), live = QUALITY[quality].shadow.live;
+    const known = CHARACTER_IDS.filter((id) => pack.has(`CHAR_${id}`)), shared = new FrameInstances(known.length * CAP * 2 + CROWD_CAP * 2 + HELD_ROOM);
+    const make = (name: string, cast: boolean, cap = CAP): InstancePool => {
+      const p = new InstancePool(pack.geometry(name), mat, cap, shared);
+      p.mesh.castShadow = cast && live; p.mesh.receiveShadow = true; p.mesh.customDepthMaterial = depth; this.group.add(p.mesh); this.pools.push(p); return p;
+    };
     for (const id of CHARACTER_IDS) {
-      if (!pack.has(`CHAR_${id}`)) { console.warn(`No model for character ${id}`); continue; }
-      const make = (name: string, cast: boolean): [InstancePool, THREE.InstancedBufferAttribute] => {
-        const p = new InstancePool(pack.geometry(name), mat, CAP), a = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4);
-        a.setUsage(THREE.DynamicDrawUsage); p.mesh.geometry.setAttribute('aAnim', a);
-        p.mesh.castShadow = cast && QUALITY[quality].shadow.live; p.mesh.receiveShadow = true; p.mesh.customDepthMaterial = depth; this.group.add(p.mesh); return [p, a];
-      };
-      const [near, nearAnim] = make(`CHAR_${id}`, true), lod = pack.has(`CHAR_${id}_LOD1`) ? make(`CHAR_${id}_LOD1`, false) : null;
-      this.models.set(id, { scale: pack.manifest.characters.scale?.[id] ?? 1, near, nearAnim, far: lod?.[0] ?? null, farAnim: lod?.[1] ?? null });
+      if (!known.includes(id)) { console.warn(`No model for character ${id}`); continue; }
+      this.models.set(id, { scale: pack.manifest.characters.scale?.[id] ?? 1, near: make(`CHAR_${id}`, true), far: make(`CHAR_${id}_LOD1`, false) });
     }
+    this.men = make(CROWD.man, false, CROWD_CAP); this.women = make(CROWD.woman, false, CROWD_CAP);
+    this.held = new Held(pack, materials.uber([]), this.group, shared, info, table, live);
   }
 
   static async load(pack: AssetPack, materials: Materials, quality: Quality): Promise<PeopleRenderer | null> {
@@ -60,24 +70,24 @@ export class PeopleRenderer {
     const data = new Uint16Array(await (await fetchOk(`${pack.base}bones.bin`)).arrayBuffer());
     const t = new THREE.DataTexture(data, info.bones * 3, info.rows, THREE.RGBAFormat, THREE.HalfFloatType);
     t.needsUpdate = true;
-    return new PeopleRenderer(pack, materials, info, t, quality);
+    return new PeopleRenderer(pack, materials, info, t, data, quality);
   }
 
   /** 1 is normal; less shows simple models closer to the camera. */
-  setDetail(k: number): void { this.lodAt = QUALITY[this.quality].personLod * k; }
+  setDetail(k: number): void { this.lodAt = QUALITY[this.quality].personLod * k; this.crowdAt = QUALITY[this.quality].personCrowd * k; }
 
   update(view: SimView, alpha: number, dt: number, camera: THREE.PerspectiveCamera, vehicles: VehicleRenderer, contact: ContactShadows): void {
     this.frame++;
     this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.pv);
-    for (const m of this.models.values()) { m.near.begin(); m.far?.begin(); }
+    for (const p of this.pools) p.begin();
+    this.held.begin();
     const p = view.player;
     if (p.vehicleId === null && p.visible && !this.hidePlayer) this.person(p, alpha, dt, camera, contact);
     for (const n of view.npcs) if (n.visible) this.person(n, alpha, dt, camera, contact);
     for (const v of view.vehicles) if (v.driver) this.seated(v, alpha, dt, camera, vehicles, p.vehicleId === v.id && this.hidePlayer, p.cloth);
-    for (const m of this.models.values()) {
-      m.near.end(); m.far?.end();
-      for (const [pool, a] of [[m.near, m.nearAnim], [m.far, m.farAnim]] as const) if (pool?.count && a) { a.clearUpdateRanges(); a.addUpdateRange(0, pool.count * 4); a.needsUpdate = true; }
-    }
+    for (const o of view.loose) if (o.visible) this.held.loose(o, alpha);
+    for (const q of this.pools) q.end();
+    this.held.end();
     if (this.frame % 600 === 0) for (const [id, s] of this.states) if (this.frame - s.seen > 300) this.states.delete(id);
   }
 
@@ -85,7 +95,7 @@ export class PeopleRenderer {
     const o = n.pose;
     this.m.compose(this.v.set(lerp(o.px, o.x, a), lerp(o.py, o.y, a), lerp(o.pz, o.z, a)), this.q.setFromAxisAngle(this.up, o.pyaw + wrapAngle(o.yaw - o.pyaw) * a), this.one);
     if (this.v.distanceTo(camera.position) < CONTACT_REACH) contact.add(this.v.x, this.v.y, this.v.z, o.yaw, 0.1, 0.06, 0.42, 0.62);
-    this.draw(n.id, n.char, n.cloth, n.anim, n.animRate, dt, camera);
+    this.draw(n.id, n.char, n.cloth, n.anim, n.animRate, dt, camera, n.carrying);
   }
 
   private seated(v: SimView['vehicles'][number], a: number, dt: number, camera: THREE.PerspectiveCamera, vehicles: VehicleRenderer, hideDriver: boolean, outfit: number): void {
@@ -104,19 +114,21 @@ export class PeopleRenderer {
     }
   }
 
-  private draw(id: number, char: CharacterId, cloth: number, anim: AnimId, rate: number, dt: number, camera: THREE.PerspectiveCamera): void {
+  private draw(id: number, char: CharacterId, cloth: number, anim: AnimId, rate: number, dt: number, camera: THREE.PerspectiveCamera, carrying: CarryId | null = null): void {
     const model = this.models.get(char);
     if (!model) return;
     const state = this.advance(id, anim, rate, dt);
     this.sphere.center.setFromMatrixPosition(this.m); this.sphere.center.y += 0.9; this.sphere.radius = 1.6;
     if (!this.frustum.intersectsSphere(this.sphere)) return;
-    const far = this.sphere.center.distanceTo(camera.position) > this.lodAt && model.far, pool = far ? model.far! : model.near, attr = far ? model.farAnim! : model.nearAnim;
+    const d = this.sphere.center.distanceTo(camera.position), crowd = d > this.crowdAt && char !== 'player', woman = isWoman(char);
+    const pool = crowd ? (woman ? this.women : this.men) : d > this.lodAt ? model.far : model.near;
     if (pool.count >= pool.capacity) return;
     this.m.scale(this.v.setScalar(model.scale * (char === 'player' ? 1 : 1 + HEIGHT * (((Math.abs(id) * 7) % 13) / 6 - 1))));
-    const clip = this.info.clips[state.clip]!, f = state.time * clip.fps, i = Math.min(Math.floor(f), clip.frames - 1), j = Math.min(i + 1, clip.frames - 1), arr = attr.array as Float32Array, o = pool.count * 4;
-    if (state.fade > 0) { arr[o] = state.prevRow; arr[o + 1] = clip.row + i; arr[o + 2] = 1 - state.fade / FADE; } else { arr[o] = clip.row + i; arr[o + 1] = clip.row + j; arr[o + 2] = f - i; }
-    const set = isWoman(char) ? CLOTH_W : CLOTH;
-    pool.push(this.m.elements, 0, cloth, 0, char === 'player' ? OUTFIT[cloth] ?? OUTFIT[0]! : set[Math.abs(cloth) % set.length]!, 0);
+    const clip = this.info.clips[state.clip]!, f = state.time * clip.fps, i = Math.min(Math.floor(f), clip.frames - 1), j = Math.min(i + 1, clip.frames - 1), fading = state.fade > 0;
+    const rowA = fading ? state.prevRow : clip.row + i, rowB = clip.row + (fading ? i : j), mix = fading ? 1 - state.fade / FADE : f - i, set = woman ? CLOTH_W : CLOTH;
+    const tint = char === 'player' ? OUTFIT[cloth] ?? OUTFIT[0]! : (crowd ? CROWD_CLOTH[char] : undefined) ?? set[Math.abs(cloth) % set.length]!;
+    pool.push(this.m.elements, 0, cloth, 0, tint, 0); pool.pose(rowA, rowB, mix);
+    if (carrying && !crowd) this.held.add(carrying, this.m, rowA, rowB, mix);
   }
 
   private advance(id: number, anim: AnimId, rate: number, dt: number): AnimState {

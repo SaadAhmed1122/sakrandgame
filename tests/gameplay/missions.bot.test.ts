@@ -8,7 +8,7 @@ const errors = vi.spyOn(console, 'error');
 beforeEach(() => { errors.mockClear(); });
 afterEach(() => { expect(errors).not.toHaveBeenCalled(); });
 
-const only = process.env['MISSION'], fixed = process.env['SEED'], ATTEMPTS = fixed === undefined ? 3 : 1;
+const only = process.env['MISSION'], fixed = process.env['SEED'], ATTEMPTS = fixed === undefined ? 5 : 1;
 
 function play(def: (typeof MISSIONS)[number], seed: number): { result: string; why: string; reward: number } {
   const rig = makeSim({ seed }), w = rig.sim.world, at = w.places.stand(def.place);
@@ -26,6 +26,7 @@ function play(def: (typeof MISSIONS)[number], seed: number): { result: string; w
 for (const def of [...MISSIONS, ...SHOP_MISSIONS]) {
   test.skipIf(only !== undefined && !def.id.startsWith(only))(`${def.id} ${def.title.en}`, { timeout: 240_000 }, () => {
     // Traffic and police can beat a careful driver, as they can a person, so losing is allowed. Getting stuck never is.
+    // The chase in c6_m4 is lost about every second time, so five tries keep luck out of the result.
     const lost: string[] = [];
     for (let n = 0; n < ATTEMPTS; n++) {
       const r = play(def, Number(fixed ?? 11) + n);

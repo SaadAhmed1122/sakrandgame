@@ -16,6 +16,7 @@ import type { Player } from './player';
 import type { Police } from './police';
 import type { Progress } from './progress';
 import { Rng } from './random';
+import type { StreetLife } from './streetLife';
 import type { StreetTalk } from './streetTalk';
 import type { TaskRunner } from './taskRunner';
 import type { Traffic } from './traffic';
@@ -44,7 +45,7 @@ export class World {
   wanted!: Wanted; police!: Police; economy!: Economy; progress!: Progress; dialogue!: Dialogue;
   places!: Places; interactions!: Interactions;
   tasks!: TaskRunner; missions!: MissionManager; activities!: Activities; collectibles!: Collectibles;
-  street!: StreetTalk; gossip!: Gossip; calls!: Calls;
+  street!: StreetTalk; gossip!: Gossip; life!: StreetLife; calls!: Calls;
 
   private lastId = 0;
 

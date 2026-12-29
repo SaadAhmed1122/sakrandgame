@@ -8,13 +8,14 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 import bpy                                   # noqa: E402
 import numpy as np                           # noqa: E402
 from mathutils import Matrix                 # noqa: E402
 import anim                                  # noqa: E402
 from body import MATERIALS, build_body       # noqa: E402
 from cast import CAST, spec                  # noqa: E402
+from clean_save import save_blend            # noqa: E402
 from clips import CLIPS                      # noqa: E402
 from rig import BONES, ORDER, REF_H, make_armature   # noqa: E402
 
@@ -22,8 +23,10 @@ ROOT = HERE.parents[2]
 MODELS = ROOT / 'game/assets/models'
 BLENDS = ROOT / 'assets/blender'
 MAX0, MAX1 = 4200, 700
+CROWD = {'man_a', 'woman_b'}         # their third model stands in for every man or woman far away
+MAX2 = 260
 MAX_PLAYER = 5200                    # always the nearest person on screen
-FAST = {'listen', 'explain', 'walk', 'run', 'sprint', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave'}
+FAST = {'carry_walk', 'bowl', 'bat_wait', 'bat_hit', 'listen', 'explain', 'walk', 'run', 'sprint', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave'}
 
 
 def budget(cid):
@@ -80,13 +83,16 @@ def character(cid):
     raw = decimate(ob, budget(cid), {'Head', 'Hand_L', 'Hand_R', 'LowerArm_L', 'LowerArm_R', 'Hips', 'Spine'})
     print(cid, 'raw', raw) if raw > budget(cid) else None
     decimate(lod, MAX1)
-    for o in (ob, lod):
+    far = m.build('Body_LOD2', MATERIALS, weld=True) if cid in CROWD else None
+    if far:
+        decimate(far, MAX2)
+    for o in filter(None, (ob, lod, far)):
         bind(o, arm)
         o['tint'] = sp['tint']
     k = sp['height'] / REF_H
     arm.scale = (k, k, k)
     arm['height'] = sp['height']
-    return arm, ob, lod
+    return arm, ob, lod, far
 
 
 def make_actions(arm):
@@ -102,7 +108,7 @@ def make_actions(arm):
         frames = sorted(set(range(0, n, step)) | {n})
         quats, locs = {b: [] for b in ORDER}, []
         for f in frames:
-            t = 0.0 if f == n and name in ('idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'listen', 'explain', 'sit_talk') else f / anim.FPS
+            t = 0.0 if f == n and name in ('idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bat_wait') else f / anim.FPS
             D, hp, _ = anim.solve(fn(t))
             for b in ORDER:
                 p = BONES[b][2]
@@ -150,12 +156,6 @@ def glb_json(path):
     return json.loads(b[20:20 + n])
 
 
-def save_blend(name):
-    BLENDS.mkdir(parents=True, exist_ok=True)
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(BLENDS / f'{name}.blend'), compress=True)
-
-
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     ids = argv[0].split(',') if argv else list(CAST)
@@ -163,15 +163,15 @@ def main():
     print('id            LOD0  LOD1  verts(glb)  KB')
     for cid in ids:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        arm, ob, lod = character(cid)
+        arm, ob, lod, far = character(cid)
         t0, t1 = tri_count(ob), tri_count(lod)
-        assert t0 <= budget(cid) and t1 <= MAX1, (cid, t0, t1)
+        assert t0 <= budget(cid) and t1 <= MAX1 and (not far or tri_count(far) <= MAX2), (cid, t0, t1)
         path = MODELS / f'CHAR_{cid}.glb'
-        export(path, (arm, ob, lod), False)
-        save_blend(f'CHAR_{cid}')
+        export(path, (arm, ob, lod, far) if far else (arm, ob, lod), False)
+        save_blend(BLENDS / f'CHAR_{cid}.blend')
         g = glb_json(path)
         assert {m['name'] for m in g['materials']} <= set(MATERIALS), g['materials']
-        assert {'Armature', 'Body', 'Body_LOD1', *ORDER} == {n['name'] for n in g['nodes']}, [n['name'] for n in g['nodes']]
+        assert {'Armature', 'Body', 'Body_LOD1', *(['Body_LOD2'] if far else []), *ORDER} == {n['name'] for n in g['nodes']}, [n['name'] for n in g['nodes']]
         assert not g.get('animations')
         nv = sum(g['accessors'][p['attributes']['POSITION']]['count'] for p in g['meshes'][0]['primitives'])
         print(f'{cid:12s} {t0:5d} {t1:5d} {nv:8d} {path.stat().st_size / 1024:9.0f}')
@@ -181,7 +181,7 @@ def main():
         make_actions(arm)
         path = MODELS / 'CHAR_anims.glb'
         export(path, (arm,), True)
-        save_blend('CHAR_anims')
+        save_blend(BLENDS / 'CHAR_anims.blend')
         g = glb_json(path)
         got = {a['name']: max(g['accessors'][s['input']]['max'][0] for s in a['samplers']) for a in g['animations']}
         assert list(sorted(got)) == sorted(CLIPS), got

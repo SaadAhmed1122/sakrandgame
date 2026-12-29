@@ -129,4 +129,46 @@ export const SHOP_MISSIONS: readonly MissionDef[] = [
     ],
     outro: [say('raju', 'Look at that light on the shutters. January is the station, and the grocery shop gets my favourite month.', 'شٹروں پر یہ روشنی دیکھو۔ جنوری میں اسٹیشن، اور کریانے کی دکان کو میرا پسندیدہ مہینہ ملے گا۔')],
   },
+  {
+    id: 's_chingchi', chapter: 8, title: t('Six Seats, One Song', 'چھ سیٹیں، ایک گانا', 'ڇهه سيٽون، هڪ گانو'), giver: 'bashir', place: 'nawabshah_mor', reward: 750,
+    intro: [
+      say('bashir', 'My back has given up, and a chingchi does not drive itself. Six seats, one song, and brakes that mostly agree.', 'میری کمر جواب دے گئی ہے، اور چنگچی خود نہیں چلتی۔ چھ سیٹیں، ایک گانا، اور بریک جو اکثر مان جاتے ہیں۔'),
+      say('bashir', 'Stop where they wave, and go slowly over the bumps. The passengers forgive everything except their knees.', 'جہاں ہاتھ دیں وہاں رکنا، اور جھٹکوں پر آہستہ۔ سواریاں سب معاف کر دیتی ہیں، گھٹنوں کی چوٹ نہیں۔'),
+    ],
+    objectives: [
+      { type: 'enter_vehicle', vehicle: 'chingchi', place: 'nawabshah_mor', text: t('Get in Bashir\'s chingchi', 'بشیر کی چنگچی میں بیٹھیں', 'بشير جي چنگچيءَ ۾ ويهو') },
+      {
+        type: 'escort', text: t('Drive the route: pick people up and drop them where they want to go', 'روٹ پر چلیں: سواریاں بٹھائیں اور منزل پر اتاریں', 'روٽ تي هلو: سواريون ويهاريو ۽ منزل تي لاهيو'),
+        stops: [
+          { kind: 'pickup', place: 'station', count: 3 }, { kind: 'drop', place: 'mallah_house', count: 1 }, { kind: 'pickup', place: 'safehouse', count: 2, char: 'woman_elder' },
+          { kind: 'drop', place: 'sabzi_mandi', count: 2 }, { kind: 'pickup', place: 'dilshad_hotel', count: 2, char: 'labourer' }, { kind: 'drop', place: 'hospital', count: 4 },
+        ],
+      },
+    ],
+    outro: [say('bashir', 'Everyone paid, and nobody fell out! Tomorrow my back may hurt again, you never know.', 'سب نے کرایہ دیا، اور کوئی گرا بھی نہیں! کل بھی کمر میں درد ہو سکتا ہے، کیا پتا۔')],
+  },
+  {
+    id: 's_loader', chapter: 8, title: t('Bananas Before Breakfast', 'ناشتے سے پہلے کیلے', 'ناشتي کان اڳ ڪيلا'), giver: 'qasim', place: 'fruit_market', reward: 850, fragile: true,
+    intro: [
+      say('qasim', 'The trucks came at dawn, and half the town has no fruit yet. My loader is full and my driver is asleep.', 'ٹرک فجر کے وقت آئے، اور آدھے شہر کو ابھی پھل نہیں ملا۔ لوڈر بھرا ہوا ہے اور ڈرائیور سویا ہوا ہے۔'),
+      say('qasim', 'Bananas remember every pothole. Bring them whole, and the best box is yours.', 'کیلوں کو ہر گڑھا یاد رہتا ہے۔ ثابت پہنچاؤ، تو سب سے اچھی پیٹی تمہاری۔'),
+    ],
+    objectives: [
+      { type: 'enter_vehicle', vehicle: 'loader', place: 'fruit_market', loaded: true, text: t('Get in the loaded pickup', 'بھرے ہوئے لوڈر میں بیٹھیں', 'ڀريل لوڊر ۾ ويهو') },
+      { type: 'deliver', places: ['nawabshah_mor', 'faqeer_grocery', 'sabzi_mandi'], cargo: 'fruit', time: 720, text: t('Bring the fruit to three sellers', 'پھل تین دکانداروں تک پہنچائیں', 'ميوو ٽن دڪاندارن تائين پهچايو') },
+    ],
+    outro: [say('qasim', 'Three shops, and not one bruised banana. My driver can sleep until Friday.', 'تین دکانیں، اور ایک کیلا بھی خراب نہیں۔ اب میرا ڈرائیور جمعے تک سو سکتا ہے۔')],
+  },
+  {
+    id: 's_donkey', chapter: 8, title: t('The King of the Market', 'منڈی کا بادشاہ', 'منڊيءَ جو بادشاهه'), giver: 'ramzan', place: 'sabzi_mandi', reward: 650,
+    intro: [
+      say('ramzan', 'This is Badshah. He is the king of this market, and he knows it. Flour for three shops, please.', 'یہ بادشاہ ہے۔ اس منڈی کا بادشاہ، اور اسے معلوم بھی ہے۔ تین دکانوں کا آٹا پہنچانا ہے۔'),
+      say('ramzan', 'Never hurry him. He has one speed, and it is the right one.', 'اسے جلدی مت کروانا۔ اس کی ایک ہی رفتار ہے، اور وہی ٹھیک ہے۔'),
+    ],
+    objectives: [
+      { type: 'enter_vehicle', vehicle: 'donkey_cart', place: 'sabzi_mandi', loaded: true, text: t('Get on the donkey cart', 'گدھا گاڑی پر بیٹھیں', 'گڏهه گاڏيءَ تي ويهو') },
+      { type: 'deliver', places: ['bughio_market', 'cinema_chowk', 'abrar_market'], cargo: 'flour', text: t('Take the flour through the lanes to three shops', 'آٹا گلیوں سے تین دکانوں تک پہنچائیں', 'اٽو گهٽين مان ٽن دڪانن تائين پهچايو') },
+    ],
+    outro: [say('ramzan', 'He is not even tired. He likes you. He does not like anyone, so remember this day.', 'تھکا بھی نہیں۔ تم اسے پسند آئے ہو۔ اسے کوئی پسند نہیں آتا، یہ دن یاد رکھنا۔')],
+  },
 ];

@@ -33,6 +33,9 @@ export const ACTORS: Readonly<Record<string, ActorDef>> = {
   shazia: { name: t('Teacher Shazia', 'ٹیچر شازیہ', 'ٽيچر شازيه'), char: 'woman_a' },
   saleem: { name: t('Mechanic Saleem', 'مکینک سلیم', 'مڪينڪ سليم'), char: 'man_b' },
   raju: { name: t('Photographer Raju', 'فوٹوگرافر راجو', 'فوٽوگرافر راجو'), char: 'man_a' },
+  bashir: { name: t('Chingchi driver Bashir', 'چنگچی والا بشیر', 'چنگچيءَ وارو بشير'), char: 'man_young' },
+  qasim: { name: t('Fruit trader Qasim', 'پھلوں کا تاجر قاسم', 'ميون جو واپاري قاسم'), char: 'man_ajrak' },
+  ramzan: { name: t('Chacha Ramzan', 'چاچا رمضان', 'چاچا رمضان'), char: 'farmer' },
   juice: { name: t('Juice seller Majid', 'جوس والا ماجد', 'جوس وارو ماجد'), char: 'vendor' },
   bangles: { name: t('Bangle seller Zainab', 'چوڑی والی زینب', 'چوڙين واري زينب'), char: 'woman_b' },
 };

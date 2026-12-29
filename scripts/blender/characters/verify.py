@@ -51,7 +51,7 @@ def person(cid, x=0, y=0, turn=0, lod=False):
             if o is not arm:
                 o.hide_render = True
             continue
-        show = o.name.startswith('Body_LOD1') == lod
+        show = o.name.startswith('Body_LOD') == lod
         o.hide_render = not show
         for i, m in enumerate(o.data.materials):
             key = m.name.split('.')[0]
@@ -90,7 +90,7 @@ def pose(arm, act, t):
 def verts(arm, only=None):
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
-    ob = next(c for c in arm.children if c.type == 'MESH' and not c.name.startswith('Body_LOD1'))
+    ob = next(c for c in arm.children if c.type == 'MESH' and not c.name.startswith('Body_LOD'))
     ev = ob.evaluated_get(dg)
     me = ev.to_mesh()
     V = np.empty(len(me.vertices) * 3)
@@ -132,7 +132,7 @@ def measure(acts):
         print(f'{c:12s} {T:4.2f} {S[:, :, 2].min():7.3f} {S[:, :, 2].max():7.3f} {loop:8.1f}   {slip}')
         if c not in ('sit', 'sit_talk', 'drive', 'ride', 'jump', 'fall'):
             bad += [(c, 'below ground')] if S[:, :, 2].min() < -.025 else []
-        if c not in ('jump', 'knockdown', 'get_up'):
+        if c not in ('jump', 'knockdown', 'get_up', 'bowl'):
             bad += [(c, 'loop does not close')] if loop > 1.0 else []
     bpy.data.objects.remove(arm)
     print('MOTION PROBLEMS:', bad or 'none')
@@ -201,7 +201,7 @@ def sheet_motion():
     n = 9
     out = []
     names = list(CLIPS)
-    who = {'talk': 'man_cap', 'sit': 'man_ajrak', 'ride': 'man_b', 'drive': 'player', 'walk': 'man_a', 'run': 'player', 'crouch_idle': 'farmer', 'idle': 'woman_b', 'wave': 'woman_a', 'sprint': 'police', 'listen': 'man_young', 'explain': 'labourer', 'sit_talk': 'elder'}
+    who = {'talk': 'man_cap', 'sit': 'man_ajrak', 'ride': 'man_b', 'drive': 'player', 'walk': 'man_a', 'run': 'player', 'crouch_idle': 'farmer', 'idle': 'woman_b', 'wave': 'woman_a', 'sprint': 'police', 'listen': 'man_young', 'explain': 'labourer', 'sit_talk': 'elder', 'carry': 'vendor', 'carry_walk': 'vendor', 'bowl': 'man_young', 'bat_wait': 'student_m', 'bat_hit': 'student_m'}
     for r, c in enumerate(names):
         T = CLIPS[c][0]
         seated = c in ('sit', 'sit_talk', 'drive', 'ride')

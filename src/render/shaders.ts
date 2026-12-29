@@ -49,6 +49,14 @@ vCol = aCol.rgb * aCol.rgb * 2.;
 	else if (kind == 14) vTint = wallTint(v * 5 + 1);
 	else if (kind == 15) vTint = mix(vec3(1.), wallTint(v * 5 + 1) * 1.25, .5);
 	else if (kind == 10 || kind == 11) { vec3 c = unpackRgb(aInst.z); vTint = c * c; }
+	#ifdef USE_INSTANCING
+	if (kind == 16) { // animals: uv.x follows the head, uv.y the tail
+		float ph = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.23))) * 43758.5) * 6.28;
+		float low = smoothstep(-.2, .7, sin(uTime * .23 + ph)) * .13, nod = sin(uTime * 1.1 + ph * 2.) * .018;
+		transformed.y -= uv.x * uv.x * (low - nod); transformed.x += uv.x * sin(uTime * .41 + ph * 3.) * .08 + uv.y * sin(uTime * 2.6 + ph) * .1;
+		vTint = v == 0 ? vec3(1.) : v == 1 ? vec3(.36, .17, .075) : v == 2 ? vec3(.06, .05, .045) : vec3(.66, .43, .23);
+	}
+	#endif
 	#ifdef FOLIAGE
 	if (kind == 12) {
 		vec3 o = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz; float h = min(max(position.y, 0.), 6.);

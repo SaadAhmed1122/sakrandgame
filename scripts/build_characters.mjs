@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 
 const FPS = 20;
-const LOOPS = new Set(['idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'wave', 'listen', 'explain', 'sit_talk']);
+const LOOPS = new Set(['idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'wave', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bat_wait']);
 
 export async function buildCharacters(k) {
   const animDoc = await k.io.read(`${k.MODELS}CHAR_anims.glb`), root = animDoc.getRoot(), skin = root.listSkins()[0], joints = skin.listJoints(), names = joints.map((j) => j.getName());
@@ -41,7 +41,7 @@ async function character(file, names, ibm, k) {
   (k.manifest.characters.scale ??= {})[id.slice(5)] = +scale.toFixed(4);
   for (const node of doc.getRoot().listNodes()) {
     if (!node.getMesh()) continue;
-    const g = k.empty(), lod = node.getName().includes('_LOD1');
+    const g = k.empty(), lod = /_LOD\d/.exec(node.getName())?.[0] ?? '';
     k.collect(node, g, k.spec.materials, k.IDENT, true); // skinned vertices ignore their node transform in glTF
     for (let i = 0; i < g.pos.length / 3; i++) {
       const p = g.pos.slice(i * 3, i * 3 + 3), q = [0, 0, 0];
@@ -50,7 +50,7 @@ async function character(file, names, ibm, k) {
       for (let r = 0; r < 3; r++) g.pos[i * 3 + r] = q[r] / (sum || 1);
     }
     g.joints = g.joints.map((j) => remap[j]);
-    k.pack(lod ? `${id}_LOD1` : id, g, 'characters');
+    k.pack(id + lod, g, 'characters');
   }
 }
 

@@ -38,8 +38,8 @@ export const CHAPTER_3: readonly MissionDef[] = [
     ],
     objectives: [
       { type: 'enter_vehicle', vehicle: 'truck', place: 'fuel_south', text: t('Get in the truck', 'ٹرک میں بیٹھیں', 'ٽرڪ ۾ ويهو') },
-      { type: 'checkpoints', route: ['fuel_south', 'cng_five_star'], count: 8, time: 1_050, text: t('Follow the National Highway north', 'نیشنل ہائی وے پر شمال کی طرف چلیں', 'نيشنل هاءِ وي تي اتر طرف هلو') },
-      { type: 'deliver', places: ['nawabshah_mor'], cargo: 'pump parts', time: 420, text: t('Deliver the parts at Nawabshah Mor', 'پرزے نوابشاہ موڑ پہنچائیں', 'پرزا نوابشاهه موڙ پهچايو') },
+      { type: 'checkpoints', route: ['fuel_south', 'cng_five_star'], count: 8, time: 1_180, text: t('Follow the National Highway north', 'نیشنل ہائی وے پر شمال کی طرف چلیں', 'نيشنل هاءِ وي تي اتر طرف هلو') },
+      { type: 'deliver', places: ['nawabshah_mor'], cargo: 'pump parts', time: 480, text: t('Deliver the parts at Nawabshah Mor', 'پرزے نوابشاہ موڑ پہنچائیں', 'پرزا نوابشاهه موڙ پهچايو') },
     ],
     outro: [say('rafiq', 'By evening there will be water in the taps. Nobody will know it was you. I will know.', 'شام تک نلکوں میں پانی ہوگا۔ کسی کو پتا نہیں چلے گا کہ تم تھے۔ مجھے پتا ہوگا۔')],
   },

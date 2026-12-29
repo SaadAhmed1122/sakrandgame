@@ -88,7 +88,7 @@ export const TRAFFIC_HOURS: readonly number[] = [
 ];
 
 /** `bazaarCrowd`: how many times more people the roofed bazaar lanes hold. */
-export const CAPS = { vehicles: 32, people: 60, parkedShare: 0.3, peopleCurve: 0.81, bazaarCrowd: 1.6 } as const;
+export const CAPS = { vehicles: 32, people: 60, parkedShare: 0.3, peopleCurve: 0.62, bazaarCrowd: 1.6 } as const;
 
 export type TrafficMix = readonly (readonly [VehicleId, number])[];
 const TOWN: TrafficMix = [['motorbike', 38], ['rickshaw', 19], ['chingchi', 11], ['van', 13], ['sedan', 11], ['loader', 9], ['donkey_cart', 4]];
@@ -111,7 +111,7 @@ export const TRAFFIC = {
   junctionHold: 7, reactionRange: 45,
 } as const;
 export const PEOPLE = {
-  spawnMin: 28, spawnMax: 80, despawn: 100, openMin: 62, reachCurve: 0.285, /** A crowd has one kind of person per so many people: every kind costs a phone two draw calls. */ perKind: 2.6, near: 32, walkMin: 1.15, walkMax: 1.6, runSpeed: 3.6,
+  spawnMin: 28, spawnMax: 80, despawn: 100, openMin: 62, reachCurve: 0.285, /** A crowd has one kind of person per so many people: every kind costs a phone two draw calls. */ perKind: 3.4, near: 32, walkMin: 1.15, walkMax: 1.6, runSpeed: 3.6,
   dodgeSeconds: 1.3, panicRadius: 18, radius: 0.27,
 } as const;
 

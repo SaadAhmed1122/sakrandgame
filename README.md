@@ -15,9 +15,10 @@
 An open-world browser game set in the real town of Sakrand, Sindh. No install and no server. You come home by bus, earn a living, and help bring back the town festival.
 
 - **A real town:** 726 roads from OpenStreetMap, 42 landmarks and 129 real shops and offices.
-- **33 missions:** 25 in the story and 8 for the shops, plus 11 side jobs.
-- **9 kinds of vehicle,** from a motorbike to a sugar cane tractor and a painted truck.
+- **36 missions:** 25 in the story and 11 for shops and drivers, plus 11 side jobs.
+- **12 kinds of vehicle,** from a donkey cart to a sugar cane tractor and a painted truck.
 - **People who talk:** story and street conversations are spoken in Urdu, Sindhi and English.
+- **Streets with their own life:** tea is served, shops roll up their shutters, buses take people along, and there is cricket in the lanes.
 - **Day and night, rain, dust storms** and power cuts.
 
 | | |
@@ -26,7 +27,7 @@ An open-world browser game set in the real town of Sakrand, Sindh. No install an
 | ![The highway in a painted truck](docs/images/highway.webp) The highway in a painted truck | ![Driving at night](docs/images/night_drive.webp) Driving at night |
 | ![Station Road in the evening](docs/images/junction.webp) Station Road in the evening | ![The town map with search and directions](docs/images/map.webp) The map, with search and directions |
 
-<p align="center"><img src="docs/images/vehicles.webp" alt="Nine of the twelve vehicles: truck, rickshaw, bus, tractor with trolley, motorbike, police pickup, ambulance, van and car" width="85%"></p>
+<p align="center"><img src="docs/images/vehicles.webp" alt="The twelve vehicles: truck, rickshaw, bus, tractor with trolley, motorbike, police pickup, ambulance, van, car, chingchi, loader and donkey cart" width="85%"></p>
 
 ## Run it
 
