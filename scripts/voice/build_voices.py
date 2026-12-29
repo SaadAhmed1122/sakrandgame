@@ -3,7 +3,7 @@
     <python with kokoro-onnx> scripts/voice/build_voices.py <kokoro.onnx> <voices.bin> [--only=who] [--missing]
 
 Lines come from the say('who', 'English', 'Urdu') calls in src/gameplay/content. The speech model reads Urdu best in Devanagari
-letters, so story.hi.txt, street.hi.txt and shops.hi.txt hold the same Urdu sentences respelled, one per line, in the same order.
+letters, so story.hi.txt, street.hi.txt, shops.hi.txt and battle.hi.txt hold the same Urdu sentences respelled, one per line, in the same order.
 Writes public/assets/voice/<ur|en>/<id>.mp3 and src/data/voice_manifest.json (seconds per clip).
 """
 import json, re, subprocess, sys
@@ -57,6 +57,8 @@ CAST = {
     'woman1': ({'hf_beta': 1.0}, {'bf_lily': .55, 'hf_beta': .45}, .92, .96),
     'woman2': ({'hf_alpha': 1.0}, {'af_nova': .55, 'hf_alpha': .45}, 1.0, 1.05),
     'student1': ({'hm_psi': .8, 'am_liam': .2}, {'am_liam': .6, 'hm_psi': .4}, 1.1, 1.08),
+    'comms_man': ({'hm_omega': .7, 'am_michael': .3}, {'am_michael': .55, 'hm_omega': .45}, .98, 1.12),
+    'comms_woman': ({'hf_alpha': .75, 'af_kore': .25}, {'af_kore': .55, 'hf_alpha': .45}, .98, 1.1),
     'gps': ({'hf_alpha': .7, 'af_heart': .3}, {'af_heart': .75, 'hf_alpha': .25}, 1.0, 1.0),
 }
 
@@ -71,7 +73,7 @@ def voice_id(who: str, en: str) -> str:
 
 def script() -> list[tuple[str, str, str]]:
     out, clean = {}, lambda s: s.replace("\\'", "'")
-    for files, spoken in ([[f'chapter{n}.ts' for n in range(1, 8)], 'story.hi.txt'], [['street.ts'], 'street.hi.txt'], [['shopMissions.ts'], 'shops.hi.txt']):
+    for files, spoken in ([[f'chapter{n}.ts' for n in range(1, 8)], 'story.hi.txt'], [['street.ts'], 'street.hi.txt'], [['shopMissions.ts'], 'shops.hi.txt'], [['battle.ts'], 'battle.hi.txt']):
         lines = [m for f in files for m in SAY.findall((CONTENT / f).read_text())]
         hindi = (Path(__file__).parent / spoken).read_text().strip().split('\n')
         if len(lines) != len(hindi):

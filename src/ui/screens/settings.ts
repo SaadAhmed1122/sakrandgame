@@ -5,6 +5,7 @@ import { LANGUAGES } from '../core/i18n';
 import { button, h } from '../core/dom';
 import { board, confirmScreen, inGame } from '../core/board';
 import { bindingRows } from './bindings';
+import { setSoundRing, soundRing } from '../battle/prefs';
 import { fullscreenSupported, toggleFullscreen } from './fullscreen';
 
 type TabId = 'graphics' | 'audio' | 'controls' | 'gameplay' | 'accessibility' | 'language';
@@ -40,16 +41,19 @@ class Rows {
   }
 
   choice<K extends keyof Settings>(key: StringKey, name: K, options: readonly { value: Settings[K]; text: string; lang?: string }[]): void {
-    const label = this.ctx.i18n.t(key);
+    this.pick(this.ctx.i18n.t(key), options, () => this.ctx.settings.value[name], (v) => this.ctx.settings.set(name, v));
+  }
+
+  pick<T>(label: string, options: readonly { value: T; text: string; lang?: string }[], now: () => T, set: (v: T) => void): void {
     const group = h('div.seg', { role: 'radiogroup', 'aria-label': label });
     for (const o of options) {
       const b = button(o.text, () => {
-        this.ctx.settings.set(name, o.value);
+        set(o.value);
         for (const other of group.children) other.setAttribute('aria-checked', String(other === b));
       }, { kind: 'quiet' });
       if (o.lang) b.lang = o.lang;
       b.setAttribute('role', 'radio');
-      b.setAttribute('aria-checked', String(this.ctx.settings.value[name] === o.value));
+      b.setAttribute('aria-checked', String(now() === o.value));
       group.append(b);
     }
     this.row(label, group);
@@ -96,7 +100,9 @@ const BUILD: Readonly<Record<TabId, (r: Rows) => void>> = {
     r.choice('set.units', 'units', [{ value: 'kmh', text: t('set.unit_kmh') }, { value: 'mph', text: t('set.unit_mph') }]);
   },
   accessibility(r) {
+    const { t } = r.ctx.i18n;
     r.flag('set.subtitles', 'subtitles');
+    r.pick(t('set.sound_ring'), [{ value: false, text: t('common.off') }, { value: true, text: t('common.on') }], () => soundRing(r.ctx.root.hasAttribute('data-touch')), setSoundRing);
     r.slider('set.text_scale', 'textScale', 0.9, 1.5, 0.05, percent);
     r.flag('set.reduced', 'reducedMotion');
     r.slider('set.shake', 'shake', 0, 1, 0.1, percent);
@@ -127,7 +133,7 @@ export function settingsScreen(ctx: UiContext): Screen {
     if (id === lastTab) tab.dataset['autofocus'] = '';
     tabs.append(tab);
   }
-  const reset = button(t('set.reset'), () => ctx.screens.open('confirm', confirmScreen(ctx, t('set.reset'), t('set.reset_confirm'), t('set.reset'), () => { ctx.settings.reset(); show(lastTab); })), { kind: 'quiet' });
+  const reset = button(t('set.reset'), () => ctx.screens.open('confirm', confirmScreen(ctx, t('set.reset'), t('set.reset_confirm'), t('set.reset'), () => { ctx.settings.reset(); setSoundRing(null); show(lastTab); })), { kind: 'quiet' });
   const screen = board(ctx, { title: t('set.title'), size: 'wide', cls: 'settings', cloth: !inGame(ctx), body: [panel], foot: [reset] });
   screen.body.before(tabs, h('div.tab-line', null));
   show(lastTab);

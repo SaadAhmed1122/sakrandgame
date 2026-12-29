@@ -5,6 +5,8 @@ export interface PointerCallbacks {
   used(kind: 'mouse' | 'touch'): void;
   /** The browser ended the lock (Esc, or the window lost focus). */
   lockLost(): void;
+  /** Left and right mouse button while the pointer is locked in a battle. */
+  button(which: 'fire' | 'ads', down: boolean): void;
 }
 
 /** Some browsers report rare huge jumps while locked. */
@@ -19,6 +21,10 @@ export class PointerLook {
   private lastX = 0;
   private lastY = 0;
   private releasing = false;
+  /** The click that catches the pointer is not a shot. */
+  private catching = false;
+  /** Mouse buttons are weapons, and the right one opens no menu. */
+  battle = false;
   private readonly abort = new AbortController();
 
   constructor(private readonly target: HTMLElement, private readonly callbacks: PointerCallbacks) {
@@ -29,6 +35,10 @@ export class PointerLook {
     doc.addEventListener('pointerup', this.onUp, { signal });
     doc.addEventListener('pointercancel', this.onUp, { signal });
     doc.addEventListener('pointerlockchange', this.onLockChange, { signal });
+    // Pointer events report only the first of several buttons, so aiming while firing needs mouse events.
+    target.addEventListener('mousedown', this.onButton, { signal });
+    doc.addEventListener('mouseup', this.onButton, { signal });
+    target.addEventListener('contextmenu', (e) => { if (this.battle && this.enabled) e.preventDefault(); }, { signal });
     target.addEventListener('wheel', this.onWheel, { signal, passive: false });
   }
 
@@ -63,6 +73,7 @@ export class PointerLook {
 
   private requestLock(): void {
     if (typeof this.target.requestPointerLock !== 'function') return;
+    this.catching = true;
     // Older browsers return undefined instead of a promise. A refusal is normal: dragging still works.
     const request: Promise<void> | undefined = this.target.requestPointerLock();
     request?.catch((err: unknown) => console.info('Pointer lock is not available; drag to look.', err));
@@ -79,6 +90,12 @@ export class PointerLook {
     }
   };
 
+  private readonly onButton = (e: MouseEvent): void => {
+    const which = e.button === 0 ? 'fire' : e.button === 2 ? 'ads' : null, down = e.type === 'mousedown';
+    if (this.battle && this.enabled && which && !(down && (this.catching || !this.locked))) this.callbacks.button(which, down);
+    if (!down) this.catching = false;
+  };
+
   private readonly onUp = (e: PointerEvent): void => {
     if (e.pointerId === this.dragId) this.dragId = null;
   };
@@ -92,6 +109,8 @@ export class PointerLook {
     }
     const wanted = this.releasing;
     this.releasing = false;
+    this.callbacks.button('fire', false);
+    this.callbacks.button('ads', false);
     if (!wanted && this.enabled) this.callbacks.lockLost();
   };
 

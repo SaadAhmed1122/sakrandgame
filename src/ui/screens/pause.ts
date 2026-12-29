@@ -9,9 +9,11 @@ import { loadScreen, saveScreen } from './saves';
 import { mapScreen } from './map';
 import { phoneScreen } from './phone';
 import { settingsScreen } from './settings';
+import { controlsScreen } from '../battle/setup';
 
+/** A battle has no saves, no missions and no telephone. */
 export function pauseScreen(ctx: UiContext): Screen {
-  const { t } = ctx.i18n;
+  const { t } = ctx.i18n, battle = Boolean(ctx.sim()?.view.battle);
   const onMission = Boolean(ctx.sim()?.view.hud.mission);
   const plank = (text: string, name: IconName, go: () => void): HTMLButtonElement => button(text, go, { kind: 'plank', icon: name });
   const ask = (title: string, text: string, go: () => void): void => ctx.screens.open('confirm', confirmScreen(ctx, title, text, title, go));
@@ -19,14 +21,15 @@ export function pauseScreen(ctx: UiContext): Screen {
     h('h1', { id: 'pause-title' }, t('pause.title')), h('div.hem', null),
     h('nav.planks', { 'aria-labelledby': 'pause-title' },
       plank(t('pause.resume'), 'play', () => ctx.resume()),
-      plank(t('pause.map'), 'map', () => ctx.screens.open('map', mapScreen(ctx))),
-      plank(t('pause.phone'), 'phone', () => ctx.screens.open('phone', phoneScreen(ctx))),
-      plank(t('pause.save'), 'save', () => ctx.screens.open('save', saveScreen(ctx))),
-      plank(t('menu.load'), 'folder', () => ctx.screens.open('load', loadScreen(ctx))),
+      battle ? null : plank(t('pause.map'), 'map', () => ctx.screens.open('map', mapScreen(ctx))),
+      battle ? plank(t('battle.controls'), 'info', () => ctx.screens.open('controls', controlsScreen(ctx))) : null,
+      battle ? null : plank(t('pause.phone'), 'phone', () => ctx.screens.open('phone', phoneScreen(ctx))),
+      battle ? null : plank(t('pause.save'), 'save', () => ctx.screens.open('save', saveScreen(ctx))),
+      battle ? null : plank(t('menu.load'), 'folder', () => ctx.screens.open('load', loadScreen(ctx))),
       plank(t('menu.settings'), 'gear', () => ctx.screens.open('settings', settingsScreen(ctx))),
       onMission ? plank(t('pause.restart'), 'rotate', () => ask(t('pause.restart'), t('pause.restart_confirm'), () => intents.emit('restartCheckpoint', {}))) : null,
       onMission ? plank(t('pause.abort'), 'close', () => ask(t('pause.abort'), t('pause.abort_confirm'), () => { ctx.resume(); intents.emit('abortMission', {}); })) : null,
-      plank(t('pause.menu'), 'door', () => ask(t('pause.menu'), t('pause.quit_confirm'), () => intents.emit('quitToMenu', {})))));
+      plank(t('pause.menu'), 'door', () => ask(t('pause.menu'), t(battle ? 'battle.leave' : 'pause.quit_confirm'), () => intents.emit('quitToMenu', {})))));
   return { el };
 }
 

@@ -8,6 +8,8 @@ import { GROUPS, MARKER_COLOR, mapPlaces, placeGroup, placeIcon, type PlaceGroup
 import { MapView } from './mapView';
 
 export type MapPoint = { x: number; z: number };
+/** Middle in metres, pixels per metre, size in CSS pixels, and how much marks grow. */
+export interface MapFrame { x: number; z: number; scale: number; w: number; h: number; grow: number }
 
 /** The drawn part of the map screen. */
 export class MapCanvas {
@@ -16,6 +18,8 @@ export class MapCanvas {
   readonly hidden = new Set<PlaceGroup>();
   /** The place or point whose card is open. */
   picked: MapPoint | null = null;
+  /** Draws its own marks instead of the player and the markers of the story: the battle. */
+  marks: ((c: CanvasRenderingContext2D, v: MapFrame) => void) | null = null;
   private readonly c: CanvasRenderingContext2D;
   private readonly labels: MapLabels;
   private readonly color: MapPalette;
@@ -89,7 +93,8 @@ export class MapCanvas {
     for (const m of view?.markers ?? []) if (!this.hidden.has('mission') && (m.kind === 'mission' || m.kind === 'objective' || m.kind === 'checkpoint')) this.pin(m.x, m.z, MARKER_COLOR[m.kind]);
     if (point) this.pin(point.x, point.z, '#e5392f');
     if (this.picked && (this.picked.x !== point?.x || this.picked.z !== point.z)) this.pin(this.picked.x, this.picked.z, '#e5392f');
-    if (view) this.player(view.player.pose);
+    if (this.marks) this.marks(this.c, { x: this.view.x, z: this.view.z, scale: this.view.scale, w: this.w, h: this.hgt, grow: this.grow });
+    else if (view) this.player(view.player.pose);
     this.ruler();
   }
 

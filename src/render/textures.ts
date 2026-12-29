@@ -6,21 +6,24 @@ import spec from './materials.json';
 
 export interface TextureSet {
   albedo: THREE.DataArrayTexture; detail: THREE.DataArrayTexture | null;
-  signs: THREE.Texture; banners: THREE.Texture; billboards: THREE.Texture; foliage: THREE.Texture; macro: THREE.DataTexture;
+  signs: THREE.Texture; banners: THREE.Texture; billboards: THREE.Texture; foliage: THREE.Texture; macro: THREE.DataTexture; sky: THREE.Texture;
 }
 
 
 export async function loadTextures(base: string, q: Quality, anisotropy: number, onProgress: (r: number) => void): Promise<TextureSet> {
-  const s = QUALITY[q].textures, n = spec.layers.length, total = n * (s.detail ? 2 : 1) + 4;
+  const s = QUALITY[q].textures, n = spec.layers.length, total = n * (s.detail ? 2 : 1) + 5;
   let done = 0;
   const tick = (): void => onProgress(++done / total);
-  const [albedo, detail, signs, banners, billboards, foliage] = await Promise.all([
+  const [albedo, detail, signs, banners, billboards, foliage, sky] = await Promise.all([
     loadArray(`${base}tex${s.file}/a`, n, s.albedo, true, anisotropy, tick),
     s.detail ? loadArray(`${base}tex512/n`, n, s.detail, false, anisotropy, tick) : Promise.resolve(null),
     loadAtlas(`${base}${s.signs}.webp`, anisotropy, tick), loadAtlas(`${base}banner_atlas.webp`, anisotropy, tick),
     loadAtlas(`${base}billboard_atlas.webp`, anisotropy, tick), loadAtlas(`${base}foliage.webp`, 1, tick),
+    loadAtlas(`${base}${QUALITY[q].sky}.webp`, 1, tick),
   ]);
-  return { albedo, detail, signs, banners, billboards, foliage, macro: macroNoise(256) };
+  // Shapes, not colours. No smaller versions: they would show a seam where the panorama closes.
+  sky.colorSpace = THREE.NoColorSpace; sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter; sky.wrapS = THREE.RepeatWrapping;
+  return { albedo, detail, signs, banners, billboards, foliage, sky, macro: macroNoise(256) };
 }
 
 async function loadBitmap(url: string): Promise<ImageBitmap> {

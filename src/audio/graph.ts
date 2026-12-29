@@ -1,7 +1,7 @@
 import { Samples } from './samples';
 import type { Settings } from '../core/contracts';
 
-export type BusName = 'sfx' | 'ambient' | 'music' | 'radio' | 'ui' | 'voice';
+export type BusName = 'sfx' | 'ambient' | 'music' | 'radio' | 'ui' | 'voice' | 'footsteps' | 'comms';
 
 /** One reusable output strip: filter, volume and left-right position. Only the sound sources themselves are created per note. */
 export interface Strip { readonly input: BiquadFilterNode; readonly gain: GainNode; readonly pan: StereoPannerNode; freeAt: number; bus: BusName }
@@ -29,7 +29,7 @@ export class Graph {
     this.duck = ctx.createGain();
     this.duck.connect(this.master);
     const bus = (to: AudioNode): GainNode => { const g = ctx.createGain(); g.connect(to); return g; };
-    this.buses = { sfx: bus(this.master), ambient: bus(this.master), ui: bus(this.master), voice: bus(this.master), music: bus(this.duck), radio: bus(this.duck) };
+    this.buses = { sfx: bus(this.master), ambient: bus(this.master), ui: bus(this.master), voice: bus(this.master), footsteps: bus(this.master), comms: bus(this.master), music: bus(this.duck), radio: bus(this.duck) };
     this.noise = this.makeNoise();
     this.samples = new Samples(ctx);
     this.echo = ctx.createGain(); this.echo.gain.value = 0.05;
@@ -61,6 +61,7 @@ export class Graph {
   volumes(s: Settings): void {
     const t = this.ctx.currentTime, set = (g: GainNode, v: number, lift = 1): void => { g.gain.setTargetAtTime(v * v * lift, t, 0.03); };
     set(this.master, s.master, 1.4); set(this.buses.sfx, s.sfx); set(this.buses.ui, s.sfx); set(this.buses.ambient, s.ambient, 2.2); set(this.buses.music, s.music); set(this.buses.radio, s.radio); set(this.buses.voice, s.voice, 1.25);
+    set(this.buses.footsteps, s.sfx); set(this.buses.comms, s.voice, 1.25);
   }
 
   /** A free strip, or null when the budget is used up: a missing footstep is better than a stutter. */

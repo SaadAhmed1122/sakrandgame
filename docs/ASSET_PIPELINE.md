@@ -8,6 +8,8 @@ How models, textures and interface art get from their source into the browser, w
 |---|---|---|
 | Model | Python scripts in `scripts/blender/<group>` run by Blender 5 | `game/assets/models/*.glb` |
 | Texture, sign | `scripts/tools/make_*.py` | `game/assets/textures/*.png` |
+| Clouds | `Blender -b --python scripts/tools/make_sky.py`; downloads to `build/skies` | `game/assets/textures/T_Sky.png` |
+| Photographed surface | `.venv/bin/python scripts/tools/make_scans.py [layer]`; downloads to `build/scans` | `game/assets/textures/T_<Layer>_*.png` |
 | Map | `scripts/data/compile_city.py` | `game/data/city.json` |
 | Pack | `node scripts/build_assets.mjs [--only=tex,geo,city]` | `public/assets` |
 | Load | `src/render/assetPack.ts`, `textures.ts` | geometry and one texture array |
@@ -47,6 +49,8 @@ There are three levels. A fourth, "Ultra", was not added: nothing measured so fa
 1. Under 42 frames per second in two windows running it lowers the resolution in steps, down to 70 percent. Single stalls are ignored.
 2. If that is not enough, simple models are used closer to the camera (70, then 45 percent of the distance) and shadows refresh every second frame.
 3. After calm seconds above 56 it goes back in reverse order. If a step up was too much, the wait doubles, so quality does not swing.
+4. Below 80 percent resolution the steps after the scene (glow, rays, mirror, motion blur) are left out.
+5. If the rate stays the same at the lowest step, between 27 and 42 frames, it tries the full picture once more and keeps it when nothing gets slower. Browsers limit pages to 30 frames when the battery is low.
 
 No level changes missions, collision, input or saves. Only the number of passers-by and vehicles differs.
 
@@ -69,6 +73,14 @@ Busiest scene of each level, 29 December 2026, Chrome on an Apple computer:
 | High, texture memory | 325 MB | 325 MB | 325 MB |
 
 Low and medium were measured with `--phone`: a phone-sized screen and a processor slowed four times. Walking through the bazaar on medium, the processor's drawing time went from 6.6 to 4.0 ms per frame. **This is a stand-in**; see the real phone below. Graphics card times on a computer rise and fall with its clock speed, so small differences in them mean nothing.
+
+With photographed surfaces and sky, glow, rays and mirrors (D63 to D69), busiest of a walk through the bazaar, rain, night and a fight, typical frame, always at full sharpness:
+
+| | Draw calls | Triangles | Texture memory | Graphics card |
+|---|---|---|---|---|
+| Low, phone size | 117 | 196 k | 75 MB | 1.3 ms |
+| Medium, phone size | 191 | 302 k | 122 MB (budget 125) | 3.1 ms |
+| High | 358 (night, wet) | 772 k | 343 MB (budget 345) | 8.9 ms |
 
 Later the same day phones got smooth edges, more pixels and contact shadows (D34, D35). Busiest scene with `--phone`:
 

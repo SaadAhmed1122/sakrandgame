@@ -1,9 +1,10 @@
-import type { CityService, GameEvents, GameStateId, SettingsService, SimView } from '../core/contracts';
+import type { CityService, CollisionService, GameEvents, GameStateId, SettingsService, SimView } from '../core/contracts';
 import { events, intents } from '../core/bus';
 import { VEHICLES } from '../data/balance';
 import { guideVoice, pauseAfter } from '../data/voices';
 import { UI_SOUND_EVENT, type UiSoundId } from '../ui/core/sound';
 import { Ambience } from './ambience';
+import { BattleSounds } from './battle';
 import { VehicleSounds } from './engines';
 import { Graph, Listener } from './graph';
 import { Instruments } from './instruments';
@@ -17,11 +18,15 @@ import { Voices } from './voice';
 export interface GameAudio {
   /** Call from a tap or key press. */
   unlock(): void;
-  update(dt: number, view: SimView | null, camX: number, camZ: number, camYaw: number): void;
+  /** `camY` is only needed in a battle; without it the head of the player is used. */
+  update(dt: number, view: SimView | null, camX: number, camZ: number, camYaw: number, camY?: number): void;
   ui(id: 'move' | 'select' | 'back' | 'error'): void;
   /** 0 is off, 1 to 4 are the stations. The vehicle's own radio takes over again when it changes. */
   setRadio(station: number): void;
 }
+
+/** With `collision`, walls muffle the sounds of a battle. */
+export interface AudioOptions { settings: SettingsService; city: CityService; collision?: CollisionService }
 
 /** Everything that needs a running AudioContext. */
 class Engine {
@@ -30,6 +35,7 @@ class Engine {
   private readonly vehicles: VehicleSounds;
   private readonly ambience: Ambience;
   readonly voices: Voices;
+  readonly battle: BattleSounds;
   /** Station 4: the tunes written for the game, played live. */
   private readonly folk: SongPlayer;
   readonly radio: RecordedPlayer;
@@ -37,9 +43,11 @@ class Engine {
   private title = '';
   private talkUntil = 0;
 
-  constructor(readonly graph: Graph, city: CityService, phone: boolean, settings: SettingsService) {
+  constructor(readonly graph: Graph, o: AudioOptions, phone: boolean) {
+    const { settings, city } = o;
     this.voices = new Voices(graph, this.ear, () => settings.value);
     this.shots = new OneShots(graph, this.ear);
+    this.battle = new BattleSounds({ graph, events, voices: this.voices, collision: o.collision ?? null, limit: phone ? 14 : 28, calm: () => settings.value.reducedMotion });
     this.vehicles = new VehicleSounds(graph, this.ear, phone ? 4 : 7, (v) => this.shots.hoof(v.pose.x, v.pose.z));
     this.ambience = new Ambience(graph, this.ear, this.shots, city);
     this.folk = new SongPlayer(graph, new Instruments(graph), STATIONS.flat(), 'radio', false);
@@ -52,14 +60,16 @@ class Engine {
   update(dt: number, view: SimView | null, menu: boolean, radio: number): void {
     const t = this.graph.ctx.currentTime;
     this.vehicles.update(view, dt);
-    this.ambience.update(view, dt);
-    this.graph.echo.gain.setTargetAtTime(0.05 + this.ambience.enclosed * 0.3, t, 0.4);
+    // Nobody lives in the town during a battle: no crowd, no music between the player and the steps of others.
+    const fight = Boolean(view?.battle);
+    this.ambience.update(fight ? null : view, dt);
+    this.graph.echo.gain.setTargetAtTime(fight ? 0.12 : 0.05 + this.ambience.enclosed * 0.3, t, 0.4);
     const driving = Boolean(view?.hud.vehicle);
     this.radio.play(view && radio > 0 ? RECORDED[radio - 1] ?? null : null, 0.9);
     this.folk.play(view !== null && radio === RECORDED.length + 1);
     this.folk.update();
     // On foot the music stays behind the sounds of the street.
-    this.score.play(menu ? THEME : view && !driving ? STROLL : null, menu ? 0.9 : 0.5);
+    this.score.play(menu ? THEME : view && !driving && !fight ? STROLL : null, menu ? 0.9 : 0.5);
     this.announce(radio > RECORDED.length ? { title: this.folk.title, artist: 'Sakrand City' } : driving && radio > 0 && this.radio.now ? { title: this.radio.now.title, artist: ARTIST } : null);
     this.graph.duck.gain.setTargetAtTime(this.ambience.prayer ? 0.12 : t < this.talkUntil || this.voices.speaking ? 0.28 : 1, t, this.ambience.prayer ? 1.5 : 0.25);
   }
@@ -87,7 +97,7 @@ class GameSound implements GameAudio {
   private cabin = false;
   private readonly phone = matchMedia('(pointer: coarse)').matches;
 
-  constructor(private readonly o: { settings: SettingsService; city: CityService }) {
+  constructor(private readonly o: AudioOptions) {
     window.addEventListener(UI_SOUND_EVENT, (e) => this.shot((e as CustomEvent<UiSoundId>).detail));
     document.addEventListener('visibilitychange', () => this.power());
     events.on('settingsChanged', () => this.engine?.graph.volumes(o.settings.value));
@@ -109,7 +119,7 @@ class GameSound implements GameAudio {
     events.on('overheard', (e) => { if (this.running) this.engine!.voices.overhear(e); });
     events.on('guide', (e) => { const v = this.running ? this.engine!.voices : null; if (v && !this.talking && this.o.settings.value.guide) v.say(guideVoice(e.id), false, () => undefined); });
     events.on('call', (e) => { this.ringing = Boolean(e); this.ringIn = 0; });
-    events.on('worldReset', () => { this.ringing = false; this.engine?.voices.stop(); this.engine?.voices.overhear(null); });
+    events.on('worldReset', () => { this.ringing = false; this.engine?.voices.stop(); this.engine?.voices.overhear(null); this.engine?.battle.leave(); });
     intents.on('nextTrack', () => this.engine?.next(this.radioNow));
   }
 
@@ -131,7 +141,7 @@ class GameSound implements GameAudio {
     if (this.broken) return;
     if (!this.engine) {
       try {
-        this.engine = new Engine(new Graph(this.phone ? 14 : 28), this.o.city, this.phone, this.o.settings);
+        this.engine = new Engine(new Graph(this.phone ? 14 : 28), this.o, this.phone);
         this.engine.graph.volumes(this.o.settings.value);
       } catch (err) {
         this.broken = true;
@@ -157,7 +167,7 @@ class GameSound implements GameAudio {
   ui(id: 'move' | 'select' | 'back' | 'error'): void { this.shot(id); }
   setRadio(station: number): void { this.station = station; }
 
-  update(dt: number, view: SimView | null, camX: number, camZ: number, camYaw: number): void {
+  update(dt: number, view: SimView | null, camX: number, camZ: number, camYaw: number, camY?: number): void {
     const { engine } = this;
     if (!engine || !this.running) return;
     engine.ear.x = camX; engine.ear.z = camZ; engine.ear.yaw = camYaw;
@@ -167,8 +177,10 @@ class GameSound implements GameAudio {
     this.radioNow = view?.hud.vehicle ? this.station ?? own : 0;
     engine.voices.hold(this.state === 'PAUSED'); engine.voices.follow();
     if (this.ringing && view && (this.ringIn -= dt) <= 0) { this.ringIn = 2.6; engine.shots.ring(); }
-    engine.update(dt, view, this.state === 'MENU' || this.state === 'LOADING' || this.state === 'VICTORY', this.radioNow);
+    const menu = this.state === 'MENU' || this.state === 'LOADING';
+    engine.battle.update(dt, view, camX, camY ?? (view ? view.player.pose.y + 1.6 : 0), camZ, camYaw, menu ? 0 : this.state === 'PAUSED' ? Infinity : 6);
+    engine.update(dt, view, menu || this.state === 'VICTORY', this.radioNow);
   }
 }
 
-export function createAudio(o: { settings: SettingsService; city: CityService }): GameAudio { return new GameSound(o); }
+export function createAudio(o: AudioOptions): GameAudio { return new GameSound(o); }

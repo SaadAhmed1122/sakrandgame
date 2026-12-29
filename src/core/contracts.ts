@@ -6,6 +6,8 @@
  * so forward = (sin yaw, cos yaw) in (x, z). Right-hand side of a mover = (-cos yaw, sin yaw).
  */
 
+import type { BagAction, BattleEvents, BattleInput, BattleView, CommsId, FighterView } from './battle';
+
 export const TICK = 1 / 60;
 export const MAX_STEPS = 4;
 
@@ -32,10 +34,12 @@ export const CHARACTER_IDS = ['player', 'man_a', 'man_b', 'man_cap', 'man_ajrak'
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 /** Decides the voice, the company people keep and the colours of their clothes. */
 export const isWoman = (c: CharacterId): boolean => c.startsWith('woman') || c === 'student_f';
-export const ANIMATIONS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'knockdown', 'get_up', 'wave', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bowl', 'bat_wait', 'bat_hit'] as const;
+export const ANIMATIONS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'knockdown', 'get_up', 'wave', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bowl', 'bat_wait', 'bat_hit',
+  // Battle: both hands on a weapon, the parachute, throwing and treating a wound. Pistols use the same clips.
+  'gun_idle', 'gun_walk', 'gun_run', 'gun_sprint', 'gun_aim', 'gun_aim_walk', 'gun_crouch', 'gun_crouch_walk', 'gun_reload', 'gun_jump', 'throw', 'swing', 'heal', 'skydive', 'chute', 'out'] as const;
 export type AnimId = (typeof ANIMATIONS)[number];
 /** Ground speed (m/s) at which each locomotion clip plays at rate 1. */
-export const ANIM_SPEED: Partial<Record<AnimId, number>> = { walk: 1.4, carry_walk: 1.4, run: 3.6, sprint: 6.0, crouch_walk: 1.0 };
+export const ANIM_SPEED: Partial<Record<AnimId, number>> = { walk: 1.4, carry_walk: 1.4, run: 3.6, sprint: 6.0, crouch_walk: 1.0, gun_walk: 1.4, gun_run: 3.6, gun_sprint: 6.0, gun_aim_walk: 1.4, gun_crouch_walk: 1.0 };
 
 // ---------------------------------------------------------------- city.json
 
@@ -105,6 +109,7 @@ export interface InputFrame {
   crouch: boolean; // toggled state
   jump: boolean; interact: boolean; enterExit: boolean; lights: boolean; radioNext: boolean; // edges
   camYaw: number; // direction the camera looks, same convention as yaw
+  battle?: BattleInput; // only while a battle runs
 }
 
 // ---------------------------------------------------------------- simulation -> renderer
@@ -140,6 +145,7 @@ export interface LooseView { readonly kind: 'ball' | 'wicket'; pose: Pose; visib
 export interface SimView {
   player: PlayerView; vehicles: readonly VehicleView[]; npcs: readonly NpcView[]; loose: readonly LooseView[]; markers: readonly MarkerView[];
   hud: HudSnapshot; clock: ClockSnapshot;
+  /** Only in a battle; then npcs are FighterView. */ battle?: BattleView; fighters?: readonly FighterView[];
 }
 
 export interface ClockSnapshot { day: number; minutes: number; night: number; /* 0 day .. 1 night */ weather: Weather; weatherBlend: number; outage: boolean }
@@ -160,7 +166,7 @@ export interface Localized { en: string; ur?: string; sd?: string }
 // ---------------------------------------------------------------- events
 
 /** Simulation (and state machine) -> presentation. Payloads are plain data. */
-export interface GameEvents {
+export interface GameEvents extends BattleEvents {
   stateChanged: { from: GameStateId; to: GameStateId };
   worldReset: Record<string, never>;
   loading: { ratio: number; label: string };
@@ -208,6 +214,8 @@ export interface ShopItem { id: string; name: Localized; price: number; owned: b
 /** Presentation -> simulation or shell. */
 export interface Intents {
   newGame: { difficulty: Difficulty };
+  startBattle: { difficulty: Difficulty }; battleAgain: Record<string, never>; watchNext: Record<string, never>;
+  /** A quick message, spoken aloud and marked on the map where the player looks. */ sendComms: { id: CommsId }; bagAction: BagAction;
   continueGame: { slot: number };
   saveGame: { slot: number };
   pause: Record<string, never>; resume: Record<string, never>; quitToMenu: Record<string, never>;

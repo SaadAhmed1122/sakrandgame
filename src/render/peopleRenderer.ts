@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GUN_IDS, type FighterView } from '../core/battle';
 import type { AnimId, CarryId, CharacterId, NpcView, Quality, SimView } from '../core/contracts';
 import { CHARACTER_IDS, isWoman, lerp, wrapAngle } from '../core/contracts';
 import { postureOf } from '../data/balance';
@@ -7,6 +8,7 @@ import { fetchOk, type AssetPack, type CharacterEntry } from './assetPack';
 import type { VehicleRenderer } from './entityRenderer';
 import type { ContactShadows } from './contactShadows';
 import { FrameInstances } from './frameInstances';
+import { Gear, GEAR_ROOM } from './gear';
 import { Held, HELD_ROOM } from './held';
 import { InstancePool } from './instancePool';
 import type { Materials } from './materials';
@@ -40,7 +42,7 @@ export class PeopleRenderer {
   private lodAt: number; private crowdAt: number;
   private readonly models = new Map<CharacterId, Model>();
   private readonly pools: InstancePool[] = [];
-  private readonly men: InstancePool; private readonly women: InstancePool; private readonly held: Held;
+  private readonly men: InstancePool; private readonly women: InstancePool; private readonly held: Held; private readonly gear: Gear;
   private readonly states = new Map<number, AnimState>();
   private readonly m = new THREE.Matrix4(); private readonly seat = new THREE.Matrix4(); private readonly q = new THREE.Quaternion(); private readonly v = new THREE.Vector3();
   private readonly one = new THREE.Vector3(1, 1, 1); private readonly up = new THREE.Vector3(0, 1, 0);
@@ -51,7 +53,7 @@ export class PeopleRenderer {
   private constructor(pack: AssetPack, materials: Materials, private readonly info: CharacterEntry, bones: THREE.DataTexture, table: Uint16Array, private readonly quality: Quality) {
     this.lodAt = QUALITY[quality].personLod; this.crowdAt = QUALITY[quality].personCrowd;
     const extra = { uBones: { value: bones } }, mat = materials.uber(['ANIMATED'], extra), depth = materials.depth('ANIMATED', extra), live = QUALITY[quality].shadow.live;
-    const known = CHARACTER_IDS.filter((id) => pack.has(`CHAR_${id}`)), shared = new FrameInstances(known.length * CAP * 2 + CROWD_CAP * 2 + HELD_ROOM);
+    const known = CHARACTER_IDS.filter((id) => pack.has(`CHAR_${id}`)), shared = new FrameInstances(known.length * CAP * 2 + CROWD_CAP * 2 + HELD_ROOM + GEAR_ROOM);
     const make = (name: string, cast: boolean, cap = CAP): InstancePool => {
       const p = new InstancePool(pack.geometry(name), mat, cap, shared);
       p.mesh.castShadow = cast && live; p.mesh.receiveShadow = true; p.mesh.customDepthMaterial = depth; this.group.add(p.mesh); this.pools.push(p); return p;
@@ -62,6 +64,7 @@ export class PeopleRenderer {
     }
     this.men = make(CROWD.man, false, CROWD_CAP); this.women = make(CROWD.woman, false, CROWD_CAP);
     this.held = new Held(pack, materials.uber([]), this.group, shared, info, table, live);
+    this.gear = new Gear(pack, materials.uber([]), this.group, shared, info, table, live);
   }
 
   static async load(pack: AssetPack, materials: Materials, quality: Quality): Promise<PeopleRenderer | null> {
@@ -80,22 +83,23 @@ export class PeopleRenderer {
     this.frame++;
     this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.pv);
     for (const p of this.pools) p.begin();
-    this.held.begin();
+    this.held.begin(); this.gear.begin();
     const p = view.player;
     if (p.vehicleId === null && p.visible && !this.hidePlayer) this.person(p, alpha, dt, camera, contact);
     for (const n of view.npcs) if (n.visible) this.person(n, alpha, dt, camera, contact);
     for (const v of view.vehicles) if (v.driver) this.seated(v, alpha, dt, camera, vehicles, p.vehicleId === v.id && this.hidePlayer, p.cloth);
     for (const o of view.loose) if (o.visible) this.held.loose(o, alpha);
     for (const q of this.pools) q.end();
-    this.held.end();
+    this.held.end(); this.gear.end();
     if (this.frame % 600 === 0) for (const [id, s] of this.states) if (this.frame - s.seen > 300) this.states.delete(id);
   }
 
   private person(n: NpcView, a: number, dt: number, camera: THREE.PerspectiveCamera, contact: ContactShadows): void {
     const o = n.pose;
     this.m.compose(this.v.set(lerp(o.px, o.x, a), lerp(o.py, o.y, a), lerp(o.pz, o.z, a)), this.q.setFromAxisAngle(this.up, o.pyaw + wrapAngle(o.yaw - o.pyaw) * a), this.one);
-    if (this.v.distanceTo(camera.position) < CONTACT_REACH) contact.add(this.v.x, this.v.y, this.v.z, o.yaw, 0.1, 0.06, 0.42, 0.62);
-    this.draw(n.id, n.char, n.cloth, n.anim, n.animRate, dt, camera, n.carrying);
+    if (this.v.distanceTo(camera.position) < CONTACT_REACH && n.anim !== 'skydive' && n.anim !== 'chute') contact.add(this.v.x, this.v.y, this.v.z, o.yaw, 0.1, 0.06, 0.42, 0.62);
+    const f = isFighter(n) ? n : null;
+    this.draw(n.id, n.char, n.cloth, n.anim, n.animRate, dt, camera, n.carrying, f, f ? aimOf(f, a) : 0);
   }
 
   private seated(v: SimView['vehicles'][number], a: number, dt: number, camera: THREE.PerspectiveCamera, vehicles: VehicleRenderer, hideDriver: boolean, outfit: number): void {
@@ -114,7 +118,7 @@ export class PeopleRenderer {
     }
   }
 
-  private draw(id: number, char: CharacterId, cloth: number, anim: AnimId, rate: number, dt: number, camera: THREE.PerspectiveCamera, carrying: CarryId | null = null): void {
+  private draw(id: number, char: CharacterId, cloth: number, anim: AnimId, rate: number, dt: number, camera: THREE.PerspectiveCamera, carrying: CarryId | null = null, fighter: FighterView | null = null, aim = 0): void {
     const model = this.models.get(char);
     if (!model) return;
     const state = this.advance(id, anim, rate, dt);
@@ -127,8 +131,16 @@ export class PeopleRenderer {
     const clip = this.info.clips[state.clip]!, f = state.time * clip.fps, i = Math.min(Math.floor(f), clip.frames - 1), j = Math.min(i + 1, clip.frames - 1), fading = state.fade > 0;
     const rowA = fading ? state.prevRow : clip.row + i, rowB = clip.row + (fading ? i : j), mix = fading ? 1 - state.fade / FADE : f - i, set = woman ? CLOTH_W : CLOTH;
     const tint = char === 'player' ? OUTFIT[cloth] ?? OUTFIT[0]! : (crowd ? CROWD_CLOTH[char] : undefined) ?? set[Math.abs(cloth) % set.length]!;
-    pool.push(this.m.elements, 0, cloth, 0, tint, 0); pool.pose(rowA, rowB, mix);
+    pool.push(this.m.elements, 0, cloth, 0, tint, 0); pool.pose(rowA, rowB, mix, aim);
+    if (fighter) this.equip(fighter, anim, rowA, rowB, mix, aim, d);
     if (carrying && !crowd) this.held.add(carrying, this.m, rowA, rowB, mix);
+  }
+
+  private equip(f: FighterView, anim: AnimId, rowA: number, rowB: number, mix: number, aim: number, metres: number): void {
+    this.gear.add(f, this.m, rowA, rowB, mix, aim, metres, this.lodAt);
+    if (f.gun !== 'bat' || metres > this.crowdAt * 2) return;
+    if (anim === 'swing' || anim === 'bat_wait') this.held.add('bat', this.m, rowA, rowB, mix);
+    else this.held.bat1(this.gear.batInHand(this.seat, rowA, rowB, mix), this.m);
   }
 
   private advance(id: number, anim: AnimId, rate: number, dt: number): AnimState {
@@ -145,4 +157,12 @@ export class PeopleRenderer {
     s.time = c.loop ? ((s.time % c.seconds) + c.seconds) % c.seconds : Math.min(s.time, c.seconds);
     return s;
   }
+}
+
+const isFighter = (n: NpcView): n is FighterView => 'chute' in n;
+/** Only a raised weapon follows the aim; a lowered one stays in its pose. */
+const MAX_AIM = 1.1;
+function aimOf(f: FighterView, a: number): number {
+  if (!(GUN_IDS as readonly (string | null)[]).includes(f.gun) || !(f.anim.startsWith('gun_aim') || f.anim.startsWith('gun_crouch'))) return 0;
+  return Math.max(-MAX_AIM, Math.min(MAX_AIM, lerp(f.pose.ppitch, f.pose.pitch, a)));
 }

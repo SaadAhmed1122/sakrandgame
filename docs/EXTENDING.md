@@ -63,3 +63,16 @@
 ### Add a song or a station
 
 Put the MP3 in `public/assets/music`, add its title to `src/audio/tracks.ts` (the file name is the title in lower case with underscores) and its author to `CREDITS.md` and `credits.sound_text`. A new station also needs `RADIO_STATIONS` in `playerDriving.ts` and `radio.N` in the three languages.
+
+### Change the battle
+
+| To change | File |
+|---|---|
+| Damage, recoil, magazines, healing, armour | `src/data/weapons.ts` |
+| Names, weight and rarity of things | `src/data/battleItems.ts` |
+| What lies where, supply crates | `src/data/lootTable.ts` |
+| Circle: times, sizes, damage | `src/data/zonePhases.ts` |
+| Skill and character of the computer players | `src/data/battleBots.ts` |
+| Quick messages | `src/gameplay/content/battle.ts`, `scripts/voice/battle.hi.txt`, the end of `scripts/voice/story.sd.txt`; then record them like any spoken line |
+
+`npx vitest run tests/gameplay/battle` plays twelve whole matches. `BATTLE_SEEDS=101` in front of it plays twelve others: after a change to movement or way finding run several, because a single match says little. `node tests/e2e/battle.mjs` plays a battle in the browser.

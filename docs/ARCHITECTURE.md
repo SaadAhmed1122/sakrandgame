@@ -76,6 +76,18 @@ createAudio(o: { settings: SettingsService; city: CityService }): { unlock(): vo
 CityRenderer, EntityRenderer, CameraRig, materials
 ```
 
+## Battle mode
+
+`Game.begin` builds either `Simulation` (story) or `createBattle` (`src/gameplay/battle/index.ts`). Both are a `SimulationApi`; `view.battle` is set only in a battle, and camera, drawing, sound, effects and interface switch on it. The contract is `src/core/battle.ts`.
+
+- `Match` (arena.ts) holds fighters, random numbers and the parts `zone`, `loot`, `planes`, `combat`, `body`, `bots`. They know each other only through `battle/types.ts`.
+- Everybody acts through a `FighterCommand`: the player from the input, a computer player from `bots`, later a person over a network. Same seed and same commands give the same match.
+- `AIM` defines the line of the crosshair once, for the camera and for the bullets.
+- One `noise` event feeds the sound, the ring on the screen and the ears of the computer players.
+- `ClosedGround` keeps everybody and every bullet out of the courtyards.
+- `BattleSimulation.save` throws; `Game.save` returns early in a battle.
+- Fighters are drawn by `PeopleRenderer`; `Gear` places weapons and armour on the bones; the fourth value of `aAnim` bends the upper body; all loot is one mesh (`LootMesh`).
+
 ## Budgets
 Draw calls, triangles, memory and how they are measured: [ASSET_PIPELINE.md](ASSET_PIPELINE.md). Every number per quality level: `src/data/quality.ts`. Simulation step: 3 ms or less.
 

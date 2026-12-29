@@ -50,6 +50,7 @@ export function bindingRows(ctx: UiContext): HTMLElement[] {
   };
   const out: HTMLElement[] = [note];
   for (const action of Object.keys(ctx.input.bindings())) {
+    if (action === 'reload') out.push(h('h2.group', null, t('set.keys_battle')));
     const label = actionLabel(ctx, action);
     const b = button('', () => listen(action, b), { kind: 'quiet' });
     b.classList.add('bind');

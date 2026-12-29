@@ -13,10 +13,10 @@ describe('performance guard', () => {
   it('gives up pixels first and model detail only at the lowest resolution', () => {
     const g = make();
     seconds(g, 30, 4); expect(g.current).toBeLessThan(1); expect(g.detail).toBe(1);
-    seconds(g, 30, 30); expect(g.current).toBeCloseTo(0.7); expect(detail).toEqual([0.7, 0.45]);
+    seconds(g, 25, 30); expect(g.current).toBeCloseTo(0.7); expect(detail).toEqual([0.7, 0.45]);
   });
   it('restores model detail first and then the resolution, after a calm spell', () => {
-    const g = make(); seconds(g, 30, 30);
+    const g = make(); seconds(g, 25, 30);
     seconds(g, 60, 3); expect(g.detail).toBe(0.45);
     seconds(g, 60, 120); expect(g.detail).toBe(1); expect(g.current).toBe(1);
   });
@@ -32,6 +32,16 @@ describe('performance guard', () => {
     seconds(g, 30, 1.6); seconds(g, 60, 3); expect(g.current).toBe(1);
   });
   it('still reacts when every frame is very long', () => { const g = make(); seconds(g, 10, 40); expect(g.current).toBeLessThan(1); });
+  it('gives the full picture back when the browser itself holds the rate at 30', () => {
+    const g = make(); seconds(g, 30, 40); expect(g.current).toBe(1); expect(g.detail).toBe(1);
+    seconds(g, 30, 120); expect(g.current).toBe(1); expect(g.detail).toBe(1);
+    seconds(g, 20, 40); expect(g.current).toBeCloseTo(0.7);
+  });
+  it('stays on fewer pixels when the full picture really is slower, and tries ever less often', () => {
+    const g = make(); let full = 0;
+    for (let i = 0; i < 400; i++) { seconds(g, g.current > 0.9 ? 20 : 30, 1.6); if (i > 20 && g.current > 0.9) full++; }
+    expect(g.current).toBeCloseTo(0.7); expect(full).toBeLessThan(20);
+  });
   it('ignores a single long pause', () => { const g = make(); g.sample(4); g.sample(3); expect(g.current).toBe(1); });
 });
 

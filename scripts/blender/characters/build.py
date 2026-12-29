@@ -1,6 +1,6 @@
 """Build every CHAR_<id>.glb, the shared CHAR_anims.glb and their .blend sources.
 
-Run: Blender -b --python scripts/blender/characters/build.py [-- id,id]
+Run: Blender -b --python scripts/blender/characters/build.py [-- id,id]      `-- anims` builds the clips alone
 """
 import json
 import struct
@@ -16,7 +16,7 @@ import anim                                  # noqa: E402
 from body import MATERIALS, build_body       # noqa: E402
 from cast import CAST, spec                  # noqa: E402
 from clean_save import save_blend            # noqa: E402
-from clips import CLIPS                      # noqa: E402
+from clips import BATTLE, CLIPS, LOOPS                      # noqa: E402
 from rig import BONES, ORDER, REF_H, make_armature   # noqa: E402
 
 ROOT = HERE.parents[2]
@@ -26,7 +26,8 @@ MAX0, MAX1 = 4200, 700
 CROWD = {'man_a', 'woman_b'}         # their third model stands in for every man or woman far away
 MAX2 = 260
 MAX_PLAYER = 5200                    # always the nearest person on screen
-FAST = {'carry_walk', 'bowl', 'bat_wait', 'bat_hit', 'listen', 'explain', 'walk', 'run', 'sprint', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave'}
+FAST = {'carry_walk', 'bowl', 'bat_wait', 'bat_hit', 'listen', 'explain', 'walk', 'run', 'sprint', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave', *(BATTLE.keys() - {'gun_idle', 'gun_aim', 'gun_crouch', 'chute'})}
+CLOSED = set(LOOPS) - {'wave'}         # last key = first key
 
 
 def budget(cid):
@@ -108,7 +109,7 @@ def make_actions(arm):
         frames = sorted(set(range(0, n, step)) | {n})
         quats, locs = {b: [] for b in ORDER}, []
         for f in frames:
-            t = 0.0 if f == n and name in ('idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bat_wait') else f / anim.FPS
+            t = 0.0 if f == n and name in CLOSED else f / anim.FPS
             D, hp, _ = anim.solve(fn(t))
             for b in ORDER:
                 p = BONES[b][2]
@@ -158,7 +159,7 @@ def glb_json(path):
 
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    ids = argv[0].split(',') if argv else list(CAST)
+    ids = [i for i in argv[0].split(',') if i != 'anims'] if argv else list(CAST)
     MODELS.mkdir(parents=True, exist_ok=True)
     print('id            LOD0  LOD1  verts(glb)  KB')
     for cid in ids:
@@ -175,7 +176,7 @@ def main():
         assert not g.get('animations')
         nv = sum(g['accessors'][p['attributes']['POSITION']]['count'] for p in g['meshes'][0]['primitives'])
         print(f'{cid:12s} {t0:5d} {t1:5d} {nv:8d} {path.stat().st_size / 1024:9.0f}')
-    if not argv or 'anims' in argv[1:]:
+    if not argv or 'anims' in ','.join(argv).split(','):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         arm = make_armature(1.0)
         make_actions(arm)

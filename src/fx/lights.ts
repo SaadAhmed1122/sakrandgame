@@ -24,7 +24,7 @@ export class Lights {
       const cam = shadow.camera;
       cam.left = cam.bottom = -half; cam.right = cam.top = half;
       cam.near = 20; cam.far = DISTANCE + 220;
-      shadow.bias = -0.0003;
+      shadow.bias = -0.0003; shadow.radius = this.spec.radius;
       shadow.normalBias = this.spec.bias;
       cam.layers.enable(SHADOW_LAYER);
       shadow.intensity = 0.94;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SKY_PHOTO } from '../render/shaders';
 import type { Look } from './palette';
 
 const VERT = /* glsl */ `
@@ -13,7 +14,9 @@ const FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vDir;
 uniform vec3 uZenith, uHorizon, uGlow, uSunDir, uMoonDir, uSunColor;
-uniform float uNight, uHaze, uCloud, uTime, uSunUp;
+uniform vec3 uSkyTop, uSkyHorizon;
+uniform float uNight, uHaze, uTime, uSunUp;
+${SKY_PHOTO}
 float hash(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float hash2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -40,12 +43,11 @@ void main() {
   col *= 1. - low * uSunUp * .16 * (1. - s) * (1. - up);
 #ifdef CLOUDS
   if (d.y > .02) {
-    vec2 q = d.xz / (d.y + .16) * 1.15 + uTime * vec2(.0032, .0014);
-    float n = noise(q) * .5 + noise(q * 2.13 + 7.) * .27 + noise(q * 4.4 - 3.) * .15 + noise(q * 9.1) * .08;
-    float c = smoothstep(.66 - uCloud * .34, .93 - uCloud * .2, n) * smoothstep(.02, .2, d.y);
-    vec3 lit = mix(uHorizon * 1.04 + vec3(.05), uHorizon * .72, smoothstep(.5, .95, n) * (.35 + uCloud * .6));
-    lit += uGlow * pow(s, 6.) * .5;
-    col = mix(col, lit, c * (.5 + uCloud * .35) * (1. - uNight * .55));
+    // The clouds are photographed; hour and weather give them their colours.
+    vec3 p = skyPhoto(d); float closed = smoothstep(.45, 1., uCloud), dim = 1. - uNight * .55;
+    vec3 lit = mix(uHorizon * vec3(.6, .63, .7), uHorizon * 1.08 + vec3(.07), p.g) + uGlow * pow(s, 6.) * .5 * p.g;
+    col = mix(col, lit, p.r * smoothstep(.015, .14, d.y) * smoothstep(.0, .3, uCloud) * (1. - closed) * .9 * dim);
+    col = mix(col, uHorizon * mix(.66, 1.2, p.b), closed * smoothstep(.0, .2, d.y) * .85 * dim);
   }
 #endif
   float disc = smoothstep(.99986, .99994, s) + smoothstep(.9994, .99988, s) * .55;
@@ -66,16 +68,20 @@ void main() {
   gl_FragColor = vec4(col, 1.);
 }`;
 
+/** Turns of the whole sky per second. */
+const DRIFT = 0.00012;
+
 /** Sky dome. Output is already in display space, matching how Three.js applies fog. */
 export class Sky {
   readonly mesh: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private readonly u = {
     uZenith: { value: new THREE.Vector3() }, uHorizon: { value: new THREE.Vector3() }, uGlow: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Vector3() },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uMoonDir: { value: new THREE.Vector3(0, 1, 0) },
-    uNight: { value: 0 }, uHaze: { value: 0 }, uCloud: { value: 0 }, uTime: { value: 0 }, uSunUp: { value: 1 },
+    uNight: { value: 0 }, uHaze: { value: 0 }, uCloud: { value: 0 }, uTime: { value: 0 }, uSunUp: { value: 1 }, uDrift: { value: 0 }, tSky: { value: null as THREE.Texture | null },
   };
 
-  constructor(clouds: boolean) {
+  constructor(clouds: boolean, photo: THREE.Texture) {
+    this.u.tSky.value = photo;
     const material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, defines: clouds ? { CLOUDS: '' } : {} });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), material);
     this.mesh.frustumCulled = false;
@@ -84,12 +90,14 @@ export class Sky {
     this.mesh.name = 'fx-sky';
   }
 
+  get drift(): number { return this.u.uDrift.value; }
+
   update(look: Look, sun: THREE.Vector3, moon: THREE.Vector3, elevation: number, night: number, dt: number): void {
     const u = this.u;
     u.uZenith.value.fromArray(look.zenith); u.uHorizon.value.fromArray(look.horizon); u.uGlow.value.fromArray(look.glow); u.uSunColor.value.fromArray(look.sun);
     u.uSunDir.value.copy(sun); u.uMoonDir.value.copy(moon);
     u.uNight.value = night; u.uHaze.value = look.haze; u.uCloud.value = look.cloud;
     u.uSunUp.value = Math.min(1, Math.max(0, (elevation + 2) / 3));
-    u.uTime.value += dt;
+    u.uTime.value += dt; u.uDrift.value = (u.uDrift.value + dt * DRIFT) % 1;
   }
 }

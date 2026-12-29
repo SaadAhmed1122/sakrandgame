@@ -25,11 +25,11 @@ async function buildLayer(name, size, dir) {
   const alb = textureFile(name, 'albedo'), nrm = textureFile(name, 'normal'), orm = textureFile(name, 'orm');
   if (!alb && name !== 'Flat') warnings.add(`texture ${name} missing, using flat white`);
   await (alb ? sharp(alb).resize(size, size).removeAlpha() : flat(255, 255, 255)).webp({ quality: 82 }).toFile(`${dir}/a${i}.webp`);
-  // Normal x, normal y and roughness share one image.
+  // Normal x, normal y and roughness share one image. The files have y up; texture coordinates run down, so y is turned round.
   const read = (file, r, g, b) => (file ? sharp(file).resize(size, size).removeAlpha().toColourspace('srgb') : flat(r, g, b)).raw().toBuffer();
   const [n, o] = await Promise.all([read(nrm, 128, 128, 255), read(orm, 255, 255, 0)]);
   const px = Buffer.alloc(size * size * 3);
-  for (let p = 0; p < px.length; p += 3) { px[p] = n[p]; px[p + 1] = n[p + 1]; px[p + 2] = o[p + 1]; }
+  for (let p = 0; p < px.length; p += 3) { px[p] = n[p]; px[p + 1] = 255 - n[p + 1]; px[p + 2] = o[p + 1]; }
   await sharp(px, { raw: { width: size, height: size, channels: 3 } }).webp({ quality: 84 }).toFile(`${dir}/n${i}.webp`);
 }
 
@@ -40,6 +40,8 @@ async function buildTextures() {
     for (const name of spec.layers) await buildLayer(name, size, dir);
   }
   for (const [file, w] of [['sign_atlas', 4096], ['sign_atlas_low', 3072], ['sign_atlas_min', 2048], ['banner_atlas', 1024], ['billboard_atlas', 1024]]) await sharp(`${TEX}${file.replace(/_(low|min)$/, '')}.png`).resize({ width: w }).webp({ quality: 86 }).toFile(`${OUT}${file}.webp`);
+  // Real clouds, see scripts/tools/make_sky.py.
+  for (const [name, width] of [['sky', 2048], ['sky_low', 1280]]) await sharp(`${TEX}T_Sky.png`).removeAlpha().resize({ width }).webp({ lossless: true, effort: 6 }).toFile(`${OUT}${name}.webp`);
   const foliage = `${TEX}T_Foliage_albedo.png`;
   if (existsSync(foliage)) await sharp(foliage).resize({ width: 1024 }).webp({ quality: 88, alphaQuality: 90 }).toFile(`${OUT}foliage.webp`);
   else warnings.add('T_Foliage_albedo.png missing');

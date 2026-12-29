@@ -45,6 +45,9 @@ export class Held {
     this.pools[kind].push(m.premultiply(person).elements, 0, 0, 0, 0, 0);
   }
 
+  /** A bat in one hand; the matrix is in the space of the person. */
+  bat1(local: THREE.Matrix4, person: THREE.Matrix4): void { this.pools.bat.push(local.premultiply(person).elements, 0, 0, 0, 0, 0); }
+
   loose(o: LooseView, alpha: number): void {
     const p = o.pose;
     this.m.makeRotationY(p.yaw).setPosition(lerp(p.px, p.x, alpha), lerp(p.py, p.y, alpha), lerp(p.pz, p.z, alpha));

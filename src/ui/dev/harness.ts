@@ -12,6 +12,7 @@ import { createSettings } from '../../engine/settings';
 import { createStateMachine } from '../../engine/stateMachine';
 import { createFx } from '../../fx';
 import { CameraRig } from '../../render/cameraRig';
+import { filmLight } from '../../render/film';
 import { WorldRenderer } from '../../render/worldRenderer';
 import { createCity } from '../../world/cityData';
 import { createUi } from '..';
@@ -22,14 +23,14 @@ const query = new URLSearchParams(location.search), quality = (query.get('q') ??
 async function main(): Promise<void> {
   const settings = createSettings(localStorage, events), saves = createSaves(localStorage), state = createStateMachine(events);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  filmLight(renderer);
   renderer.shadowMap.enabled = quality !== 'low'; renderer.shadowMap.type = THREE.PCFShadowMap;
   document.querySelector('#stage')!.append(renderer.domElement);
   const { world, json } = await WorldRenderer.load(`${import.meta.env.BASE_URL}assets/`, quality, 4, () => undefined);
   const city = createCity(json), collision = createCollision(), roads = createRoadGraph(json);
   collision.finalize();
   const input = new InputManager(renderer.domElement, settings), sim = new FakeSim(city, roads), rig = new CameraRig(city, collision, settings, innerWidth / innerHeight);
-  const fx = createFx({ scene: world.scene, settings, quality: () => quality, surfaceAt: (x, z) => city.surfaceAt(x, z) }), audio = createAudio({ settings, city });
+  const fx = createFx({ scene: world.scene, skyMap: world.materials.env.tSky.value!, settings, quality: () => quality, surfaceAt: (x, z) => city.surfaceAt(x, z) }), audio = createAudio({ settings, city });
   let live: FakeSim | null = null;
   /** Fixed view for sky pictures: position and target. */
   const shot: { from: THREE.Vector3 | null; to: THREE.Vector3 } = { from: null, to: new THREE.Vector3() };

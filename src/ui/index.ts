@@ -3,8 +3,9 @@ import './css/screens.css';
 import './css/hud.css';
 import './css/touch.css';
 import './css/minigames.css';
-import type { GameEvents, GameStateId, Localized } from '../core/contracts';
+import type { GameEvents, GameStateId, Localized, SimView } from '../core/contracts';
 import { events, intents } from '../core/bus';
+import { BattleLayer } from './battle';
 import { installAjrak } from './core/ajrak';
 import { h } from './core/dom';
 import { installGuards } from './core/guards';
@@ -35,6 +36,8 @@ class Ui {
   private hud!: Hud;
   private touch!: TouchControls;
   private finder!: Viewfinder;
+  /** Made with the first battle, so the story does not pay for it. */
+  private battle: BattleLayer | null = null;
   private rotate!: HTMLElement;
   private state: GameStateId = 'BOOT';
   private loading: LoadingScreen | null = null;
@@ -65,6 +68,7 @@ class Ui {
 
   private buildPlayLayer(): void {
     this.hud?.dispose(); this.touch?.dispose(); this.finder?.dispose(); this.rotate?.remove();
+    this.battle?.dispose(); this.battle = null;
     this.hud = new Hud(this.ctx);
     this.hud.mapElement.addEventListener('click', () => this.play('map', () => mapScreen(this.ctx)));
     this.touch = new TouchControls(this.ctx);
@@ -104,7 +108,9 @@ class Ui {
     events.on('bribeOffer', (e) => this.play('bribe', () => bribeScreen(this.ctx, e.amount)));
     events.on('minigame', (e) => this.play('minigame', () => minigameScreen(this.ctx, e)));
     input.onAction('pause', () => this.play('pause', () => pauseScreen(this.ctx)));
-    input.onAction('map', () => this.play('map', () => mapScreen(this.ctx)));
+    input.onAction('map', () => { if (this.fighting) this.battle?.map(); else this.play('map', () => mapScreen(this.ctx)); });
+    input.onAction('bag', () => this.battle?.bag());
+    input.onAction('comms', () => this.battle?.comms());
     input.onAction('phone', () => this.play('phone', () => phoneScreen(this.ctx, () => this.finder.show())));
     input.onAction('photo', () => { if (this.finder.open) this.finder.shoot(); else if (this.state === 'PLAYING') this.finder.show(); });
     input.onAction('answer', () => { if (this.state === 'PLAYING') intents.emit('answerCall', { accept: true }); });
@@ -130,7 +136,12 @@ class Ui {
     intents.emit('resume', {});
   }
 
-  private rootBack(): void { if (this.state === 'PAUSED' || this.state === 'PLAYING') this.resume(); }
+  private get fighting(): boolean { return Boolean(this.deps.sim()?.view.battle); }
+
+  private rootBack(): void {
+    if (this.battle?.owns(this.ctx.screens.current) && this.state === 'PLAYING') return this.ctx.screens.reset();
+    if (this.state === 'PAUSED' || this.state === 'PLAYING') this.resume();
+  }
 
   private enter(to: GameStateId): void {
     const { screens } = this.ctx;
@@ -165,18 +176,21 @@ class Ui {
     const { root, input } = this.deps, playing = this.state === 'PLAYING' && !this.ctx?.screens.depth;
     root.toggleAttribute('data-touch', this.touching);
     input.setEnabled(playing);
-    const running = this.state === 'PLAYING' || this.state === 'PAUSED';
-    this.hud.el.hidden = !running;
+    const running = this.state === 'PLAYING' || this.state === 'PAUSED', battle = this.fighting;
+    this.hud.el.hidden = !running || battle;
     this.hud.el.classList.toggle('dim', !playing);
-    this.touch.setVisible(playing && this.touching);
+    this.touch.setVisible(playing && this.touching && !battle);
+    this.battle?.setVisible(running && battle, playing, this.touching);
     if (!this.hud.el.hidden) this.hud.resize();
   }
 
   private key(e: KeyboardEvent): void {
     this.setTouching(false);
+    if (!this.ctx.screens.depth && this.battle?.key(e)) return;
     // The engine already used this key, for example Escape to pause. Without this the same press would close what it opened.
     if (e.defaultPrevented) return;
     const { screens } = this.ctx;
+    if (this.battle?.key(e)) { e.preventDefault(); e.stopPropagation(); return; }
     if (screens.depth) { if (screens.nav.key(e)) { e.preventDefault(); e.stopPropagation(); } }
     else if (this.finder.open && e.key === 'Enter') this.finder.shoot();
   }
@@ -187,11 +201,17 @@ class Ui {
     const view = this.deps.sim()?.view;
     if (!view || this.state !== 'PLAYING') return;
     if (this.touching && this.deps.input.lastDevice === 'gamepad') this.setTouching(false);
+    if (view.battle) return this.fight(view, camYaw, dt);
     this.hud.resize();
     this.hud.el.classList.toggle('dim', this.finder.open || this.ctx.screens.depth > 0);
     this.hud.update(view, camYaw, dt, this.touching);
     this.touch.el.classList.toggle('dim', false);
     this.touch.update(view, dt, this.hud.dialogue.open);
+  }
+
+  private fight(view: SimView, camYaw: number, dt: number): void {
+    if (!this.battle) { this.battle = new BattleLayer(this.ctx, this.layer); this.screensChanged(); }
+    this.battle.update(view, camYaw, dt, this.touching);
   }
 }
 

@@ -9,6 +9,7 @@ import { CONTACT_ROOM, ContactShadows } from './contactShadows';
 import { poolMaterial } from './dressing';
 import { FrameInstances } from './frameInstances';
 import { InstancePool } from './instancePool';
+import { coneMaterial, headCone } from './lightCones';
 import type { Materials } from './materials';
 
 /** Vehicles that missions add to the usual traffic. */
@@ -32,7 +33,7 @@ export class VehicleRenderer {
   readonly contact: ContactShadows;
   private readonly cap: number; private readonly shared: FrameInstances;
   private readonly models = new Map<string, Model>();
-  private readonly beams: InstancePool | null;
+  private readonly beams: InstancePool; private readonly cones: InstancePool;
   private readonly m = new THREE.Matrix4(); private readonly axle = new THREE.Matrix4(); private readonly p = new THREE.Matrix4(); private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly q = new THREE.Quaternion(); private readonly v = new THREE.Vector3(); private readonly one = new THREE.Vector3(1, 1, 1);
   private readonly frustum = new THREE.Frustum(); private readonly pv = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere();
@@ -45,12 +46,13 @@ export class VehicleRenderer {
     this.cap = Math.ceil(CAPS.vehicles * QUALITY[quality].density) + EXTRA;
     const mat = materials.uber(['VEHICLE']), ids = [...VEHICLE_IDS, 'trolley'];
     const parts = ids.reduce((n, id) => n + Object.keys(pack.manifest.vehicles[id]?.parts ?? {}).length, 0);
-    this.shared = new FrameInstances(CONTACT_ROOM + this.cap * (1 + ids.length * 2 + parts));
+    this.shared = new FrameInstances(CONTACT_ROOM + this.cap * (2 + ids.length * 2 + parts));
     this.contact = new ContactShadows(this.shared);
     for (const id of ids) if (pack.has(`VEH_${id}`)) this.models.set(id, this.makeModel(pack, id, mat)); else console.warn(`No model for vehicle ${id}`);
     const g = new THREE.PlaneGeometry(9, 22).rotateX(-Math.PI / 2).translate(0, 0, -11).rotateY(Math.PI);
     this.beams = new InstancePool(g, poolMaterial(materials.env, true), this.cap, this.shared); this.beams.mesh.renderOrder = 6;
-    this.group.add(this.beams.mesh);
+    this.cones = new InstancePool(headCone(), coneMaterial(materials.env, false), this.cap, this.shared); this.cones.mesh.renderOrder = 7;
+    this.group.add(this.beams.mesh, this.cones.mesh);
   }
 
   /** 1 is normal; less shows simple models closer to the camera. */
@@ -61,14 +63,14 @@ export class VehicleRenderer {
   update(view: SimView, alpha: number, camera: THREE.PerspectiveCamera, contact: ContactShadows): void {
     this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.pv);
     for (const m of this.models.values()) { m.body.begin(); m.lod?.begin(); for (const p of m.parts) if (p.owner) p.pool.begin(); }
-    this.beams?.begin();
+    this.beams.begin(); this.cones.begin();
     for (const v of view.vehicles) {
       this.ground(v, alpha, camera, contact);
       this.draw(v.type, v, v.pose, alpha, camera, v.type === 'tractor_trolley' ? 0 : v.loaded);
       if (v.trailer) this.draw('trolley', v, v.trailer, alpha, camera, v.loaded);
     }
     for (const m of this.models.values()) { m.body.end(); m.lod?.end(); for (const p of m.parts) if (p.owner) p.pool.end(); }
-    this.beams?.end();
+    this.beams.end(); this.cones.end();
   }
 
   private ground(v: VehicleView, a: number, camera: THREE.PerspectiveCamera, contact: ContactShadows): void {
@@ -95,7 +97,8 @@ export class VehicleRenderer {
     const flags = (v.lights ? 1 : 0) + (v.braking ? 2 : 0) + (v.beacon ? 4 : 0), y = this.sphere.center.y;
     const tint = id === 'trolley' ? this.packed(0x8a3a1c) : this.packed(PAINT[v.type][v.paint % PAINT[v.type].length]!);
     if (v.lights && id !== 'trolley' && this.materials.env.uNight.value > 0.1) {
-      this.p.makeTranslation(0, 0.12, 1.6); this.p.premultiply(this.m); this.beams?.push(this.p.elements, 0, 0, 0, 0, 0);
+      this.p.makeTranslation(0, 0.12, 1.6); this.p.premultiply(this.m); this.beams.push(this.p.elements, 0, 0, 0, 0, 0);
+      const t = TUNINGS[v.type]; this.p.makeScale(t.leans ? 0.12 : t.width / 1.7, 1, 1).setPosition(0, t.leans ? 0.85 : 0.75, t.length * 0.48); this.p.premultiply(this.m); this.cones.push(this.p.elements, 0, 0, 0, 0, 0);
     }
     if (model.lod && d > this.lodAt) { model.lod.push(this.m.elements, 0, v.variant, flags, tint, y); return; }
     model.body.push(this.m.elements, 0, v.variant, flags, tint, y);

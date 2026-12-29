@@ -1,16 +1,20 @@
+import type { BagView, BattleInput, SlotIndex } from '../core/battle';
 import { clamp, TICK, type InputFrame, type SettingsService } from '../core/contracts';
-import { KeyBindings, type InputAction, type TapAction } from './inputBindings';
+import { isActive, KeyBindings, type InputAction, type TapAction } from './inputBindings';
 import { GamepadReader, gamepadLabel } from './inputGamepad';
 import { PointerLook } from './inputPointer';
 
 export type InputDevice = 'keyboard' | 'gamepad' | 'touch';
 
+/** One-tick presses of the touch interface. Those of the other mode do nothing. */
+export type PressAction = 'jump' | 'interact' | 'enterExit' | 'lights' | 'radioNext' | 'crouch' | 'reload' | 'fireMode' | 'heal' | 'slot1' | 'slot2' | 'slot3' | 'slot4' | 'slot5' | 'nextGun';
 /** Written by the touch interface. addLook takes CSS pixels of finger travel. */
 export interface TouchState {
   moveX: number; moveY: number; steer: number; throttle: number; brake: number;
   handbrake: boolean; horn: boolean; sprint: boolean;
+  /** Held, in a battle only. */ fire: boolean; ads: boolean;
   addLook(dx: number, dy: number): void;
-  press(action: 'jump' | 'interact' | 'enterExit' | 'lights' | 'radioNext' | 'crouch'): void;
+  press(action: PressAction): void;
   tap(action: TapAction): void;
 }
 
@@ -19,7 +23,8 @@ const TOUCH_RADIANS = 0.0055;
 const STICK_RADIANS_PER_SECOND = 2.8;
 /** Escape can arrive both as a key and as a lost pointer lock. */
 const PAUSE_REPEAT_MS = 300;
-const TAPS: ReadonlySet<string> = new Set<TapAction>(['pause', 'map', 'phone', 'camera', 'photo', 'answer', 'nextTrack']);
+const TAPS: ReadonlySet<string> = new Set<TapAction>(['pause', 'map', 'phone', 'camera', 'photo', 'answer', 'nextTrack', 'bag', 'comms']);
+const SLOTS = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'] as const;
 const isTap = (action: InputAction): action is TapAction => TAPS.has(action);
 
 const isTextField = (t: EventTarget | null): boolean =>
@@ -37,6 +42,10 @@ export class InputManager {
   private lookX = 0;
   private lookY = 0;
   private zoom = 0;
+  private lookScale = 1;
+  private battle = false;
+  /** What "next gun" starts from. */
+  private bag: Pick<BagView, 'slot' | 'guns'> | null = null;
   private lastPause = -Infinity;
   private readonly keysDown = new Map<string, InputAction>();
   private readonly held = new Set<InputAction>();
@@ -51,6 +60,7 @@ export class InputManager {
     moveX: 0, moveY: 0, throttle: 0, brake: 0, steer: 0, handbrake: false, horn: false, sprint: false,
     crouch: false, jump: false, interact: false, enterExit: false, lights: false, radioNext: false, camYaw: 0,
   };
+  private readonly fight: BattleInput = { camPitch: 0, fire: false, ads: false, reload: false, nextMode: false, heal: false, slot: null };
 
   constructor(target: HTMLElement, private readonly settings: SettingsService) {
     const doc = target.ownerDocument;
@@ -65,6 +75,7 @@ export class InputManager {
       zoom: (steps) => { this.zoom += steps; },
       used: (kind) => { this.device = kind === 'mouse' ? 'keyboard' : 'touch'; },
       lockLost: () => this.fire('pause'),
+      button: (which, down) => { if (down) { this.device = 'keyboard'; this.held.add(which); this.press(which); } else this.held.delete(which); },
     });
     const { signal } = this.abort;
     win.addEventListener('keydown', this.onKeyDown, { signal });
@@ -76,11 +87,11 @@ export class InputManager {
   get lastDevice(): InputDevice { return this.device; }
 
   /** Call once per simulation tick. The returned frame is reused by the next call. */
-  sample(camYaw: number): InputFrame {
+  sample(camYaw: number, camPitch = 0): InputFrame {
     const f = this.frame, t = this.touch, pad = this.pad;
     if (this.enabled) this.pad.poll(this.press);
     if (pad.active) this.device = 'gamepad';
-    else if (t.moveX || t.moveY || t.steer || t.throttle || t.brake || t.handbrake || t.horn) this.device = 'touch';
+    else if (t.moveX || t.moveY || t.steer || t.throttle || t.brake || t.handbrake || t.horn || t.fire || t.ads) this.device = 'touch';
     this.addLook(pad.look.x * STICK_RADIANS_PER_SECOND * TICK, pad.look.y * STICK_RADIANS_PER_SECOND * TICK);
 
     const keyX = this.axis('moveRight', 'moveLeft'), keyY = this.axis('moveForward', 'moveBack');
@@ -97,6 +108,7 @@ export class InputManager {
     f.sprint = this.isHeld('sprint') || t.sprint;
     this.readEdges(f);
     f.camYaw = camYaw;
+    f.battle = this.battle ? this.readBattle(camPitch) : undefined;
     this.edges.clear();
     return f;
   }
@@ -123,6 +135,20 @@ export class InputManager {
     this.clear();
   }
 
+  /** Switches keys, mouse buttons and gamepad between the story and a battle. */
+  setBattle(on: boolean): void {
+    if (on === this.battle) return;
+    this.battle = this.keys.battle = this.pad.battle = this.pointer.battle = on;
+    this.crouching = false; this.lookScale = 1; this.bag = null;
+    this.clear();
+  }
+
+  /** Below 1 the view turns more slowly: looking through a scope. */
+  setLookScale(k: number): void { this.lookScale = k; }
+
+  /** The bag of the player, so that "next gun" skips empty places. Kept, not copied: once per match is enough. */
+  useBag(bag: Pick<BagView, 'slot' | 'guns'> | null): void { this.bag = bag; }
+
   onAction(name: TapAction, fn: () => void): () => void {
     let set = this.listeners.get(name);
     if (!set) this.listeners.set(name, (set = new Set()));
@@ -133,7 +159,7 @@ export class InputManager {
   /** What to press for an action on the device in use; empty on touch, where buttons are visible. */
   hint(action: string): string {
     if (this.device === 'touch') return '';
-    return this.device === 'gamepad' ? gamepadLabel(action) : this.keys.label(action);
+    return this.device === 'gamepad' ? gamepadLabel(action, this.battle) : this.keys.label(action);
   }
 
   rebind(action: string, code: string): boolean {
@@ -154,7 +180,7 @@ export class InputManager {
 
   private createTouch(): TouchState {
     return {
-      moveX: 0, moveY: 0, steer: 0, throttle: 0, brake: 0, handbrake: false, horn: false, sprint: false,
+      moveX: 0, moveY: 0, steer: 0, throttle: 0, brake: 0, handbrake: false, horn: false, sprint: false, fire: false, ads: false,
       addLook: (dx, dy) => {
         if (!this.enabled) return;
         this.device = 'touch';
@@ -177,9 +203,32 @@ export class InputManager {
     f.crouch = this.crouching;
   }
 
+  private readBattle(camPitch: number): BattleInput {
+    const b = this.fight, t = this.touch;
+    b.camPitch = camPitch;
+    b.fire = this.isHeld('fire') || t.fire;
+    b.ads = this.isHeld('ads') || t.ads;
+    b.reload = this.edges.has('reload');
+    b.nextMode = this.edges.has('fireMode');
+    b.heal = this.edges.has('heal');
+    b.slot = this.edges.has('nextGun') ? this.nextGun() : null;
+    for (let i = 0; i < SLOTS.length; i++) if (this.edges.has(SLOTS[i])) b.slot = i as SlotIndex;
+    return b;
+  }
+
+  /** The next gun that is there; the bat when there is none. */
+  private nextGun(): SlotIndex {
+    const from = this.bag?.slot ?? 2;
+    for (let i = 1; i <= 3; i++) {
+      const slot = ((from > 2 ? 2 : from) + i) % 3 as 0 | 1 | 2;
+      if (slot !== from && (!this.bag || this.bag.guns[slot])) return slot;
+    }
+    return 3;
+  }
+
   /** right and down are the direction of the hand; yaw grows to the left and pitch upwards. */
   private addLook(right: number, down: number): void {
-    const { sensitivity, invertY } = this.settings.value;
+    const { invertY } = this.settings.value, sensitivity = this.settings.value.sensitivity * this.lookScale;
     this.lookX -= right * sensitivity;
     this.lookY -= down * (invertY ? -sensitivity : sensitivity);
   }
@@ -193,7 +242,7 @@ export class InputManager {
   }
 
   private readonly press = (action: InputAction): void => {
-    if (!this.enabled) return;
+    if (!this.enabled || !isActive(action, this.battle)) return;
     if (isTap(action)) this.fire(action);
     else this.edges.add(action);
   };
@@ -238,6 +287,6 @@ export class InputManager {
     this.lookX = this.lookY = this.zoom = 0;
     const t = this.touch;
     t.moveX = t.moveY = t.steer = t.throttle = t.brake = 0;
-    t.handbrake = t.horn = t.sprint = false;
+    t.handbrake = t.horn = t.sprint = t.fire = t.ads = false;
   };
 }

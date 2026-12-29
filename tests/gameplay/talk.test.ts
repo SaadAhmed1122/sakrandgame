@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MISSIONS, SHOP_MISSIONS } from '../../src/data/missions';
 import { guideVoice, hasVoice, voiceId, voiceSeconds } from '../../src/data/voices';
+import { COMMS } from '../../src/gameplay/content/battle';
 import { CALLS, CHATS, GUIDE, SHOUTS } from '../../src/gameplay/content/street';
 import type { LineDef } from '../../src/gameplay/missionTypes';
 import { makeSim, type Rig } from './helpers';
@@ -33,7 +34,7 @@ function meeting(): Rig {
 }
 
 describe('recorded speech', () => {
-  const lines = linesIn([MISSIONS, SHOP_MISSIONS, CHATS, SHOUTS, CALLS, GUIDE]);
+  const lines = linesIn([MISSIONS, SHOP_MISSIONS, CHATS, SHOUTS, CALLS, GUIDE, COMMS]);
   it('covers every line in three languages, with the file in place', () => {
     expect(lines.length).toBeGreaterThan(180);
     const missing = lines.map((l) => voiceId(l.who, l.text.en)).flatMap((id) => (['ur', 'en', 'sd'] as const).filter((l) => !hasVoice(id, l) || !existsSync(`public/assets/voice/${l}/${id}.mp3`)).map((l) => `${l}/${id}`));

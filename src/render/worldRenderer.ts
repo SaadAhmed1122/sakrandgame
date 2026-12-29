@@ -9,6 +9,8 @@ import { VehicleRenderer } from './entityRenderer';
 import { createFarCity, updateFarCity } from './farCity';
 import { Fields } from './fields';
 import { Materials } from './materials';
+import { Mirror } from './mirror';
+import { Post, type Moment } from './post';
 import { Shutters } from './shutters';
 import { loadTextures } from './textures';
 
@@ -25,6 +27,9 @@ export class WorldRenderer {
   private readonly shutters: Shutters;
   private readonly far: THREE.Group; private readonly wires: THREE.Group; private readonly fields: Fields; private readonly pools: LightPools;
   private readonly tiles: THREE.Group; private detail = 1; private frame = 0; private readonly shadowAt = new THREE.Vector2(1e9, 0);
+  private readonly mirror: Mirror | null; private readonly post: Post | null;
+  /** Set by the game every frame. `effects`: the device has room for them. */
+  readonly moment: Moment & { effects: boolean } = { sun: new THREE.Vector3(0, 1, 0), night: 0, haze: 0, motion: false, effects: true };
 
   private constructor(readonly pack: AssetPack, readonly materials: Materials, json: CityJson, readonly quality: Quality) {
     this.city = new CityRenderer(pack, materials, json, quality);
@@ -36,7 +41,10 @@ export class WorldRenderer {
     this.fields = new Fields(pack, materials, json, quality);
     this.pools = new LightPools(json, materials.env, quality);
     this.tiles = this.ground();
-    this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh, this.contact.mesh, this.shutters.mesh);
+    this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh, this.pools.cones, this.contact.mesh, this.shutters.mesh);
+    const { screen } = QUALITY[quality];
+    this.mirror = screen.mirror > 0 ? new Mirror(screen.mirror, materials.mirror, [this.tiles, this.far, this.fields.group, this.pools.mesh, this.pools.cones, this.contact.mesh], ['fx-sky']) : null;
+    this.post = screen.bloom > 0 ? new Post(screen) : null;
   }
 
   static async load(base: string, quality: Quality, anisotropy: number, onProgress: (r: number) => void): Promise<{ world: WorldRenderer; json: CityJson }> {
@@ -49,6 +57,9 @@ export class WorldRenderer {
     ]);
     return { world: new WorldRenderer(pack, new Materials(tex, quality), json, quality), json };
   }
+
+  /** What differs between the story and a battle. */
+  setBattle(on: boolean): void { this.fields.setCut(on); }
 
   update(camera: THREE.PerspectiveCamera, focusX: number, focusZ: number, minutes: number): void {
     camera.updateMatrixWorld();
@@ -63,7 +74,7 @@ export class WorldRenderer {
   }
 
   /** Shadow casters differ from what the camera sees; they are on a layer of their own (SHADOW_LAYER). */
-  render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, x: number, z: number): void {
+  render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, x: number, z: number, dt = 0): void {
     this.contact.end();
     const map = renderer.shadowMap;
     map.autoUpdate = false;
@@ -74,7 +85,10 @@ export class WorldRenderer {
     } else if (Math.hypot(x - this.shadowAt.x, z - this.shadowAt.y) > SHADOW_STEP || ++this.frame > SHADOW_FRAMES) {
       this.shadowAt.set(x, z); this.frame = 0; this.city.updateShadows(x, z); map.needsUpdate = true;
     }
+    const { moment } = this;
+    this.mirror?.render(renderer, this.scene, camera, this.materials.env.uWet.value, moment.effects);
     renderer.render(this.scene, camera);
+    if (moment.effects) this.post?.render(renderer, camera, moment, dt); else this.post?.skip();
   }
 
   /** Simpler models when the device is slow, see PerformanceGuard. */

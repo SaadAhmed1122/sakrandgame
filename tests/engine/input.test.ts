@@ -230,3 +230,85 @@ describe('gamepad and touch', () => {
     expect(input.sample(0).moveY).toBe(0);
   });
 });
+
+describe('battle', () => {
+  const mouse = (type: 'mousedown' | 'mouseup', button: number): void => void (type === 'mousedown' ? page.target : page.doc).dispatchEvent(event(type, { button }));
+  const press = (code: string): void => { key('keydown', code); key('keyup', code); };
+  const lock = (): void => { pointer('pointerdown', { clientX: 0, clientY: 0 }); mouse('mousedown', 0); mouse('mouseup', 0); input.sample(0); };
+
+  it('gives keys another meaning only while it lasts', () => {
+    const calls: string[] = [];
+    for (const a of ['phone', 'bag', 'comms', 'photo', 'answer', 'nextTrack', 'map'] as const) input.onAction(a, () => calls.push(a));
+    press('Tab'); press('KeyT'); press('KeyR');
+    expect(input.sample(0)).toMatchObject({ radioNext: true, battle: undefined });
+    expect(key('keydown', 'Digit1').defaultPrevented).toBe(false);
+    input.setBattle(true);
+    for (const code of ['Tab', 'KeyI', 'KeyT', 'KeyP', 'KeyQ', 'KeyN', 'KeyM', 'KeyR', 'KeyH', 'KeyB', 'KeyL', 'KeyF', 'Digit4']) press(code);
+    expect(calls).toEqual(['phone', 'bag', 'bag', 'comms', 'map']);
+    const f = input.sample(1, -0.3);
+    expect(f).toMatchObject({ radioNext: false, horn: false, lights: false, enterExit: false, camYaw: 1 });
+    expect(f.battle).toEqual({ camPitch: -0.3, fire: false, ads: false, reload: true, nextMode: true, heal: true, slot: 3 });
+    expect(input.sample(0).battle).toMatchObject({ reload: false, nextMode: false, heal: false, slot: null });
+    input.setBattle(false); press('KeyH');
+    expect(input.sample(0)).toMatchObject({ horn: true, battle: undefined });
+  });
+
+  it('fires with the left and aims with the right mouse button, both at once, but not with the click that catches the pointer', () => {
+    input.setBattle(true);
+    pointer('pointerdown', { clientX: 0, clientY: 0 }); mouse('mousedown', 0);
+    expect(input.sample(0).battle!.fire).toBe(false);
+    mouse('mouseup', 0); mouse('mousedown', 2); mouse('mousedown', 0);
+    expect(input.sample(0).battle).toMatchObject({ fire: true, ads: true }); expect(input.sample(0).battle!.fire).toBe(true);
+    mouse('mouseup', 0); expect(input.sample(0).battle).toMatchObject({ fire: false, ads: true });
+    mouse('mousedown', 0); mouse('mouseup', 0); expect(input.sample(0).battle!.fire).toBe(true); expect(input.sample(0).battle!.fire).toBe(false);
+    const menu = event('contextmenu', {}); page.target.dispatchEvent(menu); expect(menu.defaultPrevented).toBe(true);
+    page.doc.exitPointerLock(); expect(input.sample(0).battle!.ads).toBe(false);
+  });
+
+  it('leaves the mouse buttons and the context menu alone in the story', () => {
+    lock(); mouse('mousedown', 0); mouse('mousedown', 2);
+    expect(input.sample(0).battle).toBeUndefined();
+    const menu = event('contextmenu', {}); page.target.dispatchEvent(menu); expect(menu.defaultPrevented).toBe(false);
+  });
+
+  it('reads triggers and buttons of a gamepad, and skips empty places for the next gun', () => {
+    input.setBattle(true); setPad([0, 0, 0, 0]); input.sample(0);
+    setPad([0, 0, 0, 0], { 7: 0.8, 6: 0.6, 2: 1, 12: 1 });
+    const f = input.sample(0);
+    expect(f.interact).toBe(true); expect(f.battle).toMatchObject({ fire: true, ads: true, reload: true, heal: true });
+    expect(input.hint('reload')).toBe('X'); expect(input.hint('bag')).toBe('D-pad left');
+    const gun = { id: 'pistol', mag: 1, mode: 'single', scope: null, muzzle: false, magazine: false } as const;
+    input.useBag({ slot: 0, guns: [gun, null, gun] }); setPad([0, 0, 0, 0]); input.sample(0); setPad([0, 0, 0, 0], { 3: 1 });
+    expect(input.sample(0).battle!.slot).toBe(2);
+  });
+
+  it('merges touch, ignores presses of the story, and slows the view behind a scope', () => {
+    input.setBattle(true);
+    Object.assign(input.touch, { fire: true, ads: true }); input.touch.press('reload'); input.touch.press('slot2'); input.touch.press('lights');
+    const bag = vi.fn(); input.onAction('bag', bag); input.touch.tap('bag'); expect(bag).toHaveBeenCalledTimes(1);
+    expect(input.sample(0)).toMatchObject({ lights: false, battle: { fire: true, ads: true, reload: true, slot: 1 } });
+    input.setLookScale(0.25); input.touch.addLook(100, 0); expect(input.consumeLook().dx).toBeCloseTo(-0.1375);
+    input.setBattle(false); expect(input.touch.fire).toBe(false); input.touch.addLook(100, 0); expect(input.consumeLook().dx).toBeCloseTo(-0.55);
+  });
+
+  it('keeps every key unique in both modes after rebinding, also over a restart', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const clash = (): boolean => {
+      const b = input.bindings(), story = ['enterExit', 'horn', 'lights', 'radioNext', 'phone', 'photo', 'answer', 'nextTrack'], fight = ['reload', 'fireMode', 'heal', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'bag', 'comms'];
+      return [story, fight].some((not) => { const codes = Object.keys(b).filter((a) => !not.includes(a)).map((a) => b[a]); return new Set(codes).size !== codes.length; });
+    };
+    expect(input.rebind('reload', 'KeyE')).toBe(true);
+    expect(input.bindings()).toMatchObject({ reload: 'KeyE', interact: 'KeyR', radioNext: 'KeyE' }); expect(clash()).toBe(false);
+    const names = Object.keys(input.bindings()).filter((a) => a !== 'pause'), codes = ['KeyR', 'KeyH', 'Tab', 'KeyE', 'Digit1', 'KeyZ', 'KeyB', 'KeyF'];
+    for (let i = 0; i < 300; i++) { input.rebind(names[(i * 7) % names.length]!, codes[(i * 5 + (i >> 3)) % codes.length]!); expect(clash(), `step ${i}`).toBe(false); }
+    const again = new InputManager(page.target as unknown as HTMLElement, createSettings(storage, createBus<GameEvents>()));
+    expect(again.bindings()).toEqual(input.bindings()); expect(warn).not.toHaveBeenCalled(); again.dispose();
+  });
+
+  it('keeps keys that were chosen before there were battles', () => {
+    storage.setItem('sakrand.bindings', JSON.stringify({ interact: 'KeyR', radioNext: 'KeyE' }));
+    const again = new InputManager(page.target as unknown as HTMLElement, createSettings(storage, createBus<GameEvents>()));
+    expect(again.bindings()).toMatchObject({ interact: 'KeyR', radioNext: 'KeyE', reload: 'KeyE' });
+    again.dispose();
+  });
+});

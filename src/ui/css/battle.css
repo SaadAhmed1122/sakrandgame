@@ -1,0 +1,147 @@
+/* The battle over the running game. Plates of deep indigo with one printed ajrak edge; numbers in Anton, as on number plates of trucks. */
+.bt { position: absolute; inset: 0; direction: ltr; pointer-events: none; --m: clamp(10px, 2.2vh, 28px); --radar: clamp(150px, 24vh, 320px); --edge: var(--aj-edge) 0 0 / 12px 6px repeat-x; }
+.bt.dim { visibility: hidden; }
+.bt.behind :is(.bt-mid, .bt-words, .bt-low, .loot, .air, .weapon, .bt-corner, .kills) { visibility: hidden; }
+.gun-art { display: block; width: 100%; height: 100%; fill: currentColor; }
+.bt .num, .bt-result .num { font-variant-numeric: tabular-nums; }
+
+/* Top: compass, circle, warnings */
+.bt-top { position: absolute; top: calc(var(--st) + 6px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.compass { width: clamp(330px, 34vw, 720px); height: 46px; display: block; font-family: var(--font); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
+.zone { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.zone-plate { display: flex; align-items: center; gap: 0.5em; padding: 0.1em 0.8em; background: var(--plate); border-radius: 4px; font-weight: 650; line-height: calc(var(--lh) * 0.94); white-space: nowrap; }
+.zone-plate .ico { width: 1.2em; height: 1.2em; color: #a9bdff; }
+.zone-plate strong { font-family: 'Anton SC', sans-serif; font-weight: 400; font-size: 1.2em; line-height: 1.2; letter-spacing: 0.02em; } .zone-plate strong:empty { display: none; }
+.zone-plate .step { color: var(--bone-dim); }
+.zone-plate.moving { background: #22408f; } .zone-plate.moving .ico, .zone-plate.moving .step { color: #fff; }
+.far { font-weight: 700; padding: 0 0.7em !important; background: rgb(15 21 45 / 0.7); border-radius: 4px; }
+.notice { padding: 0.25em 1em 0.3em !important; background: var(--deep); border-bottom: 4px solid var(--gold); font-weight: 700; font-size: 1.05em; text-align: center; text-wrap: balance; max-width: min(34em, 60vw); animation: board-in 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+.notice.outside { background: #22408f; border-color: #a9bdff; }
+
+/* Corner: map and who is left */
+.bt-corner { position: absolute; top: calc(var(--st) + var(--m)); right: calc(var(--sr) + var(--m)); display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 10px; }
+.radar { display: block; width: var(--radar); height: var(--radar); border-radius: 50%; filter: drop-shadow(0 4px 10px rgb(6 8 22 / 0.45)); pointer-events: auto; cursor: pointer; }
+.counts { display: flex; gap: 6px; }
+.counts > div { display: flex; flex-direction: column; align-items: center; min-width: 4em; padding: 6px 0.6em 0.15em; background: var(--edge), var(--plate); border-radius: 0 0 5px 5px; }
+.counts dt { font-size: var(--small); font-weight: 650; line-height: calc(var(--lh) * 0.9); white-space: nowrap; }
+.counts dd { order: -1; } .counts strong { display: block; font-family: 'Anton SC', sans-serif; font-weight: 400; font-size: 1.75em; line-height: 1.15; }
+.kills { position: absolute; top: calc(var(--st) + var(--m) + var(--radar) + 12px); right: calc(var(--sr) + var(--m)); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.kills li { display: flex; align-items: center; gap: 0.5em; padding: 0.05em 0.6em; background: rgb(15 21 45 / 0.78); border-radius: 3px; font-size: max(12px, 0.92em); line-height: 1.55; font-weight: 600; white-space: nowrap; transition: opacity 250ms ease-in; }
+.kills .ico { width: 1.15em; height: 1.15em; } .kills .gun-art { width: 3em; height: 1.1em; color: var(--gold-lit); }
+.kills .leaving { opacity: 0; }
+.kills .mine { background: var(--gold); color: #24160a; font-weight: 750; } .kills .mine :is(.gun-art, .ico) { color: #6f1a16; }
+.kills .me { background: var(--madder); } .kills .me .gun-art { color: var(--bone); }
+
+/* Middle */
+.bt-mid { position: absolute; left: 50%; top: 50%; width: 0; height: 0; --ring: min(25vh, 250px); }
+.cross { position: absolute; }
+.cross.off { visibility: hidden; }
+.cross i, .cross b { position: absolute; background: #fffaf0; box-shadow: 0 0 0 1px rgb(6 8 22 / 0.75); }
+.cross i { width: 11px; height: 2px; margin: -1px 0 0; } .cross b { width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; }
+.cross i:nth-child(1) { transform: translateX(calc(var(--gap, 8) * 1px)); }
+.cross i:nth-child(2) { transform: rotate(180deg) translateX(calc(var(--gap, 8) * 1px)); }
+.cross i:nth-child(3) { transform: rotate(90deg) translateX(calc(var(--gap, 8) * 1px)); }
+.cross i:nth-child(4) { transform: rotate(-90deg) translateX(calc(var(--gap, 8) * 1px)); }
+.cross i { transform-origin: 0 50%; }
+.cross.aiming i { width: 8px; }
+.hit { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; opacity: 0; fill: none; stroke: #fffaf0; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1px #0d1228) drop-shadow(0 0 1px #0d1228); }
+.hit :is(.ring, .guard, .lozenge) { display: none; }
+.hit.head { stroke: var(--gold-lit); } .hit.head .ring { display: inline; stroke-width: 2.4; }
+.hit.armour .guard { display: inline; stroke: #bcd0ff; }
+.hit.out { stroke: #ff8a76; } .hit.out .lozenge { display: inline; } .hit.out .ring { display: none; }
+.hurt { position: absolute; left: calc(var(--ring) * -1.12); top: calc(var(--ring) * -1.12); width: calc(var(--ring) * 2.24); height: calc(var(--ring) * 2.24); opacity: 0; }
+.hurt path { fill: var(--madder-lit); stroke: #ffe3dc; stroke-width: 1.4; paint-order: stroke; }
+.cues { position: absolute; }
+.cue { position: absolute; width: 0; height: 0; transition: opacity 90ms linear; }
+.cue b { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgb(13 18 40 / 0.85); box-shadow: 0 0 0 2px var(--c); color: var(--c); }
+.cue .ico { display: none; width: 22px; height: 22px; }
+.cue[data-kind='step'] { --c: #fff3da; } .cue[data-kind='shot'] { --c: #ff9a86; } .cue[data-kind='vehicle'] { --c: #8fd6d8; } .cue[data-kind='explosion'] { --c: #f7c163; }
+.cue[data-kind='step'] .k-step, .cue[data-kind='shot'] .k-shot, .cue[data-kind='vehicle'] .k-vehicle, .cue[data-kind='explosion'] .k-explosion { display: block; }
+/* A tooth that points outwards, and a small roof or floor for somebody above or below. */
+.cue::before { content: ''; position: absolute; left: -7px; top: -33px; border: 7px solid transparent; border-top: 0; border-bottom: 10px solid var(--c, #fff); }
+.cue b::after { content: ''; position: absolute; left: 7px; right: 7px; height: 3px; background: var(--c); display: none; }
+.cue.above b::after { display: block; top: -7px; } .cue.below b::after { display: block; bottom: -7px; }
+.cue u { display: none; }
+.cues { z-index: 1; }
+.doing { position: absolute; left: 0; top: 78px; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.doing .wheel-run { width: 52px; height: 52px; transform: rotate(0deg); fill: none; stroke-width: 6; }
+.wheel-run .track { stroke: rgb(13 18 40 / 0.8); stroke-width: 9; } .wheel-run .run { stroke: var(--gold); stroke-dasharray: 125.7; stroke-dashoffset: calc(125.7 * (1 - var(--v, 0))); }
+.doing.healing .run { stroke: var(--good); }
+.doing > .ico { position: absolute; top: 14px; width: 24px; height: 24px; filter: drop-shadow(0 0 2px #0d1228); } .doing .ico-bandage, .doing.healing .ico-reload { display: none; } .doing.healing .ico-bandage { display: block; }
+.doing > span { padding: 0 0.6em; background: var(--plate); border-radius: 3px; font-weight: 650; white-space: nowrap; }
+
+/* Behind the interface: scope, veil, pain */
+.bt-back, .bt-back > div { position: absolute; inset: 0; }
+.scope { --r: min(43vh, 46vw); background: radial-gradient(circle at center, transparent calc(var(--r) - 1px), #0a0e20 var(--r), #0a0e20 calc(var(--r) + 5px), #6f1a16 calc(var(--r) + 6px), #6f1a16 calc(var(--r) + 11px), #0a0e20 calc(var(--r) + 12px), rgb(8 10 24 / 0.97) calc(var(--r) + 60px)); }
+.reticle { position: absolute; left: 50%; top: 50%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); transform: translate(-50%, -50%); fill: none; stroke: #0a0e20; }
+.reticle .thin { stroke-width: 0.7; } .reticle .thick { stroke-width: 2.6; }
+.scope[data-x='4'] .thin { stroke-width: 0.45; } .scope[data-x='4'] .thick { stroke-width: 1.8; }
+.stun { background: #efe7d8; opacity: calc(var(--v, 0) * 0.82); transition: opacity 400ms ease-out; }
+.burn { background: radial-gradient(ellipse at center, transparent 55%, rgb(34 64 170 / 0.6) 120%); }
+.pain { opacity: 0; background: radial-gradient(ellipse at center, transparent 52%, rgb(111 26 22 / 0.85) 118%); }
+
+/* Low middle: speech, hints, health */
+.bt-low { position: absolute; left: 50%; bottom: calc(var(--sb) + var(--m)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(30em, 40vw); }
+.bt-words { position: absolute; left: 50%; bottom: calc(var(--sb) + var(--m) + 4.2em); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; width: max-content; max-width: min(34em, 60vw); }
+.said, .hint { max-width: 100%; background: var(--plate); border-radius: 4px; }
+.said { display: flex; align-items: center; gap: 0.5em; padding: 0.15em 0.9em !important; } .said b { color: var(--gold-lit); white-space: nowrap; } .said .ico { width: 1.2em; height: 1.2em; color: var(--gold-lit); }
+.hint { padding: 0.1em 0.9em !important; font-weight: 700; background: var(--madder-deep); text-align: center; }
+.vitals { display: flex; align-items: flex-end; gap: 12px; width: 100%; }
+.bars { flex: 1; min-width: 0; }
+.boost { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; height: 7px; margin: 0 0 3px 2.6em; }
+.boost span { position: relative; background: rgb(7 10 26 / 0.7); overflow: hidden; box-shadow: 0 0 0 1px rgb(246 236 216 / 0.4); } .boost i { position: absolute; inset: 0; background: var(--gold); transform: scaleX(var(--v, 0)); transform-origin: left; }
+.life { position: relative; height: 1.55em; }
+.life::before { content: ''; position: absolute; inset: 0 0 0 2.6em; background: rgb(7 10 26 / 0.72); box-shadow: 0 0 0 2px rgb(246 236 216 / 0.75); }
+.life i { position: absolute; inset: 0 0 0 2.6em; transform: scaleX(var(--v, 0)); transform-origin: left; }
+.life .lost { background: #ff8f7d; transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms; } .life .now { background: #d8f0dd; }
+.life.low .now { background: #ff8f7d; }
+.life .num { position: absolute; left: 0; bottom: 0; width: 1.7em; text-align: right; font-family: 'Anton SC', sans-serif; font-size: 1.4em; line-height: 1.1; text-shadow: 0 1px 2px #06081a, 0 0 4px #06081a; }
+.armours { display: flex; gap: 5px; }
+.armour { position: relative; display: grid; justify-items: center; padding: 2px 5px 4px; background: var(--plate); border-radius: 4px; }
+.armour .ico { width: 1.7em; height: 1.7em; }
+.armour b { position: absolute; right: 2px; bottom: 7px; min-width: 1.2em; padding: 0 0.2em; border-radius: 2px; background: var(--gold); color: #24160a; font-size: max(12px, 0.75em); line-height: 1.2; text-align: center; }
+.wear { position: relative; display: block; width: 100%; height: 4px; margin-top: 2px; background: #070a1a; overflow: hidden; } .wear i { position: absolute; inset: 0; background: var(--bone); transform: scaleX(var(--v, 0)); transform-origin: left; } .wear.low i { background: var(--bad); }
+.watch { display: flex; align-items: center; gap: 0.7em; padding: 0.5em 0.8em; width: max-content; max-width: 94vw; background: var(--plate); border-radius: 6px; } .watch strong { padding-inline-end: 0.4em; }
+.watch .btn { text-shadow: none; }
+
+/* What is in the hands */
+.weapon { position: absolute; right: calc(var(--sr) + var(--m)); bottom: calc(var(--sb) + var(--m)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.weapon button { padding: 0; border: 0; color: inherit; font: inherit; background: none; }
+.card-now { display: flex; align-items: stretch; background: var(--edge), var(--plate); padding-top: 6px; border-radius: 0 0 6px 6px; }
+.in-hand { display: flex; align-items: center; gap: 1em; padding: 0.35em 0.9em !important; }
+.in-hand .art { display: grid; place-items: center; width: 7.6em; height: 2.85em; } .in-hand .art .ico { width: 2.5em; height: 2.5em; }
+.rounds { display: flex; align-items: baseline; gap: 0.3em; min-width: 4.6em; justify-content: flex-end; }
+.rounds strong { font-family: 'Anton SC', sans-serif; font-weight: 400; font-size: 2.2em; line-height: 1.1; } .rounds strong.dry { color: var(--bad); }
+.rounds .rest { font-weight: 700; color: var(--bone-dim); } .rounds .rest:not(:empty)::before { content: '/ '; }
+.fire-mode { min-width: 4.2em; padding: 0 0.7em !important; border-left: 1.5px solid rgb(246 236 216 / 0.3) !important; font-weight: 650 !important; }
+.slots { display: flex; gap: 4px; }
+.slots li { position: relative; display: grid; place-items: center; width: 4.3em; height: 2.5em; background: rgb(15 21 45 / 0.7); border-radius: 3px; }
+.slots .art { width: 3em; height: 1.3em; display: grid; place-items: center; } .slots .ico { width: 1.5em; height: 1.5em; }
+.slots kbd { position: absolute; left: 4px; top: 1px; font: 700 12px/1.2 'Noto Sans SC', sans-serif; color: var(--bone-dim); }
+.slots .none .art { opacity: 0; } .slots .on { background: var(--madder); } .slots .on kbd { color: var(--bone); }
+
+/* The nearest thing on the ground */
+.loot { position: absolute; left: calc(50% + 11vw); top: 56%; display: flex; align-items: center; gap: 0.65em; min-height: 48px; max-width: 24em; padding: 0.25em 0.9em 0.25em 0.5em; border: 0; border-radius: 5px; background: var(--plate); color: var(--bone); font: inherit; text-align: start; }
+.loot .art { flex: none; display: grid; place-items: center; width: 2.9em; height: 1.8em; } .loot .art .ico { width: 1.8em; height: 1.8em; }
+.loot[data-tier='2'] .art { color: #a9d9f0; } .loot[data-tier='3'] .art { color: #e2b7ff; } .loot[data-tier='4'] .art { color: var(--gold-lit); }
+.loot .words { display: grid; line-height: calc(var(--lh) * 0.88); min-width: 0; } .loot .verb { font-size: var(--small); color: var(--bone-dim); } .loot .name { font-weight: 700; } .loot > .num { font-weight: 750; }
+
+/* In the aeroplane and in the air */
+.air { position: absolute; inset: 0; }
+.air-low { position: absolute; left: 50%; bottom: calc(var(--sb) + var(--m) + 4.4em); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: 60vw; }
+.air-go { display: flex; align-items: center; justify-content: center; gap: 0.6em; min-height: 48px; padding: 0.35em 1.2em; border: 0; border-radius: 5px; background: var(--gold); color: #24160a; font: inherit; font-weight: 750; font-size: 1.12em; box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4.5px #7a3d10, 0 4px 10px rgb(6 8 22 / 0.35); }
+.sign { display: grid; } .sign .ico-parachute, .sign.falling .ico-jump { display: none; } .sign.falling .ico-parachute { display: block; }
+.air .tip { padding: 0.1em 0.9em; background: var(--plate); border-radius: 4px; text-align: center; }
+.height { position: absolute; left: calc(50% - var(--off)); --off: min(22vw, 24em); top: 30%; height: 40%; display: flex; align-items: center; gap: 10px; }
+.tape { position: relative; width: 12px; height: 100%; background: repeating-linear-gradient(to top, #fffaf0 0 2px, transparent 2px 10%) , rgb(13 18 40 / 0.6); box-shadow: 0 0 0 1px rgb(246 236 216 / 0.5); }
+.tape i { position: absolute; left: -4px; right: -4px; bottom: 0; height: 100%; } .tape i::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 5px; background: var(--gold); box-shadow: 0 0 0 1px #0d1228; }
+.height p { display: grid; padding: 0.15em 0.7em; background: var(--plate); border-radius: 4px; } .height p span { font-size: var(--small); color: var(--bone-dim); line-height: calc(var(--lh) * 0.85); } .height strong { font-family: 'Anton SC', sans-serif; font-weight: 400; font-size: 1.5em; line-height: 1.2; } [lang='ur'] .height strong, [lang='sd'] .height strong { font-family: var(--font); font-weight: 750; font-size: 1.15em; line-height: calc(var(--lh) * 0.9); }
+
+/* Narrow windows with a keyboard: health and words move to the left of the weapon. */
+@media (max-width: 1100px) {
+  .sk:not([data-touch]) .bt-low, .sk:not([data-touch]) .bt-words { left: calc(var(--sl) + var(--m)); transform: none; align-items: flex-start; max-width: calc(100vw - var(--sl) - var(--sr) - 3 * var(--m) - 23em); }
+  .sk:not([data-touch]) .bt-low:has(.watch:not([hidden])) { max-width: none; }
+}
+@media (orientation: portrait) {
+  .sk:not([data-touch]) .bt-corner { flex-direction: column; align-items: flex-end; } .sk:not([data-touch]) .kills { top: calc(var(--st) + var(--m) + var(--radar) + 6em); }
+}

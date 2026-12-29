@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CityJson, Quality } from '../core/contracts';
 import { degToYaw } from '../core/contracts';
 import { QUALITY } from '../data/quality';
+import { coneMaterial, lampCone } from './lightCones';
 import type { EnvUniforms } from './materials';
 
 const TILE = 256;
@@ -32,7 +33,7 @@ export function cullByDistance(group: THREE.Group, at: THREE.Vector3, reach: num
 
 /** Fake light: additive pools on the ground under street lamps. */
 export class LightPools {
-  readonly mesh: THREE.InstancedMesh;
+  readonly mesh: THREE.InstancedMesh; readonly cones: THREE.InstancedMesh;
   private readonly lamps: Float32Array;
   private readonly at = new THREE.Vector2(1e9, 0);
   private readonly cap: number;
@@ -44,16 +45,18 @@ export class LightPools {
     this.cap = QUALITY[quality].lamps;
     this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(22, 22).rotateX(-Math.PI / 2), poolMaterial(env), this.cap);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
+    this.cones = new THREE.InstancedMesh(lampCone(), coneMaterial(env, true), this.cap); this.cones.frustumCulled = false; this.cones.renderOrder = 7;
   }
 
   update(x: number, z: number): void {
-    this.mesh.visible = this.env.uNight.value > 0.05 && this.env.uPower.value > 0.05;
+    this.mesh.visible = this.env.uNight.value > 0.05 && this.env.uPower.value > 0.05; this.cones.visible = this.mesh.visible;
     if (!this.mesh.visible || Math.hypot(x - this.at.x, z - this.at.y) < 8) return;
     this.at.set(x, z);
     let n = 0;
     const m = new THREE.Matrix4();
-    for (let i = 0; i < this.lamps.length && n < this.cap; i += 2) { const px = this.lamps[i]!, pz = this.lamps[i + 1]!; if (Math.hypot(px - x, pz - z) < 170) this.mesh.setMatrixAt(n++, m.makeTranslation(px, 0.09, pz)); }
+    for (let i = 0; i < this.lamps.length && n < this.cap; i += 2) { const px = this.lamps[i]!, pz = this.lamps[i + 1]!; if (Math.hypot(px - x, pz - z) < 170) { this.mesh.setMatrixAt(n, m.makeTranslation(px, 0.09, pz)); this.cones.setMatrixAt(n++, m.makeTranslation(px, 0, pz)); } }
     this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true;
+    this.cones.count = n; this.cones.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -65,6 +68,6 @@ export function poolMaterial(env: EnvUniforms, beam = false): THREE.ShaderMateri
     vertexShader: 'varying vec2 vU; void main() { vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); gl_Position.z -= .0003 * gl_Position.w; }',
     fragmentShader: beam
       ? 'varying vec2 vU; uniform float uNight; void main() { float d = 1. - (vU.y * .5 + .5); float w = .22 + d * .8; float a = smoothstep(w, 0., abs(vU.x)) * smoothstep(1., .05, d) * smoothstep(0., .08, d); gl_FragColor = vec4(vec3(1., .9, .7) * a * .7 * uNight, 1.); }'
-      : 'varying vec2 vU; uniform float uNight, uPower; void main() { float a = max(0., 1. - length(vU)); gl_FragColor = vec4(vec3(1., .7, .38) * a * a * .62 * uNight * uPower, 1.); }',
+      : 'varying vec2 vU; uniform float uNight, uPower; void main() { float a = max(0., 1. - length(vU)); gl_FragColor = vec4(vec3(1., .7, .38) * a * a * .5 * uNight * uPower, 1.); }',
   });
 }

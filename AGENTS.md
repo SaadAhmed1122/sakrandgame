@@ -28,7 +28,7 @@ An open-world browser game (TypeScript, Three.js, Vite, no server) for desktops 
 
 - Every text a player sees exists in English, Urdu and Sindhi, and is written for players: no codes or file names.
 - Every spoken line needs a recording; a test names the missing ones.
-- No guns, no gore. No vehicles or police chases in shrine and mosque courtyards, no Quranic text as decoration.
+- No gore. No guns in the story; only the separate battle mode has them (D58 to D60). No vehicles or police chases in shrine and mosque courtyards, no Quranic text as decoration.
 - No assets from other games, copied map tiles, logos, phone numbers, or real people's faces or names. Every outside asset needs a licence that allows sharing and an entry in `CREDITS.md`.
 
 ## Checks

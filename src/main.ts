@@ -9,6 +9,7 @@ import { createSettings } from './engine/settings';
 import { createStateMachine } from './engine/stateMachine';
 import { buildStatics, Game } from './game';
 import { PeopleRenderer } from './render/peopleRenderer';
+import { filmLight } from './render/film';
 import { detectQuality } from './render/quality';
 import { WorldRenderer } from './render/worldRenderer';
 
@@ -22,7 +23,7 @@ function createRenderer(): { renderer: THREE.WebGLRenderer; detected: Quality } 
   // Phone graphics chips smooth edges inside their tile memory, which costs far less than drawing more pixels.
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
   renderer.domElement.id = 'view'; renderer.domElement.setAttribute('aria-label', 'Sakrand City, 3D view');
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
+  filmLight(renderer);
   return { renderer, detected: detectQuality(renderer.getContext() as WebGL2RenderingContext) };
 }
 

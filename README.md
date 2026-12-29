@@ -76,6 +76,20 @@ Address options: `?q=low`, `?q=medium` or `?q=high` picks the graphics quality; 
 
 Keys can be changed in Settings. Phones can steer with arrows, a wheel or by tilting.
 
+## Battle
+
+A second way to play, chosen on the title screen: 40 fighters jump from a plane over the real town, look for equipment, and the circle closes until one is left. The other 39 are computer players for now. The story, its saves and its rules are not touched, there is no blood, and the courtyards of the shrine and the mosques are closed to fighting.
+
+| Do | Keyboard and mouse | Gamepad | Phone |
+|---|---|---|---|
+| Jump out, open the parachute, climb | Space | A | Arrow up |
+| Fire, aim | Left button, right button | RT, LT | Red button, crosshair |
+| Reload, fire mode | R, B | X, D-pad right | Reload button, mode on the weapon card |
+| Weapons, bat, throwables | 1 and 2, 3, 4, 5 | Y, RB | Tap the weapon, throw button |
+| Take, heal | E, H | X, D-pad up | Yellow button, plaster |
+| Bag, message, map | Tab or I, T, M | D-pad left, D-pad down | Bag, speech bubble, small map |
+| Crouch, run faster | C, Shift | R3, L3 | Arrow down, stick to the edge |
+
 ## Missions
 
 | Chapter | Missions |

@@ -294,14 +294,19 @@ def build_head(m, sp):
         grey = sp.get('temple_grey', 0)
 
         def thick(phi, p):
-            return (vol + .0030 * (noise[1, int(phi) % NC] - .5)) * (.30 + .70 * float(ss(p[2], .10, .19))) * (1.15 if phi < 50 else 1) * (float(ss(p[2], .176, .130)) if hidden and sp.get('ears', True) else 1)
+            side = 1 if p[0] > 0 else -1                                  # combed over from a parting on one side
+            lock = math.sin(phi * .21 + side * 1.3 + p[2] * 34) * .55 + math.sin(phi * .47 - side * 2.1 + p[2] * 61) * .45
+            part = -.0050 * math.exp(-((p[0] - .030) / .009) ** 2) * float(ss(p[2], .185, .215)) if hs != 'woman' else 0
+            return (vol * (1 + .24 * lock) + part + .0030 * (noise[1, int(phi) % NC] - .5)) * (.30 + .70 * float(ss(p[2], .10, .19))) * (1.15 if phi < 50 else 1) * (float(ss(p[2], .176, .130)) if hidden and sp.get('ears', True) else 1)
 
         def colf(r, c, p):
             k = (.42 + 1.35 * noise[0, c]) * (.85 + .3 * noise[r, c]) * (.8 + .75 * float(ss(p[2], .13, .215)))       # strands, lighter on the crown
             q = base * k
             t = grey * float(ss(p[2], .15, .10))
             return q * (1 - t) + lin('#8d8780') * t
-        m_field = lambda phi, p: p[2] - float(np.interp(phi, *zip(*line)))
+        # The hairline is never a clean curve: short locks reach over it.
+        rough = 0 if hs == 'woman' else .0035
+        m_field = lambda phi, p: p[2] - float(np.interp(phi, *zip(*line))) + rough * math.sin(phi * .62 + (2 if p[0] > 0 else 0))
         keep = None
         if hidden and sp.get('hair_cut'):
             keep = lambda r, c: sp['hair_cut'](P[r + 1, c][2] - .006)

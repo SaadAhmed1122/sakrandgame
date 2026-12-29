@@ -15,9 +15,9 @@ const KEYS: readonly SkyKey[] = [
   { el: -7, zenith: [0.06, 0.1, 0.25], horizon: [0.32, 0.27, 0.36], glow: [0.42, 0.18, 0.1], sun: [0.56, 0.62, 0.95], power: 0.22, hemiSky: [0.42, 0.5, 0.9], hemiGround: [0.3, 0.24, 0.26], hemi: 0.8 },
   { el: -1.5, zenith: [0.16, 0.24, 0.45], horizon: [0.84, 0.55, 0.38], glow: [0.75, 0.32, 0.1], sun: [1, 0.42, 0.16], power: 0.25, hemiSky: [0.66, 0.6, 0.82], hemiGround: [0.5, 0.34, 0.25], hemi: 1.05 },
   { el: 4, zenith: [0.25, 0.39, 0.6], horizon: [0.93, 0.7, 0.46], glow: [0.7, 0.36, 0.1], sun: [1, 0.55, 0.23], power: 2.6, hemiSky: [0.76, 0.72, 0.84], hemiGround: [0.66, 0.46, 0.3], hemi: 1.3 },
-  { el: 14, zenith: [0.25, 0.46, 0.73], horizon: [0.88, 0.78, 0.6], glow: [0.5, 0.33, 0.13], sun: [1, 0.76, 0.46], power: 3.5, hemiSky: [0.8, 0.86, 1], hemiGround: [0.74, 0.56, 0.38], hemi: 1.6 },
-  { el: 34, zenith: [0.21, 0.45, 0.77], horizon: [0.8, 0.8, 0.74], glow: [0.32, 0.27, 0.16], sun: [1, 0.9, 0.72], power: 3.6, hemiSky: [0.82, 0.9, 1], hemiGround: [0.78, 0.63, 0.46], hemi: 1.8 },
-  { el: 68, zenith: [0.19, 0.43, 0.76], horizon: [0.79, 0.82, 0.79], glow: [0.26, 0.23, 0.15], sun: [1, 0.95, 0.84], power: 3.6, hemiSky: [0.84, 0.92, 1], hemiGround: [0.8, 0.66, 0.5], hemi: 1.8 },
+  { el: 14, zenith: [0.33, 0.49, 0.68], horizon: [0.88, 0.79, 0.64], glow: [0.5, 0.33, 0.13], sun: [1, 0.76, 0.46], power: 3.5, hemiSky: [0.8, 0.86, 1], hemiGround: [0.74, 0.56, 0.38], hemi: 1.6 },
+  { el: 34, zenith: [0.3, 0.48, 0.69], horizon: [0.82, 0.8, 0.73], glow: [0.32, 0.27, 0.16], sun: [1, 0.9, 0.72], power: 3.6, hemiSky: [0.82, 0.9, 1], hemiGround: [0.78, 0.63, 0.46], hemi: 1.8 },
+  { el: 68, zenith: [0.29, 0.47, 0.69], horizon: [0.81, 0.81, 0.76], glow: [0.26, 0.23, 0.15], sun: [1, 0.95, 0.84], power: 3.6, hemiSky: [0.84, 0.92, 1], hemiGround: [0.8, 0.66, 0.5], hemi: 1.8 },
 ];
 
 interface WeatherLook { tint: RGB; /* sky and fog pulled towards this */ mix: number; sun: number; hemi: number; reach: number; cloud: number; wind: number; dust: number; wet: number }

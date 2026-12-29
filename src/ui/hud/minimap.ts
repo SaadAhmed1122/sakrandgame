@@ -5,7 +5,7 @@ import { drawIcon } from '../core/icons';
 import { MAP_PALETTE, mapTheme, mapTiles, type MapTheme } from '../core/mapTiles';
 import { MARKER_COLOR, MARKER_ICON } from '../core/places';
 
-const RING = 0.115; // share of the radius taken by the painted ring
+export const RING = 0.115; // share of the radius taken by the painted ring
 const TAU = Math.PI * 2;
 
 /** Round map that turns with the camera. Health and stamina run along its ring. */
@@ -152,7 +152,7 @@ export class Minimap {
 }
 
 /** Madder ring with a printed tooth border, painted once per size. */
-function paintRing(size: number): HTMLCanvasElement {
+export function paintRing(size: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const c = canvas.getContext('2d')!;

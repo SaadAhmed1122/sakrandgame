@@ -14,6 +14,8 @@ const LOOK: Record<Crop, { h: number; color: number; mesh: string; step: number 
   forest: { h: 5, color: 0x5e6744, mesh: 'TREE_Acacia', step: 9 },
 };
 const TILE = 1024;
+/** In a battle the tall cane is cut to this share: nobody could see anything in it, and computer players do not know that it hides. */
+const CUT = 0.36;
 
 /** Clumps of crops around the camera, blocks of crop colour beyond. */
 export class Fields {
@@ -22,6 +24,7 @@ export class Fields {
   private readonly grid = new Map<string, CityJson['fields']>();
   private readonly at = new THREE.Vector2(1e9, 0);
   private readonly m = new Float32Array(16);
+  private readonly cane = { value: 1 };
 
   constructor(pack: AssetPack, materials: Materials, json: CityJson, private readonly quality: Quality) {
     const leaf = materials.uber(['FOLIAGE']);
@@ -37,6 +40,11 @@ export class Fields {
       p.mesh.receiveShadow = true; this.pools.set(crop, p); this.group.add(p.mesh);
     }
     this.buildSlabs(json, materials.env);
+  }
+
+  setCut(on: boolean): void {
+    const v = on ? CUT : 1;
+    if (this.cane.value !== v) { this.cane.value = v; this.at.set(1e9, 0); }
   }
 
   update(x: number, z: number): void {
@@ -58,25 +66,27 @@ export class Fields {
       const h = hash(gx, gy), px = gx * s + (h - 0.5) * s * 0.5, py = gy * s + (hash(gy, gx) - 0.5) * s * 0.4;
       if ((px - x) ** 2 + (py - y) ** 2 > r * r || !inside(f.poly, px, py)) continue;
       writeMatrix(this.m, 0, px, 0, -py, h * 6.28, 0.85 + h * 0.35);
+      if (f.crop === 'sugarcane') this.m[5] = this.m[5]! * this.cane.value;
       pool.push(this.m, 0, h * 60, 0, 0, 0);
     }
   }
 
   private buildSlabs(json: CityJson, env: EnvUniforms): void {
-    const tiles = new Map<string, { pos: number[]; col: number[]; top: number[] }>(), c = new THREE.Color();
+    const tiles = new Map<string, { pos: number[]; col: number[]; top: number[]; cane: number[] }>(), c = new THREE.Color();
     for (const f of json.fields) {
       const p = f.poly, key = `${Math.floor(p[0]![0] / TILE)},${Math.floor(p[0]![1] / TILE)}`, { h, color } = LOOK[f.crop];
-      const t = tiles.get(key) ?? { pos: [], col: [], top: [] }; tiles.set(key, t);
-      const push = (v: number[][], shade: number): void => { c.set(color).multiplyScalar(shade); for (const q of v) { t.pos.push(q[0]!, q[2]!, -q[1]!); t.col.push(c.r, c.g, c.b); t.top.push(q[2]! / h); } };
+      const t = tiles.get(key) ?? { pos: [], col: [], top: [], cane: [] }; tiles.set(key, t);
+      const push = (v: number[][], shade: number): void => { c.set(color).multiplyScalar(shade); for (const q of v) { t.pos.push(q[0]!, q[2]!, -q[1]!); t.col.push(c.r, c.g, c.b); t.top.push(q[2]! / h); t.cane.push(f.crop === 'sugarcane' ? 1 : 0); } };
       const tris = THREE.ShapeUtils.triangulateShape(p.map((q) => new THREE.Vector2(q[0], q[1])), []);
       for (const [a, b, d] of tris as [number, number, number][]) push([a, b, d].map((i) => [p[i]![0], p[i]![1], h]), 1);
       p.forEach((a, i) => { const b = p[(i + 1) % p.length]!; push([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], h], [a[0], a[1], 0], [b[0], b[1], h], [a[0], a[1], h]], 0.6); });
     }
-    const material = slabMaterial(env, QUALITY[this.quality].crops.reach);
+    const material = slabMaterial(env, QUALITY[this.quality].crops.reach, this.cane);
     for (const t of tiles.values()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(t.col, 3));
       g.setAttribute('aTop', new THREE.Float32BufferAttribute(t.top, 1));
+      g.setAttribute('aCane', new THREE.Float32BufferAttribute(t.cane, 1));
       g.computeVertexNormals();
       const mesh = new THREE.Mesh(g, material); mesh.matrixAutoUpdate = false; this.group.add(mesh);
     }
@@ -84,11 +94,11 @@ export class Fields {
 }
 
 /** Crop blocks fade out where real plants stand, with noise so the border is not a circle. */
-function slabMaterial(env: EnvUniforms, near: number): THREE.Material {
+function slabMaterial(env: EnvUniforms, near: number, cane: THREE.IUniform<number>): THREE.Material {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, env);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTop; varying float vTop; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vTop = aTop;');
+    Object.assign(s.uniforms, env, { uCane: cane });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTop, aCane; uniform float uCane; varying float vTop; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y *= mix(1., uCane, aCane);\nvP = position; vTop = aTop;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vP; varying float vTop; float h2(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>

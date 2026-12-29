@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import type { Quality } from '../core/contracts';
 import { QUALITY } from '../data/quality';
 import spec from './materials.json';
+import { mirrorUniforms } from './mirror';
 import * as S from './shaders';
 import type { TextureSet } from './textures';
 
 export interface EnvUniforms {
   uTime: THREE.IUniform<number>; uNight: THREE.IUniform<number>; uWet: THREE.IUniform<number>; uWind: THREE.IUniform<number>; uPower: THREE.IUniform<number>;
   uSkyTop: THREE.IUniform<THREE.Color>; uSkyHorizon: THREE.IUniform<THREE.Color>;
+  /** Photographed clouds, see scripts/tools/make_sky.py; how closed the sky is, how far the clouds have drifted, and how thick the air is. */
+  tSky: THREE.IUniform<THREE.Texture | null>; uCloud: THREE.IUniform<number>; uDrift: THREE.IUniform<number>; uHaze: THREE.IUniform<number>;
 }
 export type UberFlag = 'FOLIAGE' | 'VEHICLE' | 'LITFRONT' | 'ANIMATED';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
@@ -17,10 +20,12 @@ export class Materials {
   readonly env: EnvUniforms = {
     uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 0.3 }, uPower: { value: 1 },
     uSkyTop: { value: new THREE.Color(0.2, 0.42, 0.75) }, uSkyHorizon: { value: new THREE.Color(0.75, 0.7, 0.6) },
+    tSky: { value: null }, uCloud: { value: 0.3 }, uDrift: { value: 0 }, uHaze: { value: 0 },
   };
+  readonly mirror = mirrorUniforms();
   private readonly made: THREE.Material[] = [];
 
-  constructor(private readonly tex: TextureSet, private readonly quality: Quality) {}
+  constructor(private readonly tex: TextureSet, private readonly quality: Quality) { this.env.tSky.value = tex.sky; }
 
   uber(flags: UberFlag[], extra: Record<string, THREE.IUniform> = {}): THREE.Material {
     const mat = this.create();
@@ -30,7 +35,7 @@ export class Materials {
     this.patch(mat, `uber-${flags.join('-')}`, (s) => {
       Object.assign(s.uniforms, this.env, extra, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, tSign: { value: this.tex.signs }, tBanner: { value: this.tex.banners }, tBill: { value: this.tex.billboards }, tLeaf: { value: this.tex.foliage } });
       s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.VERT_PARS}`, '#include <begin_vertex>': S.VERT_BEGIN, '#include <project_vertex>': S.VERT_WORLD });
-      if (flags.includes('ANIMATED')) s.vertexShader = inject(s.vertexShader, { '#include <beginnormal_vertex>': 'kSkin = skinAt(int(aAnim.x)) * (1. - aAnim.z) + skinAt(int(aAnim.y)) * aAnim.z;\nvec3 objectNormal = mat3(kSkin) * normal;' });
+      if (flags.includes('ANIMATED')) s.vertexShader = inject(s.vertexShader, { '#include <beginnormal_vertex>': 'kSkin = skinAt(int(aAnim.x)) * (1. - aAnim.z) + skinAt(int(aAnim.y)) * aAnim.z;\nkSkin = bendAt(kSkin);\nvec3 objectNormal = mat3(kSkin) * normal;' });
       s.fragmentShader = this.fragment(s.fragmentShader, S.FRAG_PARS, S.FRAG_ALBEDO, S.FRAG_NORMAL, S.FRAG_OUT);
       s.fragmentShader = inject(s.fragmentShader, { '#include <aomap_fragment>': S.FRAG_AO });
       // Leaf normals follow the crown, so they often face away from the viewer: any reflection there turns the leaf white.
@@ -41,9 +46,9 @@ export class Materials {
 
   ground(): THREE.Material {
     const mat = this.create();
-    mat.defines = { ...mat.defines, ...this.tier() };
+    mat.defines = { ...mat.defines, ...this.tier(), ...(QUALITY[this.quality].screen.mirror > 0 ? { MIRROR: '' } : {}) };
     this.patch(mat, 'ground', (s) => {
-      Object.assign(s.uniforms, this.env, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, uDirt: { value: spec.layers.indexOf('Dirt') } });
+      Object.assign(s.uniforms, this.env, this.mirror, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, uDirt: { value: spec.layers.indexOf('Dirt') } });
       s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.GROUND_VERT_PARS}`, '#include <begin_vertex>': S.GROUND_VERT_BEGIN, '#include <project_vertex>': S.GROUND_VERT_PROJECT });
       s.fragmentShader = this.fragment(s.fragmentShader, S.GROUND_FRAG_PARS, S.GROUND_FRAG_ALBEDO, S.GROUND_FRAG_NORMAL, S.GROUND_FRAG_OUT);
     });
@@ -56,7 +61,7 @@ export class Materials {
     mat.defines = { ...mat.defines, [kind]: '' };
     this.patch(mat, `depth-${kind}`, (s) => {
       Object.assign(s.uniforms, this.env, extra, { tLeaf: { value: this.tex.foliage } });
-      s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.VERT_PARS}`, '#include <begin_vertex>': (kind === 'ANIMATED' ? 'kSkin = skinAt(int(aAnim.y));\n' : '') + S.VERT_BEGIN });
+      s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.VERT_PARS}`, '#include <begin_vertex>': (kind === 'ANIMATED' ? 'kSkin = bendAt(skinAt(int(aAnim.y)));\n' : '') + S.VERT_BEGIN });
       if (kind === 'FOLIAGE') s.fragmentShader = inject(s.fragmentShader, { '#include <common>': '#include <common>\nvarying vec2 vT; flat varying vec4 vMat; uniform sampler2D tLeaf;', '#include <map_fragment>': 'if (int(vMat.y + .5) == 12 && texture2D(tLeaf, vT).a < .42) discard;' });
     });
     return mat;
@@ -80,7 +85,7 @@ export class Materials {
     const map: Record<string, string> = { '#include <common>': `#include <common>\n${pars}`, '#include <map_fragment>': albedo, '#include <opaque_fragment>': out };
     map['#include <normal_fragment_maps>'] = normal;
     if (src.includes('#include <roughnessmap_fragment>')) map['#include <roughnessmap_fragment>'] = 'float roughnessFactor = kRough;';
-    return inject(QUALITY[this.quality].shadow.soft ? src : oneShadowSample(src), map);
+    return inject(shadowSamples(src, QUALITY[this.quality].shadow.taps), map);
   }
 
   private patch(mat: THREE.Material, key: string, fn: (s: Shader) => void): void {
@@ -90,12 +95,18 @@ export class Materials {
   }
 }
 
-/** One shadow sample, which the graphics card already blends from four neighbours, instead of five in a turned circle. On a budget phone the five cost 4 ms a frame. */
-export function oneShadowSample(src: string): string {
+/**
+ * Three.js takes five samples in a turned circle. One is enough on a budget phone, where five cost 4 ms a frame: the graphics card already blends it
+ * from four neighbours. More than five give strong computers wide, soft edges without grain.
+ */
+export function shadowSamples(src: string, taps: number): string {
   const chunk = THREE.ShaderChunk.shadowmap_pars_fragment, from = chunk.indexOf('float phi = interleavedGradientNoise'), last = 'vogelDiskSample( 4, 5, phi )', end = chunk.indexOf(') * 0.2;', from);
   if (from < 0 || end < 0 || !chunk.slice(from, end).includes(last)) throw new Error('The shadow filter of Three.js has changed');
-  const single = `${chunk.slice(0, from)}shadow = texture( shadowMap, vec3( shadowCoord.xy, shadowCoord.z ) );${chunk.slice(end + ') * 0.2;'.length)}`;
-  return inject(src, { '#include <shadowmap_pars_fragment>': single });
+  const one = 'shadow = texture( shadowMap, vec3( shadowCoord.xy, shadowCoord.z ) );';
+  const many = `float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2; vec2 wide = shadowRadius / shadowMapSize; shadow = 0.;
+for ( int i = 0; i < ${taps}; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, ${taps}, phi ) * wide, shadowCoord.z ) );
+shadow /= ${taps}.;`;
+  return inject(src, { '#include <shadowmap_pars_fragment>': chunk.slice(0, from) + (taps === 1 ? one : many) + chunk.slice(end + ') * 0.2;'.length) });
 }
 
 /** Fails loudly if a Three.js update renames a chunk. */

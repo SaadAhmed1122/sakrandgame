@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import type { Quality } from '../core/contracts';
 import { ANIMATIONS, CHARACTER_IDS, makePose, VEHICLE_IDS, type NpcView, type SimView, type VehicleView } from '../core/contracts';
+import { filmLight } from '../render/film';
 import { PeopleRenderer } from '../render/peopleRenderer';
 import { WorldRenderer } from '../render/worldRenderer';
 
 const q = (new URLSearchParams(location.search).get('q') ?? 'high') as Quality;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = q !== 'low';
+filmLight(renderer); renderer.shadowMap.enabled = q !== 'low';
 const { world, json } = await WorldRenderer.load('assets/', q, 8, () => undefined);
 const { scene, materials } = world, camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.25, 5000);
 const sun = new THREE.DirectionalLight(0xfff0d8, 3.4), hemi = new THREE.HemisphereLight(0xa8c4e8, 0x9a7d55, 1.25);

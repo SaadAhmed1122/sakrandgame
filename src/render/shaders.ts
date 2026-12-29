@@ -5,12 +5,25 @@ uniform float uTime, uNight, uWet, uWind, uPower;
 uniform vec3 uSkyTop, uSkyHorizon;
 `;
 
+/** Red: cloud of a fair sky, green: its brightness, blue: brightness of a closed sky. `d` points up. */
+export const SKY_PHOTO = /* glsl */ `
+uniform sampler2D tSky; uniform float uCloud, uDrift;
+vec3 skyPhoto(vec3 d) { return texture2D(tSky, vec2(atan(d.z, d.x) * .159155 + uDrift, asin(clamp(d.y, 0., 1.)) * .63662 + .002)).rgb; }
+/** What a smooth surface sees of the sky. */
+vec3 skySeen(vec3 d) {
+	vec3 c = mix(uSkyHorizon, uSkyTop, smoothstep(0., .7, d.y)), p = skyPhoto(d); float closed = smoothstep(.45, 1., uCloud);
+	c = mix(c, uSkyHorizon * mix(.55, 1.25, p.g), p.r * (1. - closed) * smoothstep(0., .15, d.y) * .8);
+	return c * mix(1., mix(.6, 1.35, p.b), closed);
+}
+`;
+
 export const VERT_PARS = /* glsl */ `
 attribute vec4 aCol; attribute vec4 aMat; attribute vec4 aInst;
 varying vec3 vCol; flat varying vec4 vMat; varying vec2 vT; varying vec3 vW; flat varying vec3 vTint; flat varying vec4 vI;
 ${COMMON_UNIFORMS}
 #ifdef ANIMATED
 attribute vec4 aJoint; attribute vec4 aWeight; attribute vec4 aAnim;
+varying vec3 vRest;
 uniform highp sampler2D uBones;
 mat4 boneRow(int row, int b) {
 	vec4 a = texelFetch(uBones, ivec2(b * 3, row), 0), c = texelFetch(uBones, ivec2(b * 3 + 1, row), 0), d = texelFetch(uBones, ivec2(b * 3 + 2, row), 0);
@@ -22,6 +35,17 @@ mat4 skinAt(int row) {
 	if (aWeight.z > 0.) m += boneRow(row, int(aJoint.z)) * aWeight.z;
 	if (aWeight.w > 0.) m += boneRow(row, int(aJoint.w)) * aWeight.w;
 	return m;
+}
+// aAnim.w: how far the upper body bends up to aim, around the lower end of the chest. held.ts does the same with the weapon.
+mat4 bendAt(mat4 m) {
+	if (aAnim.w == 0.) return m;
+	float up = 0.;
+	for (int i = 0; i < 4; i++) { int j = int(aJoint[i]); up += aWeight[i] * (j == 1 ? .4 : j > 1 && j < 13 ? 1. : 0.); }
+	if (up == 0.) return m;
+	vec3 p = (boneRow(int(aAnim.y), 2) * vec4(0., 1.22, -.01, 1.)).xyz;
+	float a = aAnim.w * min(up, 1.), c = cos(a), s = sin(a);
+	mat4 r = mat4(1., 0., 0., 0., 0., c, -s, 0., 0., s, c, 0., 0., p.y - p.y * c - p.z * s, p.z + p.y * s - p.z * c, 1.);
+	return r * m;
 }
 mat4 kSkin;
 #endif
@@ -39,6 +63,7 @@ vec3 wallTint(int i) {
 export const VERT_BEGIN = /* glsl */ `
 vec3 transformed = vec3(position);
 #ifdef ANIMATED
+	vRest = transformed; // where the point is on a person who stands still: folds and strands keep their place
 	transformed = (kSkin * vec4(transformed, 1.)).xyz;
 #endif
 vMat = aMat; vT = uv; vI = aInst; vTint = vec3(1.);
@@ -84,11 +109,18 @@ varying vec3 vCol; flat varying vec4 vMat; varying vec2 vT; varying vec3 vW; fla
 ${COMMON_UNIFORMS}
 uniform sampler2DArray tAlb;
 uniform sampler2D tMacro, tSign, tBanner, tBill;
+#ifdef REFLECT
+${SKY_PHOTO}
+#endif
 #ifdef DETAIL
 uniform sampler2DArray tDet;
 #endif
 #ifdef FOLIAGE
 uniform sampler2D tLeaf;
+#endif
+#ifdef ANIMATED
+varying vec3 vRest;
+float kFold = 0., kHair = 0., kSkinny = 0.;
 #endif
 int kKind; float kRough; vec3 kGlow; vec3 kDet; float kDust; float kLeaf = 1.;
 vec4 atlas(sampler2D t, vec2 cells, float cell, vec2 dx, vec2 dy) {
@@ -136,6 +168,25 @@ if (kKind == 14 || kKind == 15) {
 	float hole = texture2D(tMacro, q * .061 + vI.x * .37).r * .7 + texture2D(tMacro, q * .31).r * .3;
 	alb = mix(alb, vec3(.34, .22, .13) * (.7 + macro * .5), smoothstep(.66, .7, hole + smoothstep(2.2, 0., vW.y) * .07) * .8);
 }
+#ifdef ANIMATED
+if (kKind == 11 || vMat.x > .5) {
+	// Folds hang down, closer together and deeper towards the hem.
+	float hang = smoothstep(1.45, .5, vRest.y);
+	kFold = texture2D(tMacro, vec2(vRest.x * 2.9 + vRest.z * 2.3, vRest.y * .5)).r * .65 + texture2D(tMacro, vec2(vRest.x * 5.3 - vRest.z * 4.7, vRest.y * .9 + .4)).r * .35;
+	alb *= mix(1., .62 + .76 * smoothstep(.25, .75, kFold), .45 + .4 * hang);
+} else {
+	float lum = dot(vCol, vec3(.3, .6, .1)), warm = (vCol.r - vCol.b) / max(vCol.r, .001);
+	kHair = smoothstep(1.4, 1.48, vRest.y) * smoothstep(.06, .035, lum) * smoothstep(.12, .25, warm); // hair is a warm black, scarves are not
+	kSkinny = (1. - kHair) * smoothstep(.3, .45, warm) * smoothstep(.06, .12, lum);
+	float around = atan(vRest.x, vRest.z + .02), strand = texture2D(tMacro, vec2(around * 5.1 + vRest.y * .9, vRest.y * 1.6)).r * .5 + texture2D(tMacro, vec2(around * 13.7 - vRest.y * .5, vRest.y * 2.3 + .3)).r * .5;
+	alb *= mix(1., .55 + .8 * smoothstep(.28, .72, strand), kHair);
+	kFold = strand * kHair * .1;
+	float trim = (1. - kHair) * (1. - kSkinny) * smoothstep(1.46, 1.4, vRest.y) * smoothstep(.12, .3, vRest.y); // waistcoats and trousers: a few soft creases
+	float crease = texture2D(tMacro, vec2(vRest.x * 1.7 + vRest.z * 1.3, vRest.y * .8)).r;
+	alb *= mix(1., .74 + .5 * crease, trim); kFold += crease * trim * .8;
+	alb *= mix(vec3(1.), mix(vec3(.9, .86, .84), vec3(1.07, 1.05, 1.04), texture2D(tMacro, vRest.xy * 5. + vRest.z).r), kSkinny);
+}
+#endif
 #ifdef VEHICLE
 kDust = smoothstep(1.1, .1, vW.y - vI.w) * .5 * (.6 + macro * .6);
 if (kKind != 9) alb = mix(alb, vec3(.36, .27, .17), kDust);
@@ -170,6 +221,13 @@ if (kKind == 12) normal *= faceDirection; // leaf normals follow the crown, not 
 #ifdef DETAIL
 normal = perturb(normal, -vViewPosition, vT, (kDet.xy * 2. - 1.) * vec2(1., 1.) * NORMAL_SCALE);
 #endif
+#ifdef ANIMATED
+{ // folds and strands as relief, on every level
+	vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a);
+	vec3 g = sign(det) * (dFdx(kFold) * a + dFdy(kFold) * b) * .022;
+	normal = normalize(abs(det) * normal - g * smoothstep(14., 6., vViewPosition.z));
+}
+#endif
 `;
 
 /** Replaces <aomap_fragment>: less sky light low on walls, under vehicles and on undersides. */
@@ -182,16 +240,25 @@ export const FRAG_AO = /* glsl */ `
 	if (kKind != 12) ao *= mix(.58, 1., smoothstep(0., 1.5, vW.y + max(up, 0.) * .8));
 #endif
 	reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1., ao, .3);
+#ifdef ANIMATED
+	// Light travels a little way through skin and comes out warm; hair shines in a band across the strands.
+	reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.22, 1.03, .96), kSkinny);
+	float rim = 1. - max(dot(normal, normalize(vViewPosition)), 0.);
+	reflectedLight.indirectDiffuse += uSkyHorizon * (kHair * smoothstep(.2, .8, up) * .016 * (.4 + kFold * 4.) + (kKind == 11 ? .05 : .02) * rim * rim * rim) * ao;
+#endif
 }
 `;
 
 export const FRAG_OUT = /* glsl */ `
 outgoingLight += kGlow;
+#ifndef REFLECT
+outgoingLight += uSkyHorizon * .012; // what rough surfaces throw back from the sky; the other levels compute it
+#endif
 #ifdef REFLECT
 {
 	vec3 V = normalize(vViewPosition), R = reflect(-V, normal);
 	float up = dot(R, (viewMatrix * vec4(0., 1., 0., 0.)).xyz);
-	vec3 sky = mix(uSkyHorizon, uSkyTop, smoothstep(0., .7, up)); sky = mix(uSkyHorizon * .35, sky, smoothstep(-.12, .06, up));
+	vec3 sky = mix(uSkyHorizon * .35, skySeen(inverseTransformDirection(R, viewMatrix)), smoothstep(-.12, .06, up));
 	float f = pow(1. - max(dot(normal, V), 0.), 5.), gloss = (1. - kRough) * (1. - kRough);
 	float base = kKind == 9 ? .16 : .04; if (vMat.w > 0. && kKind == 0) base += vMat.w / 255. * .25;
 	outgoingLight += sky * (base + (1. - base) * f) * gloss * (1. - kDust);
@@ -219,6 +286,10 @@ precision highp sampler2DArray;
 varying vec3 vCol; flat varying vec4 vMat; varying vec2 vT; varying vec3 vW;
 ${COMMON_UNIFORMS}
 uniform sampler2DArray tAlb; uniform sampler2D tMacro; uniform float uDirt;
+${SKY_PHOTO}
+#ifdef MIRROR
+uniform sampler2D tMirror; uniform float uMirror; uniform vec2 uScreen;
+#endif
 #ifdef DETAIL
 uniform sampler2DArray tDet;
 #endif
@@ -241,7 +312,7 @@ float m1 = texture2D(tMacro, p * .0042).r, m2 = texture2D(tMacro, p * .021 + .5)
 vec3 dirt = texture(tAlb, vec3(p * .37, uDirt)).rgb, dirtFar = texture(tAlb, vec3(p * .061 + .3, uDirt)).rgb;
 #endif
 dirtFar = mix(dirtFar, vec3(.47, .35, .2), smoothstep(60., 320., dist) * .55);
-dirt = mix(dirt, dirtFar, .35 + .45 * smoothstep(20., 120., dist)) * mix(.72, 1.14, m1);
+dirt = mix(dirt, dirtFar, .35 + .45 * smoothstep(20., 120., dist)) * mix(.66, 1.14, m1) * mix(vec3(.8, .79, .76), vec3(1.06), smoothstep(.3, .62, m2 * .6 + m3 * .4)); // trodden and washed-out places
 vec3 surf = texture(tAlb, vec3(vT, vMat.x)).rgb;
 #ifdef DETAIL
 vec3 det = texture(tDet, vec3(vT, vMat.x)).xyz, detD = texture(tDet, vec3(p * .37, uDirt)).xyz;
@@ -267,7 +338,8 @@ if (kKind == 20) {
 } else {
 	alb = surf * vCol * mix(.8, 1.15, m1); kN = (det.xy * 2. - 1.) * smoothstep(60., 10., dist); kRough = det.z;
 }
-kRough = mix(kRough, .06, puddle); kN *= 1. - puddle;
+float film = kKind == 20 ? puddle : kKind == 22 ? 0. : uWet * mix(.5, 1., puddle); // water on the ground: a thin film on roads, more where it collects
+kRough = mix(mix(kRough, .32, film * .8), .06, puddle); kN *= 1. - max(puddle, film * .6);
 diffuseColor.rgb = alb * (1. - (kKind == 22 ? 0. : uWet * .45));
 `;
 export const GROUND_FRAG_NORMAL = /* glsl */ `
@@ -276,8 +348,20 @@ normal = perturb(normal, -vViewPosition, vW.xz, vec2(kN.x, kN.y));
 export const GROUND_FRAG_OUT = /* glsl */ `
 {
 	vec3 V = normalize(vViewPosition), R = reflect(-V, normal);
-	float up = max(dot(R, (viewMatrix * vec4(0., 1., 0., 0.)).xyz), 0.), f = pow(1. - max(dot(normal, V), 0.), 5.), g = 1. - kRough;
-	outgoingLight += mix(uSkyHorizon, uSkyTop, smoothstep(0., .7, up)) * (.03 + .9 * f) * g * g;
+	float f = pow(1. - max(dot(normal, V), 0.), 5.), g = 1. - kRough;
+	vec3 r = inverseTransformDirection(R, viewMatrix); r.y = max(r.y, 0.);
+	vec3 sky = uWet > .02 || kKind == 22 ? skySeen(r) : mix(uSkyHorizon, uSkyTop, smoothstep(0., .7, r.y));
+#ifdef MIRROR
+	if (uMirror > 0. && film > .01) {
+		vec2 at = gl_FragCoord.xy / uScreen; at.x = 1. - at.x;
+		float drop = texture2D(tMacro, p * 1.9 + vec2(uTime * .13, 0.)).r - texture2D(tMacro, p.yx * 1.7 - vec2(0., uTime * .11)).r;
+		at += (kN * .05 + drop * vec2(.012, .02) * (1. - puddle * .6)) * uMirror;
+		vec4 m = texture2D(tMirror, clamp(at, .002, .998));
+		outgoingLight = mix(outgoingLight, mix(sky, m.rgb, m.a), film * uMirror * (.26 + .7 * f));
+		sky *= 1. - film * uMirror;
+	}
+#endif
+	outgoingLight += sky * (.03 + .9 * f) * g * g;
 }
 #include <opaque_fragment>
 `;

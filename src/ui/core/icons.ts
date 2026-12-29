@@ -1,5 +1,8 @@
+import { BATTLE_PATHS } from './battleIcons';
+
 /** Drawn for this game: 24 px grid, 2 px round stroke. `f:` marks a filled path. */
 const PATHS = {
+  ...BATTLE_PATHS,
   map: ['M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z', 'M9 4v14', 'M15 6v14'],
   phone: ['M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.500 20V4A1.500 1.500 0 0 1 8 2.500z', 'M10.500 18.500h3'],
   pause: ['M8 5v14', 'M16 5v14'],

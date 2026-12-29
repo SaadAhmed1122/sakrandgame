@@ -1,7 +1,8 @@
-"""The 23 clips. Each entry: name -> (length in seconds, function(t) -> pose)."""
+"""The 39 clips; those of the battle are in clips_battle.py. Each entry: name -> (length in seconds, function(t) -> pose)."""
 import math
 from anim import P, crouch_walk, keyed, run, sn, sprint, walk
 from meshkit import ss
+from clips_battle import BATTLE, BATTLE_ONCE, BATTLE_SPEED, BATTLE_FEET
 
 
 def idle(t):
@@ -181,7 +182,7 @@ def bat_hit(t):
 CLIPS = {'idle': (3.0, idle), 'walk': (1.0, walk), 'run': (.7, run), 'sprint': (.55, sprint), 'jump': (.8, jump), 'fall': (1.0, fall), 'crouch_idle': (3.0, crouch_idle), 'crouch_walk': (1.2, crouch_walk),
          'talk': (4.0, talk), 'sit': (3.0, sit), 'drive': (2.0, drive), 'ride': (2.0, ride), 'knockdown': (1.2, knockdown), 'get_up': (1.8, get_up), 'wave': (2.0, wave),
          'listen': (6.0, listen), 'explain': (5.0, explain), 'sit_talk': (4.0, sit_talk),
-         'carry': (3.0, carry), 'carry_walk': (1.0, carry_walk), 'bowl': (1.4, bowl), 'bat_wait': (2.0, bat_wait), 'bat_hit': (1.3, bat_hit)}
-LOOPS = [c for c in CLIPS if c not in ('jump', 'knockdown', 'get_up', 'bowl', 'bat_hit')]
-SPEED = {'walk': 1.4, 'carry_walk': 1.4, 'run': 3.6, 'sprint': 6.0, 'crouch_walk': 1.0}
-FEET = {'walk': .61, 'carry_walk': .61, 'run': .36, 'sprint': .23, 'crouch_walk': .64}
+         'carry': (3.0, carry), 'carry_walk': (1.0, carry_walk), 'bowl': (1.4, bowl), 'bat_wait': (2.0, bat_wait), 'bat_hit': (1.3, bat_hit), **BATTLE}
+LOOPS = [c for c in CLIPS if c not in ('jump', 'knockdown', 'get_up', 'bowl', 'bat_hit', *BATTLE_ONCE)]
+SPEED = {'walk': 1.4, 'carry_walk': 1.4, 'run': 3.6, 'sprint': 6.0, 'crouch_walk': 1.0, **BATTLE_SPEED}
+FEET = {'walk': .61, 'carry_walk': .61, 'run': .36, 'sprint': .23, 'crouch_walk': .64, **BATTLE_FEET}

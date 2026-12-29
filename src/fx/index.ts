@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GameEvents, Quality, SettingsService, SimView, Weather } from '../core/contracts';
 import { events } from '../core/bus';
 import { QUALITY } from '../data/quality';
+import { BattleFx } from './battle';
 import { Emitters, type SurfaceLookup } from './emitters';
 import { Lights } from './lights';
 import { Atmosphere, sunAt } from './palette';
@@ -9,7 +10,7 @@ import { Particles } from './particles';
 import { Sky } from './sky';
 import { WeatherMesh } from './weatherMesh';
 
-export interface FxEnvironment { sunDir: THREE.Vector3; night: number; wetness: number; wind: number; outage: boolean; fogColor: THREE.Color; dustTint: number }
+export interface FxEnvironment { sunDir: THREE.Vector3; night: number; wetness: number; wind: number; outage: boolean; fogColor: THREE.Color; dustTint: number; cloud: number; haze: number; drift: number }
 export interface Fx {
   update(dt: number, camera: THREE.PerspectiveCamera, view: SimView | null): void;
   /** Camera offset in metres for this frame. The vector is reused. */
@@ -18,7 +19,7 @@ export interface Fx {
   addSmokeSource(x: number, y: number, z: number): void;
   readonly env: FxEnvironment;
 }
-export interface FxOptions { scene: THREE.Scene; settings: SettingsService; quality(): Quality; /** Ground type under vehicles, for honest wheel dust. */ surfaceAt?: SurfaceLookup }
+export interface FxOptions { /** Photographed clouds. */ skyMap: THREE.Texture; scene: THREE.Scene; settings: SettingsService; quality(): Quality; /** Ground type under vehicles, for honest wheel dust. */ surfaceAt?: SurfaceLookup }
 
 /** The hour behind the title screen: late afternoon with a little haze. */
 const TITLE_MINUTES = 17 * 60 + 22;
@@ -26,7 +27,7 @@ const TITLE_MINUTES = 17 * 60 + 22;
 const WIND_X = 0.82, WIND_Z = -0.57;
 
 class FxSystem implements Fx {
-  readonly env: FxEnvironment = { sunDir: new THREE.Vector3(0, 1, 0), night: 0, wetness: 0, wind: 0.3, outage: false, fogColor: new THREE.Color(), dustTint: 0 };
+  readonly env: FxEnvironment = { sunDir: new THREE.Vector3(0, 1, 0), night: 0, wetness: 0, wind: 0.3, outage: false, fogColor: new THREE.Color(), dustTint: 0, cloud: 0.3, haze: 0, drift: 0 };
   private readonly atmosphere = new Atmosphere();
   private readonly sky: Sky;
   private readonly lights: Lights;
@@ -38,12 +39,14 @@ class FxSystem implements Fx {
   private readonly low = new THREE.Vector3();
   private readonly offset = new THREE.Vector3();
   private readonly quality: Quality;
+  /** Lives as long as a battle does. */
+  private battle: BattleFx | null = null;
   private trauma = 0; private time = 0; private wet = 0; private gust = 0; private paused = false; private hadView = false;
 
   constructor(private readonly o: FxOptions) {
     this.quality = o.quality();
     const look = QUALITY[this.quality].effects;
-    this.sky = new Sky(look.clouds);
+    this.sky = new Sky(look.clouds, o.skyMap);
     this.lights = new Lights(this.quality);
     this.particles = new Particles(look.particles);
     this.weather = new WeatherMesh(look.rain, look.dust);
@@ -76,15 +79,25 @@ class FxSystem implements Fx {
     const look = this.atmosphere.update(elevation, weather, step, this.quality);
     this.wet += (look.wet - this.wet) * (1 - Math.exp(-live / (look.wet > this.wet ? 7 : 45)));
     this.gust = look.wind * (0.8 + 0.2 * Math.sin(this.time * 0.7) * Math.sin(this.time * 0.31 + 1));
-    env.night = night; env.wetness = this.wet; env.wind = this.gust; env.outage = clock?.outage ?? false; env.dustTint = look.dust;
+    env.night = night; env.wetness = this.wet; env.wind = this.gust; env.outage = clock?.outage ?? false; env.dustTint = look.dust; env.cloud = look.cloud; env.haze = look.haze;
     env.fogColor.setRGB(look.horizon[0]!, look.horizon[1]!, look.horizon[2]!, THREE.SRGBColorSpace);
     this.fog.color.copy(env.fogColor);
     this.fog.density = look.fogDensity;
-    this.sky.update(look, env.sunDir, this.moon, elevation, night, live);
+    this.sky.update(look, env.sunDir, this.moon, elevation, night, live); env.drift = this.sky.drift;
     // The switch from sun to moon happens while both are weak, just below the horizon.
     this.lights.update(look, elevation > -5 ? this.keyDir(env.sunDir) : this.moon, camera, view?.player.pose ?? camera.position);
     this.moving(live, camera, view, look.horizon, look.wet, look.dust, elevation);
+    this.fight(live, camera, view);
     this.trauma = Math.max(0, this.trauma - step * 1.5);
+  }
+
+  private fight(dt: number, camera: THREE.PerspectiveCamera, view: SimView | null): void {
+    if (!view?.battle) { this.battle?.dispose(); this.battle = null; return; }
+    if (!this.battle) {
+      this.battle = new BattleFx(this.particles, this.quality, () => this.o.settings.value.reducedMotion, (amount) => { this.trauma = Math.min(1, this.trauma + amount); });
+      this.o.scene.add(this.battle.group);
+    }
+    this.battle.update(dt, camera.position, view);
   }
 
   /** Keep the light a little above the ground so shadows stay finite at sunset. */

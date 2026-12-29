@@ -1,8 +1,9 @@
-"""Procedural, tileable PBR textures (albedo, normal, orm). 1024 px = 2 m. No photo input."""
+"""Procedural, tileable PBR textures (albedo, normal, orm). 1024 px = 2 m. Layers named in make_scans.py come from photo scans instead."""
 from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
+from make_scans import LAYERS as SCANNED
 OUT = Path(__file__).resolve().parents[2] / "game/assets/textures"; N = 1024
 Y, X = np.mgrid[0:N, 0:N] / N
 def noise(seed, beta=1.8, lo=1, hi=N / 2):
@@ -15,6 +16,7 @@ def mix(a, b, t): t = t[..., None]; return a * (1 - t) + b * t
 def solid(h): return np.ones((N, N, 3)) * rgb(h)
 def ss(a, lo, hi): t = np.clip((a - lo) / (hi - lo), 0, 1); return t * t * (3 - 2 * t)
 def save(name, alb, h, rough, metal=0., strength=4., ao=None):
+    if name in SCANNED: return
     gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength * 8; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength * 8
     n = np.dstack([-gx, gy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
     ao = np.clip(1 - (blur(h, 8) - h) * 2.2, .35, 1) if ao is None else ao

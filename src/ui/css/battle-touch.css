@@ -1,0 +1,76 @@
+/* Phones: thumbs own the lower corners, eyes the top. Measured for 640 x 320 and up. */
+.sk[data-touch] .bt { --m: 8px; --radar: clamp(92px, 29vh, 150px); }
+.bt-touch { --t: clamp(48px, 14.2vh, 68px); --big: calc(var(--t) * 1.32); --gap: 7px; }
+.bt-touch .tbtn { width: var(--t); height: var(--t); }
+.bt-fight { position: absolute; right: calc(var(--sr) + 10px); bottom: calc(var(--sb) + 8px); display: grid; gap: var(--gap); align-items: end; justify-items: end; pointer-events: none; grid-template: '. . aim' auto 'heal fire jump' auto 'throw reload crouch' auto / var(--t) var(--big) var(--t); }
+.bt-fight[hidden] { display: none; }
+.t-aim { grid-area: aim; } .t-throw { grid-area: throw; } .bt-fight .t-jump { grid-area: jump; } .bt-fight .t-crouch { grid-area: crouch; } .t-reload { grid-area: reload; justify-self: center; } .t-heal { grid-area: heal; }
+.bt-touch .t-fire { grid-area: fire; width: var(--big); height: var(--big); background: rgb(163 43 34 / 0.82); box-shadow: inset 0 0 0 3px var(--bone); }
+.bt-touch .t-fire.down { background: var(--madder-lit); } .t-fire .ico { width: 44%; height: 44%; }
+.bt-touch .t-fire2 { position: absolute; left: calc(var(--sl) + 10px); top: 43%; background: rgb(163 43 34 / 0.7); }
+.t-aim.on { background: var(--bone); color: var(--ink); }
+.t-throw.poor { opacity: 0.55; }
+.bt-menu { position: absolute; left: calc(var(--sl) + 8px); top: calc(var(--st) + 6px); display: flex; gap: 6px; pointer-events: none; }
+.bt-menu .tbtn { width: 48px; height: 48px; border-radius: 8px; box-shadow: none; }
+
+.sk[data-touch] .compass { width: clamp(196px, 30vw, 380px); height: 36px; }
+.sk[data-touch] .bt-top { top: calc(var(--st) + 4px); gap: 2px; }
+.sk[data-touch] .zone-plate, .sk[data-touch] .far { font-size: max(12px, 0.86em); padding-block: 0 !important; line-height: calc(var(--lh) * 0.86); }
+.sk[data-touch] .notice { font-size: max(12px, 0.9em); padding: 0.1em 0.8em !important; line-height: calc(var(--lh) * 0.86); border-bottom-width: 3px; max-width: 42vw; }
+.sk[data-touch] .counts { flex-direction: column; gap: 3px; }
+.sk[data-touch] .counts > div { flex-direction: row; justify-content: space-between; gap: 0.45em; min-width: 0; padding: 0 0.5em; background: var(--plate); border-radius: 4px; }
+.sk[data-touch] .counts strong { font-size: 1.15em; line-height: 1.35; } .sk[data-touch] .counts dt { font-size: 12px; } .sk[data-touch] .counts dd { order: 0; }
+.sk[data-touch] .bt-corner { gap: 6px; }
+.sk[data-touch] .kills { top: calc(var(--st) + 60px); right: auto; left: calc(var(--sl) + 8px); align-items: flex-start; }
+.sk[data-touch] .kills li { font-size: 12px; line-height: 1.4; padding: 0 0.45em; gap: 0.35em; } .sk[data-touch] .kills .gun-art { width: 2.5em; }
+@media (max-height: 420px) { .sk[data-touch] .kills li:nth-last-child(n + 4) { display: none; } }
+
+.sk[data-touch] .bt-mid { --ring: max(19.5vh, 60px); }
+/* Inside the ring of noises, so that one never hides the other. */
+.sk[data-touch] .hurt { left: calc(var(--ring) * -0.76); top: calc(var(--ring) * -0.76); width: calc(var(--ring) * 1.52); height: calc(var(--ring) * 1.52); }
+.sk[data-touch] .cue b { transform-origin: center; width: 28px; height: 28px; left: -14px; top: -14px; } .sk[data-touch] .cue .ico { width: 18px; height: 18px; } .sk[data-touch] .cue::before { top: -27px; }
+.sk[data-touch] .doing { top: 33px; flex-direction: row; } .sk[data-touch] .doing .wheel-run { width: 32px; height: 32px; flex: none; } .sk[data-touch] .doing > .ico { top: 50%; left: 8px; margin-top: -8px; width: 16px; height: 16px; } .sk[data-touch] .doing > span { font-size: 12px; line-height: calc(var(--lh) * 0.85); }
+
+/* Weapon above health, in the middle: a tap on the weapon takes the next one. */
+.sk[data-touch] .bt-low { bottom: calc(var(--sb) + 8px); width: clamp(200px, 32vw, 380px); gap: 4px; }
+.sk[data-touch] .vitals { gap: 6px; } .sk[data-touch] .life { height: 14px; } .sk[data-touch] .life .num { font-size: 16px; width: 1.7em; } .sk[data-touch] .life::before, .sk[data-touch] .life i { left: 32px; } .sk[data-touch] .boost { height: 6px; margin-left: 32px; }
+.sk[data-touch] .armour { padding: 1px 4px 3px; } .sk[data-touch] .armour .ico { width: 18px; height: 18px; } .sk[data-touch] .armour b { bottom: 5px; right: 0; font-size: 12px; line-height: 1; min-width: 0.9em; padding: 0 0.1em; }
+/* Words and warnings take the place of the plates for a moment: there is no room for both above the sight. */
+.sk[data-touch] .bt-words { bottom: auto; top: calc(var(--st) + 41px); max-width: 45vw; }
+.sk[data-touch] .zone:has(.notice:not(.outside, [hidden])) > :is(.zone-plate, .far, .outside), .sk[data-touch] .zone:has(.outside:not([hidden])) > .far { display: none; }
+.sk[data-touch] .bt-top:has(~ .bt-words > :not([hidden])) .zone > * { display: none; }
+.sk[data-touch] .said, .sk[data-touch] .hint { font-size: max(12px, 0.88em); line-height: calc(var(--lh) * 0.9); padding-block: 0 !important; }
+.sk[data-touch] .weapon { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--sb) + 8px + 32px); }
+.sk[data-touch] .slots { display: none; }
+.sk[data-touch] .weapon button { pointer-events: auto; touch-action: none; min-height: 48px; }
+.sk[data-touch] .card-now { padding-top: 4px; background: var(--aj-edge) 0 0 / 8px 4px repeat-x, var(--plate); }
+.sk[data-touch] .in-hand { gap: 0.5em; padding: 0 0.6em !important; } .sk[data-touch] .in-hand .art { width: 72px; height: 27px; }
+.sk[data-touch] .rounds { min-width: 3.9em; gap: 0.25em; } .sk[data-touch] .rounds strong { font-size: 1.6em; } .sk[data-touch] .rounds .rest { font-size: max(12px, 0.9em); }
+.sk[data-touch] .fire-mode { min-width: 48px; font-size: max(12px, 0.85em); padding: 0 0.5em !important; }
+.sk[data-touch] .weapon button.down { background: var(--madder); }
+
+.sk[data-touch] .loot { left: auto; right: calc(var(--sr) + 10px + var(--ctl) + 12px); --ctl: clamp(48px, 14.2vh, 68px); top: auto; bottom: calc(var(--sb) + 8px + var(--ctl) * 2.32 + 22px); max-width: min(15em, 26vw); pointer-events: auto; touch-action: none; background: var(--gold); color: #24160a; padding: 0 0.7em 0 0.35em; gap: 0.4em; box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 3.5px #7a3d10; }
+.sk[data-touch] .loot .art { width: 36px; height: 22px; color: #24160a !important; } .sk[data-touch] .loot .art .ico { width: 22px; height: 22px; }
+.sk[data-touch] .loot .verb { display: none; } .sk[data-touch] .loot .name { font-size: max(12px, 0.88em); line-height: calc(var(--lh) * 0.78); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.sk[data-touch] .loot.down { background: var(--gold-lit); }
+
+.sk[data-touch] .air-low { bottom: calc(var(--sb) + 46px); } .sk[data-touch] .air-go { pointer-events: auto; touch-action: none; min-height: 56px; min-width: 13em; } .sk[data-touch] .air .tip { font-size: max(12px, 0.9em); line-height: calc(var(--lh) * 0.88); }
+.sk[data-touch] .height { top: 34%; height: 36%; --off: 24vw; } .sk[data-touch] .height strong { font-size: 1.15em; }
+.sk[data-touch] .watch { padding: 4px 8px; } .sk[data-touch] .bt-low:has(.watch:not([hidden])) { width: max-content; }
+
+/* Left-handed: everything for the busy thumb changes sides. */
+[data-hand='left'] .bt-fight { right: auto; left: calc(var(--sl) + 10px); grid-template: 'aim . .' auto 'jump fire heal' auto 'crouch reload throw' auto / var(--t) var(--big) var(--t); justify-items: start; }
+[data-hand='left'] .bt-touch .t-fire2 { left: auto; right: calc(var(--sr) + 10px); top: 46%; }
+.sk[data-touch][data-hand='left'] .loot { right: auto; left: calc(var(--sl) + 10px + var(--ctl) + 12px); }
+/* Upright, the rotate strip lies at the foot. */
+@media (orientation: portrait) and (max-width: 760px) { .sk:not([data-rotate='off']) .bt { bottom: 5.6em; } .sk[data-touch] .compass { width: 42vw; } }
+@media (orientation: portrait) and (max-width: 760px) {
+  .sk[data-touch] .bt-corner { flex-direction: column; align-items: flex-end; }
+  .sk[data-touch] .bt-top { top: calc(var(--st) + 60px); left: calc(var(--sl) + 8px); transform: none; align-items: flex-start; } .sk[data-touch] .zone { align-items: flex-start; } .sk[data-touch] .bt-words { top: calc(var(--st) + 150px); }
+  .sk[data-touch] .kills { top: calc(var(--st) + 190px); }
+  /* Weapon and health at the foot, the thumb buttons above them: nothing may cover the sight. */
+  .bt-fight { bottom: calc(var(--sb) + 104px); }
+  .sk[data-touch] .loot { --ctl: clamp(48px, 14.2vh, 68px); bottom: calc(var(--sb) + 104px + var(--ctl) * 3.32 + 24px); right: calc(var(--sr) + 10px); max-width: 39vw; } .sk[data-touch][data-hand='left'] .loot { left: calc(var(--sl) + 10px); }
+  .sk[data-touch] .air-low { max-width: 92vw; }
+}
+@media (max-height: 340px) { .sk[data-touch] .height { top: 26%; height: 30%; --off: 30vw; } }

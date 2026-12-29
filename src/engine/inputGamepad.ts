@@ -2,13 +2,22 @@ import type { InputAction } from './inputBindings';
 
 const DEAD_ZONE = 0.16;
 const TRIGGER_DEAD_ZONE = 0.05;
+/** How far a trigger must be pulled in a battle. */
+const PULL = 0.35;
+type Buttons = readonly (readonly [number, readonly InputAction[], string])[];
 /** Standard mapping. L3 is sprint on foot and horn in a vehicle. */
-const BUTTONS: readonly (readonly [number, readonly InputAction[], string])[] = [
+const BUTTONS: Buttons = [
   [0, ['jump'], 'A'], [2, ['interact'], 'X'], [3, ['enterExit'], 'Y'], [4, ['camera'], 'LB'], [8, ['map'], 'View'], [9, ['pause'], 'Menu'],
   [10, ['sprint', 'horn'], 'L3'], [11, ['crouch'], 'R3'], [12, ['phone'], 'D-pad up'], [13, ['photo'], 'D-pad down'], [14, ['lights'], 'D-pad left'], [15, ['radioNext'], 'D-pad right'],
 ];
 
-export const gamepadLabel = (action: string): string => BUTTONS.find(([, actions]) => (actions as readonly string[]).includes(action))?.[2] ?? '';
+/** X takes what lies in reach and reloads; the match ignores whatever is not possible. */
+const BATTLE_BUTTONS: Buttons = [
+  [0, ['jump'], 'A'], [2, ['interact', 'reload'], 'X'], [3, ['nextGun'], 'Y'], [4, ['camera'], 'LB'], [5, ['slot5'], 'RB'], [6, ['ads'], 'LT'], [7, ['fire'], 'RT'], [8, ['map'], 'View'], [9, ['pause'], 'Menu'],
+  [10, ['sprint'], 'L3'], [11, ['crouch'], 'R3'], [12, ['heal'], 'D-pad up'], [13, ['comms'], 'D-pad down'], [14, ['bag'], 'D-pad left'], [15, ['fireMode'], 'D-pad right'],
+];
+
+export const gamepadLabel = (action: string, battle = false): string => (battle ? BATTLE_BUTTONS : BUTTONS).find(([, actions]) => (actions as readonly string[]).includes(action))?.[2] ?? '';
 
 /** Radial dead zone, rescaled so motion starts at zero. Writes to `out`. */
 function readStick(x: number, y: number, out: { x: number; y: number }): void {
@@ -27,6 +36,7 @@ export class GamepadReader {
   /** True while the pad is being used in this poll. */
   active = false;
   readonly held = new Set<InputAction>();
+  battle = false;
   private readonly wasDown = new Uint8Array(16);
   /** The next poll only records which buttons are down. */
   private resync = true;
@@ -45,8 +55,8 @@ export class GamepadReader {
     this.throttle = this.trigger(pad, 7);
     this.active = this.move.x !== 0 || this.move.y !== 0 || this.look.x !== 0 || this.look.y !== 0 || this.brake > 0 || this.throttle > 0;
     this.held.clear();
-    for (const [index, actions] of BUTTONS) {
-      const down = pad.buttons[index]?.pressed ?? false;
+    for (const [index, actions] of this.battle ? BATTLE_BUTTONS : BUTTONS) {
+      const down = index === 6 || index === 7 ? this.trigger(pad, index) > PULL : pad.buttons[index]?.pressed ?? false;
       if (down) this.active = true;
       for (const action of actions) {
         if (down) this.held.add(action);

@@ -13,6 +13,8 @@ import bpy                                           # noqa: E402
 import numpy as np                                   # noqa: E402
 import kit                                           # noqa: E402  (adds the character toolkit to the path)
 from clean_save import save_blend                    # noqa: E402
+import arms                                          # noqa: E402
+import battle                                        # noqa: E402
 import bazaar                                        # noqa: E402
 import flora                                         # noqa: E402
 import living                                        # noqa: E402
@@ -26,7 +28,8 @@ MODELS, BLENDS, ATLAS = ROOT / 'game/assets/models', ROOT / 'assets/blender', RO
 SPECS = {  # preview colour, roughness, metallic; the game replaces these by name
     'M_Metal': ('#ffffff', .5, .3), 'M_MetalRust': ('#e0b090', .8, .2), 'M_MetalCorrugated': ('#d8d8d8', .6, .2), 'M_Wood': ('#ffffff', .8, 0), 'M_Fabric': ('#ffffff', .95, 0), 'M_Rubber': ('#ffffff', .92, 0),
     'M_Plastic': ('#ffffff', .45, 0), 'M_Brick': ('#c98a62', .9, 0), 'M_Concrete': ('#ffffff', .9, 0), 'M_Asphalt': ('#5a5854', .95, 0), 'M_Glass': ('#40484c', .1, 0), 'M_Dark': ('#8a8480', .95, 0),
-    'M_Emissive': ('#ffffff', .5, 0), 'M_Lettering': ('#ffffff', .6, 0), 'M_TailLight': ('#b8281e', .3, 0), 'M_Banner': ('#d8c49a', .8, 0), 'M_Billboard': ('#7fa2b8', .7, 0), 'M_Ajrak': ('#ffffff', .95, 0), 'M_Hide': ('#ffffff', .9, 0), 'M_Shutter': ('#9aa4a8', .6, .2), 'M_Bark': ('#b0a08c', .95, 0), 'M_Foliage': ('#ffffff', .85, 0)}
+    'M_Emissive': ('#ffffff', .5, 0), 'M_Lettering': ('#ffffff', .6, 0), 'M_TailLight': ('#b8281e', .3, 0), 'M_Banner': ('#d8c49a', .8, 0), 'M_Billboard': ('#7fa2b8', .7, 0), 'M_Ajrak': ('#ffffff', .95, 0), 'M_Hide': ('#ffffff', .9, 0), 'M_Shutter': ('#9aa4a8', .6, .2), 'M_Bark': ('#b0a08c', .95, 0), 'M_Foliage': ('#ffffff', .85, 0),
+    'M_Cloth': ('#ffffff', .9, 0), 'M_VehPaint': ('#ffffff', .35, 0)}
 PROPS = {
     'PROP_Billboard': street.billboard, 'PROP_BrickPile': market.brick_pile, 'PROP_Charpoy': market.charpoy, 'PROP_CrateStack': market.crate_stack, 'PROP_DrinkCrates': market.drink_crates,
     'PROP_FruitStall': market.fruit_stall, 'PROP_Handcart': market.handcart, 'PROP_ParkedBikes': rides.parked_bikes, 'PROP_SackPile': market.sack_pile, 'PROP_StreetBanner': street.street_banner,
@@ -35,13 +38,13 @@ PROPS = {
     'PROP_PlasticChair': market.plastic_chair, 'PROP_Table': market.table, 'PROP_ClothStall': market.cloth_stall, 'PROP_AjrakBundle': market.ajrak_bundle, 'PROP_Parcel': market.parcel,
     'PROP_CricketWicket': market.cricket_wicket, 'PROP_CanalBridge': street.canal_bridge, 'PROP_StringLights': street.string_lights,
     'PROP_BazaarRoof': bazaar.bazaar_roof_a, 'PROP_BazaarRoofB': bazaar.bazaar_roof_b, 'PROP_VegCart': bazaar.veg_cart, 'PROP_QingqiRow': bazaar.qingqi_row, 'PROP_PavingWork': bazaar.paving_work,
-    'PROP_HighwayGantry': bazaar.gantry, 'PROP_ShoeWall': bazaar.shoe_wall, **living.LIVING}
+    'PROP_HighwayGantry': bazaar.gantry, 'PROP_ShoeWall': bazaar.shoe_wall, **living.LIVING, **arms.ARMS, **battle.BATTLE_PROPS}
 FLORA = {'TREE_Acacia': flora.acacia, 'TREE_Neem': flora.neem, 'TREE_Palm': flora.palm, 'TREE_Banana': flora.banana, 'FLORA_Shrub': flora.shrub, 'FLORA_DryGrass': flora.drygrass,
          'CROP_Sugarcane': flora.sugarcane, 'CROP_Cotton': flora.cotton, 'CROP_Wheat': flora.wheat}
 LIMIT = {'PROP_UtilityPole': 120, 'PROP_StreetLight': 150, 'PROP_ParkedBikes': 1800,
-         'PROP_BazaarRoof': 520, 'PROP_BazaarRoofB': 520, 'PROP_VegCart': 1500, 'PROP_QingqiRow': 2400, 'PROP_PavingWork': 1500, 'PROP_HighwayGantry': 1500, 'PROP_ShoeWall': 1500}
-LIMIT_FAR = {'PROP_ParkedBikes': 200, 'PROP_QingqiRow': 260, **{f'PROP_{n}': 150 for n in ('BazaarRoof', 'BazaarRoofB', 'VegCart', 'PavingWork', 'HighwayGantry', 'ShoeWall')}}
-EMPTIES = {'PROP_StreetLight': {'FX_Light_01': (0, -1.8, 7.0)}}
+         'PROP_BazaarRoof': 520, 'PROP_BazaarRoofB': 520, 'PROP_VegCart': 1500, 'PROP_QingqiRow': 2400, 'PROP_PavingWork': 1500, 'PROP_HighwayGantry': 1500, 'PROP_ShoeWall': 1500, **arms.ARM_LIMIT, **battle.BATTLE_LIMIT}
+LIMIT_FAR = {'PROP_ParkedBikes': 200, 'PROP_QingqiRow': 260, **{f'PROP_{n}': 150 for n in ('BazaarRoof', 'BazaarRoofB', 'VegCart', 'PavingWork', 'HighwayGantry', 'ShoeWall')}, **battle.BATTLE_FAR}
+EMPTIES = {'PROP_StreetLight': {'FX_Light_01': (0, -1.8, 7.0)}, **arms.ARM_EMPTIES}
 
 
 def limit(name):

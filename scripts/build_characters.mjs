@@ -2,7 +2,8 @@
 import { writeFileSync } from 'node:fs';
 
 const FPS = 20;
-const LOOPS = new Set(['idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'wave', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bat_wait']);
+const LOOPS = new Set(['idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'wave', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bat_wait',
+  'gun_idle', 'gun_walk', 'gun_run', 'gun_sprint', 'gun_aim', 'gun_aim_walk', 'gun_crouch', 'gun_crouch_walk', 'heal', 'skydive', 'chute']);
 
 export async function buildCharacters(k) {
   const animDoc = await k.io.read(`${k.MODELS}CHAR_anims.glb`), root = animDoc.getRoot(), skin = root.listSkins()[0], joints = skin.listJoints(), names = joints.map((j) => j.getName());

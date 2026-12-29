@@ -56,10 +56,32 @@
 | [772236](https://freesound.org/s/772236/) | Old big Toyota car idle | chiliwau | `car_idle` |
 | [885371](https://freesound.org/s/885371/) | Car horn | ForBrighterWorld24 | `horn_car` |
 
+**Surfaces:** photographed materials from [Poly Haven](https://polyhaven.com), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recoloured, evened out and resized by `scripts/tools/make_scans.py`.
+
+| Material | Author | Used for |
+|---|---|---|
+| [Factory Brick](https://polyhaven.com/a/factory_brick) | Rob Tuytel | red and plain brick |
+| [Brick Wall 09](https://polyhaven.com/a/brick_wall_09) | Rob Tuytel, Matterfield | ochre brick |
+| [White Plaster 02](https://polyhaven.com/a/white_plaster_02) | Rob Tuytel | plaster |
+| [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | Amal Kumar | white plaster |
+| [Dirty Concrete](https://polyhaven.com/a/dirty_concrete) | Rob Tuytel | concrete |
+| [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) | Rob Tuytel | roofs |
+| [Double Brick Floor](https://polyhaven.com/a/double_brick_floor) | Dimitrios Savva | paving |
+| [Worn Asphalt](https://polyhaven.com/a/worn_asphalt) | Amal Kumar | roads |
+| [Dirt Floor](https://polyhaven.com/a/dirt_floor) | eye-candy.xyz | earth |
+| [Brown Mud Dry](https://polyhaven.com/a/brown_mud_dry) | Rob Tuytel | fields |
+| [Painted Metal Shutter](https://polyhaven.com/a/painted_metal_shutter) | Dario Barresi, Rico Cilliers, Charlotte Baglioni | shutters |
+| [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel | rusty metal |
+| [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) | Jenelle van Heerden, Dimitrios Savva | corrugated iron |
+| [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers | wood |
+| [Rough Linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers | cloth |
+
+**Clouds:** [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Greg Zaal and Jarod Guest, [Kloofendal Overcast (Pure Sky)](https://polyhaven.com/a/kloofendal_overcast_puresky) by Greg Zaal, both Poly Haven, CC0 1.0. Reduced to cloud shapes by `scripts/tools/make_sky.py`.
+
 **Typefaces:** Anton, Noto Sans, Noto Sans Arabic, Noto Nastaliq Urdu, SIL Open Font Licence 1.1 (licence texts in `public/fonts`).
 
 **Software in the game:** three.js, MIT licence, © three.js authors.
 
-**Made for this game:** all 3D models, textures, the remaining sound effects and the songs of Sakrand Folk 96. The other photos in the reference pack were studied, not shipped.
+**Made for this game:** all 3D models, the other textures, the remaining sound effects and the songs of Sakrand Folk 96. The other photos in the reference pack were studied, not shipped.
 
 The people and events are invented. No Rockstar or GTA assets, names, music or code are used.

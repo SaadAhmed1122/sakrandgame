@@ -132,7 +132,7 @@ def measure(acts):
         print(f'{c:12s} {T:4.2f} {S[:, :, 2].min():7.3f} {S[:, :, 2].max():7.3f} {loop:8.1f}   {slip}')
         if c not in ('sit', 'sit_talk', 'drive', 'ride', 'jump', 'fall'):
             bad += [(c, 'below ground')] if S[:, :, 2].min() < -.025 else []
-        if c not in ('jump', 'knockdown', 'get_up', 'bowl'):
+        if c not in ('jump', 'knockdown', 'get_up', 'bowl', 'gun_jump', 'out'):
             bad += [(c, 'loop does not close')] if loop > 1.0 else []
     bpy.data.objects.remove(arm)
     print('MOTION PROBLEMS:', bad or 'none')

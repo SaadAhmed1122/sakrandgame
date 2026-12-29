@@ -47,10 +47,10 @@ export class InstancePool {
     this.count++;
   }
 
-  /** Which two rows of the bone texture the instance pushed last shows, and the mix of the two. */
-  pose(rowA: number, rowB: number, mix: number): void {
+  /** Which two rows of the bone texture the instance pushed last shows, the mix of the two, and how far the upper body bends up. */
+  pose(rowA: number, rowB: number, mix: number, bend = 0): void {
     const o = this.instAt + (this.count - 1) * this.instStep + 4;
-    this.inst[o] = rowA; this.inst[o + 1] = rowB; this.inst[o + 2] = mix;
+    this.inst[o] = rowA; this.inst[o + 1] = rowB; this.inst[o + 2] = mix; this.inst[o + 3] = bend;
   }
 
   end(): void {

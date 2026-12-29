@@ -5,7 +5,7 @@ A pose is a dict. Angles are degrees. Rotations are (lean forward, roll to the l
 import math
 import numpy as np
 from meshkit import A, catmull, rot, ss, unit
-from rig import ANK, BONES, ELB, HEEL, HIP, KNE, ORDER, SHO, TOE, WRI, mirror
+from rig import ANK, BONES, ELB, FORE_DIR, HIP, KNE, ORDER, SHO, WRI, mirror
 
 FPS = 60
 KEY_STEP = 2                          # linear keys every 2 frames at 60 fps = 30 keys per second
@@ -59,6 +59,53 @@ for _s, _m in (('L', lambda v: v), ('R', mirror)):
     REST_F['LowerLeg_' + _s] = frame(_m(ANK) - _m(KNE), FWD)
 
 
+# ---- a weapon in both hands ----
+# Weapon frame at rest: barrel along -Y, up +Z, origin in the middle of the pistol grip. The palms lie on a line parallel to the barrel.
+PALM = {'L': A([.476, -.022, .866]), 'R': A([-.476, -.022, .866])}      # hand points of src/render/held.ts, resting body
+PALM_R = A([-.022, 0, 0])
+FORE_END = (-.022, -.30, 0)                                            # left palm on the fore-end
+UNDER = (*FORE_END, -.72, -.66, .10, .66, -.72, 0)                     # palm place, direction of the fingers, direction of the thumb
+
+
+def hand_frame(d, t):
+    d = unit(d)
+    t = unit(A(t, float) - (A(t, float) @ d) * d)
+    return np.column_stack([d, t, np.cross(t, d)])
+
+
+HAND0 = {'L': hand_frame(FORE_DIR, FWD), 'R': hand_frame(mirror(FORE_DIR), FWD)}
+HOLD_R = hand_frame((.10, -.98, .10), (0, .10, .98)) @ HAND0['R'].T   # right hand around the grip, the same in every clip
+
+
+# Weapon in the resting right hand: weapon matrix = matrix of Hand_R x (GUN_R | GUN_AT). Holds in every gun clip, also while reloading.
+GUN_R = HOLD_R.T
+GUN_AT = PALM['R'] - GUN_R @ PALM_R
+
+
+def gun_frame(g):
+    """(x, y, z, turn left, muzzle up, roll left) -> rotation of the weapon."""
+    return rot('z', g[3]) @ rot('x', -g[4]) @ rot('y', g[5])
+
+
+def palm_goal(p, s):
+    """Global rotation of a hand that holds the weapon, and where its wrist must be."""
+    g, R = A(p['gun'][:3], float), gun_frame(p['gun'])
+    if s == 'R':
+        at, D = PALM_R, R @ HOLD_R
+    else:
+        lh = A(p['lh'], float)
+        at, D = lh[:3], R @ hand_frame(lh[3:6], lh[6:9]) @ HAND0['L'].T
+    return D, g + R @ at - D @ (PALM[s] - HEAD['Hand_' + s])
+
+
+def twist_about(R, ax):
+    """Degrees that R turns about ax."""
+    c = np.trace(R) + 1
+    v = A([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]) @ ax
+    a = math.degrees(2 * math.atan2(v, c)) if c > 1e-9 else 180.0
+    return (a + 180) % 360 - 180
+
+
 def grounded(p):
     return p['foot_l'][2] > .04 and p['foot_r'][2] > .04
 
@@ -90,6 +137,9 @@ def solve(p):
         sho = X['UpperArm_' + s]
         a = p['arm_' + q]
         tgt = p.get('hand_' + q)
+        held = palm_goal(p, s) if 'gun' in p else None
+        if held:
+            tgt = held[1]
         if tgt is not None:
             pole = D['Chest'] @ unit(A([-sg * a[1] / 60, -1, a[0] / 60 + .25]))
             elb, wri, over['arm' + s] = two_bone(sho, A(tgt, float), A1, A2, -pole)
@@ -112,6 +162,9 @@ def solve(p):
         hand = rot(d2, sg * a[4]) @ base
         ax = unit(np.cross(d2, hand @ A([sg * 1., 0, 0])))
         D['Hand_' + s] = rot(ax, a[5]) @ hand
+        if held:
+            D['Hand_' + s] = held[0]
+            D['LowerArm_' + s] = rot(d2, .5 * twist_about(held[0] @ base.T, d2)) @ base
         place('LowerArm_' + s)
         place('Hand_' + s)
         place('UpperLeg_' + s)

@@ -1,14 +1,14 @@
-import type { CityService, SaveService, SettingsService, SimulationApi } from '../../core/contracts';
+import type { CityService, CollisionService, SaveService, SettingsService, SimulationApi } from '../../core/contracts';
 import type { I18n } from './i18n';
 import type { ScreenManager } from './manager';
 
-export type UiAction = 'pause' | 'map' | 'phone' | 'camera' | 'photo' | 'answer' | 'nextTrack';
-export type TouchPress = 'jump' | 'interact' | 'enterExit' | 'lights' | 'radioNext' | 'crouch';
+export type UiAction = 'pause' | 'map' | 'phone' | 'camera' | 'photo' | 'answer' | 'nextTrack' | 'bag' | 'comms';
+export type TouchPress = 'jump' | 'interact' | 'enterExit' | 'lights' | 'radioNext' | 'crouch' | 'reload' | 'fireMode' | 'heal' | 'slot1' | 'slot2' | 'slot3' | 'slot4' | 'slot5' | 'nextGun';
 
 /** Written by the touch UI, read by the engine's InputManager. */
 export interface TouchState {
   moveX: number; moveY: number; steer: number; throttle: number; brake: number;
-  handbrake: boolean; horn: boolean; sprint: boolean;
+  handbrake: boolean; horn: boolean; sprint: boolean; fire: boolean; ads: boolean;
   addLook(dx: number, dy: number): void;
   press(action: TouchPress): void;
   tap(action: UiAction): void;
@@ -28,6 +28,8 @@ export interface UiInput {
 export interface UiDeps {
   root: HTMLElement; city: CityService; settings: SettingsService; saves: SaveService; input: UiInput;
   sim(): SimulationApi | null;
+  /** Walls for the ring of sounds in a battle. Without it everything is heard as in the open. */
+  collision?: CollisionService;
   /** Where on the screen the space above a person's head is, in CSS pixels. Null when it is out of view. */
   overHead?(actor: number): { x: number; y: number } | null;
 }
