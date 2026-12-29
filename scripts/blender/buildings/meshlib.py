@@ -221,7 +221,7 @@ class Builder:
     # ---- walls -------------------------------------------------------
     def wall(self, x0, x1, z0, z1, y, mat, col=1.0, holes=(), depth=.2, back=False, rcol=None, low=True):
         """Wall facing -Y with openings (x0, x1, z0, z1[, 'rect'|'arch'|'point']); reveals go back by depth.
-        LOD1 gets one plain quad with dark panes instead of the openings."""
+        LOD1 gets one plain quad with panes instead of the openings: dark glass, or planks for a door."""
         if low and self.low not in self.out:
             with self.lod1():
                 self.face([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], mat, col)
@@ -229,7 +229,9 @@ class Builder:
                     self.face([(x1, y + depth, z0), (x0, y + depth, z0), (x0, y + depth, z1), (x1, y + depth, z1)], mat, col)
                 for h in holes:
                     if (h[1] - h[0]) * (h[3] - h[2]) > .4:
-                        self.face([(h[0], y - .03, h[2]), (h[1], y - .03, h[2]), (h[1], y - .03, h[3]), (h[0], y - .03, h[3])], "M_Glass")
+                        door = h[2] < .3 and h[1] - h[0] < 1.3
+                        self.face([(h[0], y - .03, h[2]), (h[1], y - .03, h[2]), (h[1], y - .03, h[3]), (h[0], y - .03, h[3])],
+                                  "M_Wood" if door else "M_Glass", [.75, .75, .45, .45] if door else 1.0)
         xs = sorted({x0, x1, *(h[0] for h in holes), *(h[1] for h in holes)})
         for a, b in zip(xs, xs[1:]):
             inside = sorted((h[2], h[3]) for h in holes if h[0] <= a + 1e-6 and h[1] >= b - 1e-6)

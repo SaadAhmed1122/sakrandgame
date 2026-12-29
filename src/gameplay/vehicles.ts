@@ -41,7 +41,7 @@ export class Vehicles {
     const rng = this.w.rng;
     v.id = this.w.nextId(); v.type = type; v.spec = VEHICLES[type]; v.role = role;
     v.paint = rng.int(PALETTE.paints); v.variant = rng.int(64);
-    v.speed = v.steer = v.wheelSpin = v.loaded = v.passengers = v.restTime = v.stalled = v.hitCooldown = v.hornTime = v.age = 0;
+    v.speed = v.steer = v.wheelSpin = v.swayPitch = v.swayRoll = v.loaded = v.passengers = v.restTime = v.stalled = v.hitCooldown = v.hornTime = v.age = 0;
     v.lights = v.braking = v.beacon = v.horn = v.honked = v.taken = v.parked = false;
     v.health = 1; v.fuel = rng.range(0.35, 0.95); v.driver = null; v.owned = null; v.spot = -1; v.body = null;
     v.controls.throttle = v.controls.brake = v.controls.steer = 0; v.controls.handbrake = false;
@@ -92,7 +92,7 @@ export class Vehicles {
     this.useOwnPose(v);
     copyPose(pose, v.pose);
     if (trailer && v.trailer) copyPose(trailer, v.trailer);
-    v.speed = 0; v.steer = 0;
+    v.speed = 0; v.steer = 0; v.swayPitch = 0; v.swayRoll = 0;
   }
 
   /** Nearest vehicle to a point within `range`, measured to its body. */
@@ -159,7 +159,7 @@ export class Vehicles {
     const limit = isPlayer && v.fuel <= 0 ? 5 : damaged;
     if (body.speed > limit) c.throttle = 0;
     const hit = body.step(c, this.grip(v));
-    v.speed = body.speed; v.steer = body.steer; v.wheelSpin = body.wheelSpin;
+    v.speed = body.speed; v.steer = body.steer; v.wheelSpin = body.wheelSpin; v.swayPitch = body.swayPitch; v.swayRoll = body.swayRoll;
     v.braking = c.brake > 0.05 || (c.handbrake && Math.abs(v.speed) > 0.5);
     if (hit) this.damage(v, hit.impulse / this.massOf(v), hit.x, hit.z, isPlayer);
     v.restTime = Math.abs(v.speed) < REST_SPEED ? v.restTime + dt : 0;

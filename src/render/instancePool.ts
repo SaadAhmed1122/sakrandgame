@@ -7,6 +7,7 @@ export class InstancePool {
   private readonly inst: Float32Array;
   private readonly instAttr: THREE.InstancedBufferAttribute;
   count = 0;
+  private ids: Int32Array | null = null; private from = Infinity;
 
   constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly capacity: number) {
     const g = new THREE.BufferGeometry();
@@ -42,6 +43,31 @@ export class InstancePool {
     if (!this.count) return;
     im.clearUpdateRanges(); im.addUpdateRange(0, this.count * 16); im.needsUpdate = true;
     this.instAttr.clearUpdateRanges(); this.instAttr.addUpdateRange(0, this.count * 4); this.instAttr.needsUpdate = true;
+  }
+
+  /**
+   * For things that never move: `id` names the instance, and a slot that already holds it is left alone. Finish with endFixed().
+   * Rewriting unchanged lists every frame halved the frame rate on phones with a Mali graphics chip.
+   */
+  pushFixed(id: number, src: ArrayLike<number>, offset: number, a: number, b: number, c: number, d: number): void {
+    this.ids ??= new Int32Array(this.capacity).fill(-1);
+    const n = this.count;
+    if (n >= this.capacity) return;
+    if (this.ids[n] === id) { this.count++; return; }
+    this.ids[n] = id;
+    if (n < this.from) this.from = n;
+    this.push(src, offset, a, b, c, d);
+  }
+
+  /** Uploads from the first changed slot on. Three.js clears the ranges after the upload, so none is lost when a frame is not drawn. */
+  endFixed(): void {
+    const im = this.mesh.instanceMatrix, n = this.count - this.from;
+    this.mesh.count = this.count; this.mesh.visible = this.count > 0;
+    if (n > 0) {
+      im.addUpdateRange(this.from * 16, n * 16); im.needsUpdate = true;
+      this.instAttr.addUpdateRange(this.from * 4, n * 4); this.instAttr.needsUpdate = true;
+    }
+    this.from = Infinity;
   }
 
   dispose(): void { this.mesh.geometry.dispose(); this.mesh.dispose(); }

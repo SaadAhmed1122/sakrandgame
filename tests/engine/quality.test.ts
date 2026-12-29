@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QUALITY } from '../../src/data/quality';
-import { PerformanceGuard } from '../../src/render/quality';
+import { chooseQuality, PerformanceGuard } from '../../src/render/quality';
 
 const seconds = (g: PerformanceGuard, fps: number, s: number): void => { for (let i = 0; i < fps * s; i++) g.sample(1 / fps); };
 
@@ -12,12 +12,12 @@ describe('performance guard', () => {
 
   it('gives up pixels first and model detail only at the lowest resolution', () => {
     const g = make();
-    seconds(g, 30, 3); expect(g.current).toBeLessThan(1); expect(g.detail).toBe(1);
-    seconds(g, 30, 30); expect(g.current).toBeCloseTo(0.55); expect(detail).toEqual([0.7, 0.45]);
+    seconds(g, 30, 4); expect(g.current).toBeLessThan(1); expect(g.detail).toBe(1);
+    seconds(g, 30, 30); expect(g.current).toBeCloseTo(0.7); expect(detail).toEqual([0.7, 0.45]);
   });
   it('restores model detail first and then the resolution, after a calm spell', () => {
     const g = make(); seconds(g, 30, 30);
-    seconds(g, 60, 5); expect(g.detail).toBe(0.45);
+    seconds(g, 60, 3); expect(g.detail).toBe(0.45);
     seconds(g, 60, 120); expect(g.detail).toBe(1); expect(g.current).toBe(1);
   });
   it('waits longer after every step up that was too much, so quality does not swing', () => {
@@ -25,6 +25,13 @@ describe('performance guard', () => {
     for (let i = 0; i < 400; i++) { seconds(g, g.detail > 0.6 ? 30 : 60, 1.6); const now = g.detail + g.current; if (now !== last) changes++; last = now; }
     expect(changes).toBeLessThan(22);
   });
+  it('keeps the picture sharp through short stutters', () => {
+    const g = make();
+    for (let i = 0; i < 20; i++) { seconds(g, 60, 3); g.sample(0.15); g.sample(0.2); g.sample(0.09); }
+    expect(g.current).toBe(1);
+    seconds(g, 30, 1.6); seconds(g, 60, 3); expect(g.current).toBe(1);
+  });
+  it('still reacts when every frame is very long', () => { const g = make(); seconds(g, 10, 40); expect(g.current).toBeLessThan(1); });
   it('ignores a single long pause', () => { const g = make(); g.sample(4); g.sample(3); expect(g.current).toBe(1); });
 });
 
@@ -35,5 +42,20 @@ describe('quality levels', () => {
       expect(q.pixelCap).toBeGreaterThanOrEqual(p.pixelCap); expect(q.city.lod1).toBeGreaterThan(p.city.lod1); expect(q.density).toBeGreaterThan(p.density);
       expect(q.city.far).toBeGreaterThanOrEqual(q.fogReach);
     }
+  });
+});
+
+describe('first quality level', () => {
+  it('gives iPhones the medium level although Safari hides their real core count', () => {
+    for (const cores of [2, 4]) expect(chooseQuality({ touch: true, gpu: 'Apple GPU', cores, memory: 4 })).toBe('medium');
+  });
+  it('keeps weak phones and software drawing on low', () => {
+    expect(chooseQuality({ touch: true, gpu: 'Mali-G52 MC2', cores: 8, memory: 4 })).toBe('low');
+    expect(chooseQuality({ touch: true, gpu: 'Adreno (TM) 740', cores: 8, memory: 2 })).toBe('low');
+    expect(chooseQuality({ touch: false, gpu: 'Google SwiftShader', cores: 16, memory: 8 })).toBe('low');
+  });
+  it('keeps strong Android phones on medium and Apple computers on high', () => {
+    expect(chooseQuality({ touch: true, gpu: 'Adreno (TM) 740', cores: 8, memory: 8 })).toBe('medium');
+    expect(chooseQuality({ touch: false, gpu: 'Apple M2', cores: 8, memory: 8 })).toBe('high');
   });
 });

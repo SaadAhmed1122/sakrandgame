@@ -22,7 +22,7 @@ if (people) scene.add(people.group);
 /** A parade of every vehicle and character in front of the camera. */
 function parade(x: number, z: number, yaw: number): SimView {
   const at = (r: number, f: number): [number, number] => [x + Math.sin(yaw) * f - Math.cos(yaw) * r, z + Math.cos(yaw) * f + Math.sin(yaw) * r];
-  const vehicles = VEHICLE_IDS.map((type, i): VehicleView => { const [vx, vz] = at((i - 4) * 4, 17 + (i % 2) * 2); return { id: i + 1, type, paint: i, variant: i, pose: makePose(vx, 0, vz, yaw + 2.6), trailer: null, loaded: 1, speed: 0, steer: 0.3, wheelSpin: 0, lights: true, braking: true, beacon: true, horn: false, health: 1, driver: i % 2 ? 'man_a' : 'vendor', passengers: 1, parked: false }; });
+  const vehicles = VEHICLE_IDS.map((type, i): VehicleView => { const [vx, vz] = at((i - 4) * 4, 17 + (i % 2) * 2); return { id: i + 1, type, paint: i, variant: i, pose: makePose(vx, 0, vz, yaw + 2.6), trailer: null, loaded: 1, speed: 0, steer: 0.3, wheelSpin: 0, swayPitch: 0, swayRoll: 0, lights: true, braking: true, beacon: true, horn: false, health: 1, driver: i % 2 ? 'man_a' : 'vendor', passengers: 1, parked: false }; });
   const npcs = [...CHARACTER_IDS, ...CHARACTER_IDS].map((char, i): NpcView => { const [px, pz] = at((i % 13 - 6) * 1.05, i < 13 ? 6 : 9.5); return { id: 100 + i, char, cloth: i * 3, pose: makePose(px, 0, pz, yaw + Math.PI), anim: ANIMATIONS[i % ANIMATIONS.length]!, animRate: 1, visible: true, carrying: null }; });
   return { vehicles, npcs, player: { ...npcs[0]!, visible: false, vehicleId: null, stamina: 1, health: 1, onFoot: true }, markers: [], hud: null as never, clock: null as never };
 }
@@ -31,7 +31,7 @@ const api = {
   parade(x: number, y: number, tx: number, ty: number, night = 0): object {
     api.view(x, y, 1.7, tx, ty, 1.2, night);
     const view = parade(x, -y, Math.atan2(tx - x, y - ty));
-    world.vehicles.update(view, 1, camera); people?.update(view, 1, 0.4, camera, world.vehicles);
+    world.vehicles.update(view, 1, camera, world.contact); people?.update(view, 1, 0.4, camera, world.vehicles, world.contact);
     world.render(renderer, camera, camera.position.x, camera.position.z);
     return { calls: renderer.info.render.calls };
   },

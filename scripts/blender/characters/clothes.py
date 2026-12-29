@@ -1,10 +1,10 @@
 """Kameez, shirt, sleeves, shalwar, waistcoat, collar, shawl and dupatta. Reference height 1.75 m."""
 import math
 import numpy as np
-from meshkit import A, catmull, lin, ss, unit
+from meshkit import A, catmull, lin, snap_edge, ss, unit
 from rig import ANK, ARM_DIR, ELB, FORE_DIR, HAND_L, HIP, KNE, LO_L, SHO, UP_L, WRI, mirror, w_arm, w_leg, w_trunk
 
-NC = 24
+NC = 36
 EXP = 2.35
 # z: half width, front depth, back depth, centre y
 MAN = {1.475: (.060, .054, .058, .026), 1.455: (.078, .064, .072, .026), 1.430: (.128, .082, .092, .024), 1.395: (.176, .098, .104, .022),
@@ -19,11 +19,11 @@ SHIRT = {1.475: (.060, .054, .058, .026), 1.455: (.078, .064, .072, .026), 1.430
          1.335: (.190, .114, .112, .018), 1.255: (.186, .122, .108, .014), 1.15: (.172, .118, .100, .012), 1.04: (.166, .116, .102, .010),
          .975: (.168, .116, .106, .008), .935: (.164, .112, .104, .008)}
 TROUSER_TOP = {.96: (.164, .112, .106, .008), .90: (.176, .118, .122, .008), .84: (.182, .118, .126, .008), .80: (.184, .116, .124, .008)}
-ROWS_LONG = [1.475, 1.430, 1.395, 1.335, 1.255, 1.15, 1.04, .94, .82, .70, .59]
-ROWS_SHIRT = [1.475, 1.430, 1.395, 1.335, 1.255, 1.15, 1.04, .935]
+ROWS_LONG = [1.475, 1.453, 1.430, 1.413, 1.395, 1.365, 1.335, 1.295, 1.255, 1.20, 1.15, 1.095, 1.04, .94, .82, .70, .59]
+ROWS_SHIRT = [1.475, 1.453, 1.430, 1.413, 1.395, 1.365, 1.335, 1.295, 1.255, 1.15, 1.04, .935]
 LEFT = NC // 4
 RIGHT = 3 * NC // 4
-HW = 2                                    # armhole half width in columns
+HW = 3                                    # armhole half width in columns
 
 
 def section(tab, z, n=NC, grow=0.0, belly=0.0):
@@ -329,7 +329,7 @@ def cloth_shell(m, P, zs, sh, field, off, mat, col, rows, uvs=1.0, soft=.02, sin
     idx = [i for i, z in enumerate(zs) if lo <= z <= hi]
     G = np.zeros((len(idx), NC))
     Q = np.zeros((len(idx), NC, 3))
-    N = P / np.linalg.norm(P * A([1, 1, 0]), axis=2, keepdims=True)
+    B = np.zeros((len(idx), NC, 3))
     for i, r in enumerate(idx):
         for c in range(NC):
             p = P[r, c]
@@ -339,16 +339,21 @@ def cloth_shell(m, P, zs, sh, field, off, mat, col, rows, uvs=1.0, soft=.02, sin
                     q = P[r - 1, c]
                     if q[2] <= h:
                         G[i, c] = -1
-                        Q[i, c] = Q[i - 1, c]
+                        B[i, c] = B[i - 1, c]
                         continue
                     p = q + (p - q) * (q[2] - h) / (q[2] - p[2])
                     p[2] = h + 1e-5
-            G[i, c] = field(p)
+            G[i, c], B[i, c] = field(p), p
+    raw = G.copy()
+    B, G = snap_edge(B, G)
+    for i in range(len(idx)):
+        for c in range(NC):
+            p = B[i, c]
             up = .75 * float(ss(p[2], 1.37, 1.44))
             n = unit(A([p[0], (p[1] - .01) * 1.5, 0]) / (np.linalg.norm(p[:2]) + 1e-6) + A([0, 0, up]))
             k = float(ss(G[i, c], -.003, soft))
             Q[i, c] = p + n * (-sink + (sink + off(p)) * k)
-    mask = [[max(G[i, c], G[i + 1, c], G[i, (c + 1) % NC], G[i + 1, (c + 1) % NC]) > 0 and not (holes and hole_face(zs, idx[i], c)) for c in range(NC)] for i in range(len(idx) - 1)]
+    mask = [[max(raw[i, c], raw[i + 1, c], raw[i, (c + 1) % NC], raw[i + 1, (c + 1) % NC]) > 0 and not (holes and hole_face(zs, idx[i], c)) for c in range(NC)] for i in range(len(idx) - 1)]
     S = A([[sh[r, c] for c in range(NC)] for r in idx])
     C = tint(1 + (S - 1) * .8 - shade, col)
     W = [[w_trunk(P[r, c]) for c in range(NC)] for r in idx]
@@ -368,14 +373,15 @@ def waistcoat_field(sp):
         v = 1.0
         if y < 0:
             gap = .012 + .055 * float(ss(z, 1.24, 1.46))
-            v = ax - gap if sp.get('vest_open') or z > 1.25 else .05
-        return min(v * 1.2, 1.462 - z, 1 if z >= hem else -1)
+            v = ax - gap if sp.get('vest_open') else max(ax - gap, (1.26 - z) * .6)
+        arm = max((math.hypot((y - .020) / .092, (z - 1.340) / .100) - 1) * .07, .158 - ax)      # round armhole below a broad shoulder
+        return min(v * 1.2, arm, 1.462 - z, 1 if z >= hem else -1)
     return field
 
 
 def build_waistcoat(m, sp, zs, P, sh):
     field = waistcoat_field(sp)
-    cloth_shell(m, P, zs, sh, field, lambda p: .013 - .008 * float(ss(abs(p[0]), .12, .17) * ss(p[2], 1.32, 1.39)), 'M_ClothTrim', sp['vest'], (.81, 1.476), soft=.012, holes=True, hem=lambda p: .90)
+    cloth_shell(m, P, zs, sh, field, lambda p: .013 - .008 * float(ss(abs(p[0]), .12, .17) * ss(p[2], 1.32, 1.39)), 'M_ClothTrim', sp['vest'], (.81, 1.476), soft=.012, hem=lambda p: .90)
     if not sp.get('vest_open'):
         for k in (1.20, 1.13, 1.06, .99):
             y = front_y(P, zs, 0, k) - .0155
@@ -435,7 +441,7 @@ def build_dupatta(m, sp, zs, P):
     rng = np.random.default_rng(sp['seed'] + 21)
     ph = rng.random() * 6
     # local height, opening half angle, growth over the skull, then shoulder rows given by half width, front, back
-    headr = [(.231, 60, .010), (.212, 42, .017), (.170, 46, .017), (.120, 58, .018), (.065, 60, .019), (.005, 45, .023)]
+    headr = [(.243, 60, .001), (.238, 56, .018), (.216, 42, .023), (.170, 46, .017), (.120, 58, .018), (.065, 60, .019), (.005, 45, .023)]
     for i, (z, op, gr) in enumerate(headr):
         w, f, b = head_ring(z, gr)
         row, sh = [], []
@@ -452,7 +458,7 @@ def build_dupatta(m, sp, zs, P):
         rows.append(row)
         W.append([w_spine(p[2] + .05) for p in row])
         S.append(sh)
-    tab = {1.455: (.100, .082, .098, .022), 1.425: (.150, .102, .116, .022), 1.385: (.200, .124, .128, .020), 1.32: (.226, .150, .134, .014), 1.25: (.232, .168, .134, .012), 1.17: (.230, .166, .130, .012)}
+    tab = {1.455: (.122, .092, .108, .022), 1.425: (.172, .110, .124, .022), 1.385: (.212, .130, .134, .020), 1.32: (.230, .152, .137, .014), 1.25: (.232, .168, .134, .012), 1.17: (.230, .166, .130, .012)}
     drop = [1.45, 1.395, 1.30, 1.19]
     for i, z in enumerate(drop):
         zk = sorted(tab)

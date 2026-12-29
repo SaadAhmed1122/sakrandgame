@@ -281,3 +281,18 @@ describe('cost', () => {
     expect(micros).toBeLessThan(25);
   });
 });
+
+describe('body sway', () => {
+  it('is the whole tilt on flat ground, so wheels drawn without it stay level', () => {
+    const v = spawn('sedan');
+    run(v, 4, drive({ throttle: 1 })); run(v, 0.4, drive({ brake: 1, steer: 1 }));
+    expect(v.swayPitch).toBeGreaterThan(0.02);
+    expect(Math.abs(v.swayRoll)).toBeGreaterThan(0.005);
+    expect(v.pose.pitch - v.swayPitch).toBeCloseTo(0, 5); expect(v.pose.roll - v.swayRoll).toBeCloseTo(0, 5);
+  });
+  it('leaves out the lean of a motorbike, whose wheels lean with it', () => {
+    const v = spawn('motorbike');
+    run(v, 3, drive({ throttle: 1 })); run(v, 1, drive({ throttle: 0.5, steer: 1 }));
+    expect(Math.abs(v.pose.roll)).toBeGreaterThan(0.1); expect(v.swayRoll).toBe(0);
+  });
+});

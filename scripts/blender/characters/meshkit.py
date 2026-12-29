@@ -57,6 +57,24 @@ def catmull(xs, table, x):
     return ((2 * t**3 - 3 * t**2 + 1) * T[i] + (t**3 - 2 * t**2 + t) * m0 + (-2 * t**3 + 3 * t**2) * T[i + 1] + (t**3 - t**2) * m1)
 
 
+def snap_edge(P, F):
+    """Slides the first points outside a garment (F < 0) onto its true outline, so it is cut along a curve and not along the grid.
+    Columns wrap around. Returns new points and field."""
+    Q, G = P.copy(), F.copy()
+    nr, nc = F.shape
+    for r in range(nr):
+        for c in range(nc):
+            if F[r, c] >= 0:
+                continue
+            for ring in (((0, 1), (0, -1), (1, 0), (-1, 0)), ((1, 1), (1, -1), (-1, 1), (-1, -1))):
+                hits = [(r + i, (c + j) % nc) for i, j in ring if 0 <= r + i < nr and F[r + i, (c + j) % nc] > 0]
+                if hits:
+                    Q[r, c] = np.mean([P[r, c] + (P[h] - P[r, c]) * F[r, c] / (F[r, c] - F[h]) for h in hits], axis=0)
+                    G[r, c] = 0
+                    break
+    return Q, G
+
+
 class Mesh:
     """Accumulates parts, then becomes one Blender mesh."""
 

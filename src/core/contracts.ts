@@ -116,6 +116,7 @@ export interface VehicleView {
   speed: number; // m/s along forward, negative in reverse
   steer: number; // wheel angle, radians, positive = left (counterclockwise)
   wheelSpin: number; // radians, accumulated
+  swayPitch: number; swayRoll: number; // part of the pose tilt that is the body moving on its springs; the wheels do not follow it
   lights: boolean; braking: boolean; beacon: boolean; horn: boolean;
   health: number; // 0..1
   driver: CharacterId | null; passengers: number; parked: boolean;

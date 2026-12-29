@@ -31,6 +31,10 @@ export class Suspension {
 
   constructor(private readonly tuning: VehicleTuning, private readonly city: CityService) {}
 
+  /** Tilt of the body on its springs, without the slope of the ground. A two-wheeler leans as a whole, so its lean is not sway. */
+  get swayPitch(): number { return this.pitch; }
+  get swayRoll(): number { return this.tuning.leans ? 0 : this.roll; }
+
   /** Puts the vehicle on the ground with no motion. */
   settle(pose: Pose): void {
     this.vy = this.roll = this.rollRate = this.pitch = this.pitchRate = this.bank = 0;

@@ -25,12 +25,14 @@ export class Materials {
   uber(flags: UberFlag[], extra: Record<string, THREE.IUniform> = {}): THREE.Material {
     const mat = this.create();
     mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])), ...this.tier() };
-    if (flags.includes('FOLIAGE') && !flags.includes('LITFRONT')) mat.side = THREE.DoubleSide;
+    if (flags.includes('VEHICLE')) mat.defines.REFLECT = ''; // paint and glass need the sky on every level
+    if (flags.includes('FOLIAGE') && !flags.includes('LITFRONT')) { mat.side = THREE.DoubleSide; mat.alphaToCoverage = true; mat.defines.SOFT_LEAF = ''; }
     this.patch(mat, `uber-${flags.join('-')}`, (s) => {
       Object.assign(s.uniforms, this.env, extra, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, tSign: { value: this.tex.signs }, tBanner: { value: this.tex.banners }, tBill: { value: this.tex.billboards }, tLeaf: { value: this.tex.foliage } });
       s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.VERT_PARS}`, '#include <begin_vertex>': S.VERT_BEGIN, '#include <project_vertex>': S.VERT_WORLD });
       if (flags.includes('ANIMATED')) s.vertexShader = inject(s.vertexShader, { '#include <beginnormal_vertex>': 'kSkin = skinAt(int(aAnim.x)) * (1. - aAnim.z) + skinAt(int(aAnim.y)) * aAnim.z;\nvec3 objectNormal = mat3(kSkin) * normal;' });
       s.fragmentShader = this.fragment(s.fragmentShader, S.FRAG_PARS, S.FRAG_ALBEDO, S.FRAG_NORMAL, S.FRAG_OUT);
+      s.fragmentShader = inject(s.fragmentShader, { '#include <aomap_fragment>': S.FRAG_AO });
       // Leaf normals follow the crown, so they often face away from the viewer: any reflection there turns the leaf white.
       if (flags.includes('FOLIAGE') && s.fragmentShader.includes('#include <lights_physical_fragment>')) s.fragmentShader = inject(s.fragmentShader, { '#include <lights_physical_fragment>': '#include <lights_physical_fragment>\nif (kKind == 12) { material.specularColor = vec3(0.); material.specularColorBlended = vec3(0.); material.specularF90 = 0.; }' });
     });

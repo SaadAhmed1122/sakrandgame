@@ -91,6 +91,24 @@ def chajja(b, x0, x1, z, y, d, mat, col=1.0, t=.08, drop=.0):
     b.face([(x1, y - d, lo), (x1, y, z), (x1, y, z + t), (x1, y - d, hi)], mat, col)
 
 
+def side_wall(b, s, hw, y0, y1, h, base=None, zb=1.0, low=True):
+    """Breaks up a blank side wall (s: -1 left, 1 right): roof edge, two framed ventilators, optional painted base (material, colour).
+    low: roof edge and ventilators are in the simple model too; the base always is."""
+    def quad(ya, yb, za, zc, out, mat, col):
+        x = s * (hw + out)
+        b.face([(x, ya, za), (x, yb, za), (x, yb, zc), (x, ya, zc)][::s], mat, col)
+    far = b.both if low else b.lod0
+    if base:
+        with b.both():
+            quad(y0, y1, 0, zb, .006, *base)
+    with far():
+        quad(y0, y1, h - .13, h, .004, "M_Concrete", .95)
+    for y in (y0 + 1.1, y0 + 3.4):
+        quad(y - .42, y + .42, h - 1.17, h - .68, .004, "M_Concrete", 1.1)
+        with far():
+            quad(y - .33, y + .33, h - 1.08, h - .77, .009, "M_Dark", 1.0)
+
+
 def streaks(b, x0, x1, ztop, y, mat, col=1.0, n=4, length=.9):
     """Soft rain streaks: opaque quads 5 mm proud, dark at the top centre and wall-coloured at the edges."""
     k, c0 = shade(col, 1), shade(col, .6)

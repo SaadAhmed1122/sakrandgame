@@ -3,6 +3,7 @@ import type { CityJson, Quality } from '../core/contracts';
 import { QUALITY } from '../data/quality';
 import { AssetPack, fetchOk } from './assetPack';
 import { CityRenderer } from './cityRenderer';
+import { ContactShadows } from './contactShadows';
 import { createWires, cullByDistance, LightPools } from './dressing';
 import { VehicleRenderer } from './entityRenderer';
 import { createFarCity, updateFarCity } from './farCity';
@@ -13,12 +14,15 @@ import { loadTextures } from './textures';
 /** At this many fog lengths less than 0.05 percent of the colour behind gets through. */
 const HIDDEN = 2.8;
 
+/** Still shadows are redrawn after this many metres, or this many frames because the sun moves. */
+const SHADOW_STEP = 5, SHADOW_FRAMES = 240;
+
 /** Everything that is always there: ground, buildings, crops, wires, vehicles. */
 export class WorldRenderer {
   readonly scene = new THREE.Scene();
-  readonly city: CityRenderer; readonly vehicles: VehicleRenderer;
+  readonly city: CityRenderer; readonly vehicles: VehicleRenderer; readonly contact = new ContactShadows();
   private readonly far: THREE.Group; private readonly wires: THREE.Group; private readonly fields: Fields; private readonly pools: LightPools;
-  private readonly tiles: THREE.Group; private detail = 1; private frame = 0;
+  private readonly tiles: THREE.Group; private detail = 1; private frame = 0; private readonly shadowAt = new THREE.Vector2(1e9, 0);
 
   private constructor(readonly pack: AssetPack, readonly materials: Materials, json: CityJson, readonly quality: Quality) {
     this.city = new CityRenderer(pack, materials, json, quality);
@@ -28,7 +32,7 @@ export class WorldRenderer {
     this.fields = new Fields(pack, materials, json, quality);
     this.pools = new LightPools(json, materials.env, quality);
     this.tiles = this.ground();
-    this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh);
+    this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh, this.contact.mesh);
   }
 
   static async load(base: string, quality: Quality, anisotropy: number, onProgress: (r: number) => void): Promise<{ world: WorldRenderer; json: CityJson }> {
@@ -45,6 +49,7 @@ export class WorldRenderer {
   update(camera: THREE.PerspectiveCamera, focusX: number, focusZ: number): void {
     camera.updateMatrixWorld();
     this.city.update(camera);
+    this.contact.begin(); this.city.addContact(this.contact, camera.position.x, camera.position.z);
     this.cullGround(camera.position);
     updateFarCity(this.far, camera.position);
     cullByDistance(this.wires, camera.position, QUALITY[this.quality].city.wires);
@@ -54,10 +59,15 @@ export class WorldRenderer {
 
   /** Shadow casters differ from what the camera sees; they are on a layer of their own (SHADOW_LAYER). */
   render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, x: number, z: number): void {
-    if (renderer.shadowMap.enabled) {
+    this.contact.end();
+    const map = renderer.shadowMap;
+    map.autoUpdate = false;
+    if (QUALITY[this.quality].shadow.live) {
       this.city.updateShadows(x, z);
       // On a struggling device the shadows move every second frame.
-      renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = this.detail === 1 || (this.frame++ & 1) === 0;
+      map.needsUpdate = this.detail === 1 || (this.frame++ & 1) === 0;
+    } else if (Math.hypot(x - this.shadowAt.x, z - this.shadowAt.y) > SHADOW_STEP || ++this.frame > SHADOW_FRAMES) {
+      this.shadowAt.set(x, z); this.frame = 0; this.city.updateShadows(x, z); map.needsUpdate = true;
     }
     renderer.render(this.scene, camera);
   }

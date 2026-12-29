@@ -4,7 +4,7 @@ import math
 from meshlib import Builder, shade
 from parts import (CEMENT, GOODS, ac_unit, balusters, cable, chajja, cloth_awning, corrugated, counter, dish, drain,
                    interior, jali, laundry, mast, patch, pipe, plinth, posters, railing, rebar, shelves, shutter,
-                   snack_strips, steel_door, streaks, tank, window)
+                   side_wall, snack_strips, steel_door, streaks, tank, window)
 from furnish import crate, drum, sack, tube_light, tyre
 
 W = 2.0
@@ -14,7 +14,7 @@ TURQ = "#3fb7c4"
 
 
 def shell(b, h, wall, col=1.0, parapet=.45, sides=1.0, floors=(), depth=7.0):
-    """Side and back walls, dusty roof and parapet. Side walls are plain: neighbours touch them."""
+    """Side and back walls, dusty roof and parapet. Side walls show at corners and above lower neighbours."""
     side = shade(col, sides)
     d = depth
     zr = h - parapet
@@ -23,6 +23,8 @@ def shell(b, h, wall, col=1.0, parapet=.45, sides=1.0, floors=(), depth=7.0):
         b.face([(-W, d, 0), (-W, 0, 0), (-W, 0, h), (-W, d, h)], wall, side)
         b.face([(W, 0, 0), (W, d, 0), (W, d, h), (W, 0, h)], wall, side)
         b.face([(-W, .15, zr), (W, .15, zr), (W, d - t, zr), (-W, d - t, zr)], "M_Roof")
+    for s in (-1, 1):
+        side_wall(b, s, W, .02, d, h, (C, .7) if wall == T else (T, .8), 1.05, low=False)
     with b.at(0, d, 0, rz=180):
         holes = [(-.5, .4, z + 1.3, z + 2.2) for z in floors]
         b.wall(-W, W, 0, h, 0, wall, side, holes, .1, low=False)
@@ -58,7 +60,7 @@ def pillars(b, mat, col, xs=(-1.82, 1.82), w=.36, z=2.75, dado=None):
     with b.lod1():
         b.face([(-W, .56, F), (W, .56, F), (W, .56, z), (-W, .56, z)], "M_Dark")
     for x in xs:
-        a, c = max(-W, x - w / 2), min(W, x + w / 2)
+        a, c = max(-W - .008, x - w / 2), min(W + .008, x + w / 2)      # just outside the side wall, or the two flicker
         for z0, z1, k in (((F - .05, 1.1, dado), (1.1, z, col)) if dado else ((F - .05, z, col),)):
             e = .035
             for q in (((a, .5), (a, e)), ((a, e), (a + e, 0)), ((a + e, 0), (c - e, 0)), ((c - e, 0), (c, e)), ((c, e), (c, .5))):

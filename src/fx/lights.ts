@@ -9,7 +9,7 @@ const DISTANCE = 260;
 export class Lights {
   readonly key = new THREE.DirectionalLight(0xffffff, 3);
   readonly fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.8);
-  private readonly spec: { size: number; width: number; bias: number } | null;
+  private readonly spec: (typeof QUALITY)[Quality]['shadow'];
   private readonly right = new THREE.Vector3();
   private readonly up = new THREE.Vector3();
   private readonly at = new THREE.Vector3();
@@ -17,8 +17,8 @@ export class Lights {
 
   constructor(quality: Quality) {
     this.spec = QUALITY[quality].shadow;
-    this.key.castShadow = this.spec !== null;
-    if (this.spec) {
+    this.key.castShadow = true;
+    {
       const { shadow } = this.key, half = this.spec.width / 2;
       shadow.mapSize.set(this.spec.size, this.spec.size);
       const cam = shadow.camera;
@@ -41,9 +41,9 @@ export class Lights {
     this.fill.groundColor.setRGB(look.hemiGround[0]!, look.hemiGround[1]!, look.hemiGround[2]!);
     this.fill.intensity = look.hemi;
     camera.getWorldDirection(this.at);
-    const ahead = this.spec ? this.spec.width * 0.3 : 0, flat = Math.hypot(this.at.x, this.at.z) || 1;
+    const ahead = this.spec.live ? this.spec.width * 0.3 : 0, flat = Math.hypot(this.at.x, this.at.z) || 1;
     this.at.set(focus.x + (this.at.x / flat) * ahead, focus.y, focus.z + (this.at.z / flat) * ahead);
-    if (this.spec) this.snap(dir, this.spec.width / this.spec.size);
+    this.snap(dir, this.spec.width / this.spec.size);
     this.key.target.position.copy(this.at);
     this.key.position.copy(this.at).addScaledVector(dir, DISTANCE);
     this.key.target.updateMatrixWorld();

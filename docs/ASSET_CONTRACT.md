@@ -103,7 +103,7 @@ Chimneys carry empties `FX_Smoke_01`, `FX_Smoke_02` at the top (SugarMill, Brick
 
 
 ## Phone budgets (override the numbers above)
-- LOD0: shops 1,200; houses 900; Dargah 32,000; mill and university 24,000; other landmarks 14,000; vehicles 2,500 to 6,500; characters 2,800; props 700; trees 450; crops 40.
+- LOD0: shops 1,200; houses 980 (LOD1 105); Dargah 32,000; mill and university 24,000; other landmarks 14,000; vehicles 2,500 to 6,500; characters 4,200 (player 5,200); props 700; trees 450; crops 40.
 - Every kit asset, landmark and vehicle has `<id>_LOD1`; characters have `Body_LOD1`.
 - No `-colonly` meshes. Colliders are boxes in `scripts/blender/*/colliders.json`: `[cx, cy, half_w, half_d, height, vehicles_only]`.
 - Clips live once in `CHAR_anims.glb`.

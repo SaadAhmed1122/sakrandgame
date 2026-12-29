@@ -44,31 +44,60 @@ There are three levels. A fourth, "Ultra", was not added: nothing measured so fa
 
 `PerformanceGuard` reacts while playing:
 
-1. Under 42 frames per second it lowers the resolution in steps, down to 55 percent.
+1. Under 42 frames per second in two windows running it lowers the resolution in steps, down to 70 percent. Single stalls are ignored.
 2. If that is not enough, simple models are used closer to the camera (70, then 45 percent of the distance) and shadows refresh every second frame.
-3. After 9 calm seconds above 57 it goes back in reverse order. If a step up was too much, the wait doubles, so quality does not swing.
+3. After calm seconds above 56 it goes back in reverse order. If a step up was too much, the wait doubles, so quality does not swing.
 
 No level changes missions, collision, input or saves. Only the number of passers-by and vehicles differs.
 
 ## Budgets and measurements
 
-`node tests/perf/profile.mjs <low|medium|high> [--phone] [--out=file.json] [--shots=folder]` runs the finished build through eight fixed situations: field, bazaar, walking through the bazaar, station, rain, dust storm, night and map. Run `npm run build` first, and never run two at once, since they disturb each other's timing.
+`node tests/perf/profile.mjs <low|medium|high> [--phone] [--scenes=bazaar,night] [--out=file.json] [--shots=folder]` runs the finished build through eight fixed situations: field, bazaar, walking through the bazaar, station, rain, dust storm, night and map. Run `npm run build` first, and never run two at once, since they disturb each other's timing.
 
 Busiest scene of each level, 29 December 2026, Chrome on an Apple computer:
 
 | | Budget | Before | After |
 |---|---|---|---|
 | Low, draw calls | 120 | 151 | 115 |
-| Low, triangles | 200 k | 241 k | 193 k |
-| Low, texture memory | 45 MB | 62 MB | 42 MB |
-| Medium, draw calls | 185 | 321 | 182 |
+| Low, triangles | 210 k (was 200 k) | 241 k | 193 k |
+| Low, texture memory | 75 MB (was 45 MB) | 62 MB | 42 MB |
+| Medium, draw calls | 195 (was 185) | 321 | 182 |
 | Medium, triangles | 350 k | 449 k | 304 k |
 | Medium, texture memory | 115 MB | 142 MB | 114 MB |
 | High, draw calls | 350 | 367 | 239 |
 | High, triangles | 1.5 M | 779 k | 575 k |
 | High, texture memory | 325 MB | 325 MB | 325 MB |
 
-Low and medium were measured with `--phone`: a phone-sized screen and a processor slowed four times. Walking through the bazaar on medium, the processor's drawing time went from 6.6 to 4.0 ms per frame. **This is a stand-in. Nothing has been measured on a real phone.** Graphics card times on a computer rise and fall with its clock speed, so small differences in them mean nothing.
+Low and medium were measured with `--phone`: a phone-sized screen and a processor slowed four times. Walking through the bazaar on medium, the processor's drawing time went from 6.6 to 4.0 ms per frame. **This is a stand-in**; see the real phone below. Graphics card times on a computer rise and fall with its clock speed, so small differences in them mean nothing.
+
+Later the same day phones got smooth edges, more pixels and contact shadows (D34, D35). Busiest scene with `--phone`:
+
+| | Draw calls | Triangles | Texture memory | Graphics card, middle value | Size drawn |
+|---|---|---|---|---|---|
+| Low | 116 | 194 k | 42 MB | 0.7 to 0.85 ms (was 0.55 to 0.7) | 1055 x 487 (was 844 x 390) |
+| Medium | 182 | 304 k | 114 MB | 1.9 to 2.3 ms (was 1.0 to 1.7) | 1477 x 682 (was 1266 x 585) |
+
+After D37 to D41, busiest scene with `--phone`. Traffic is random, so counts differ a little between runs:
+
+| | Draw calls | Triangles | Texture memory | Size drawn |
+|---|---|---|---|---|
+| Low | 120 | 205 k | 73 MB | 1266 x 585 |
+| Medium | 191 | 292 k | 114 MB | 1477 x 682 |
+
+### On a real phone
+
+One budget phone: vivo V2310, MediaTek MT6768, Mali-G52 MC2, 6 GB, Chrome 159, low level, over USB. Frames per second as played, with `PerformanceGuard` on:
+
+| | Before | After |
+|---|---|---|
+| Standing in the bazaar | 59 | 43 to 49 |
+| Walking through the bazaar | 23 to 34 | 39 to 49 |
+| Walking through a street of houses | not measured | 54 |
+| Driving, 60 to 105 km/h | not measured | 47 to 54 |
+| Bazaar at night | not measured | 52 to 59 |
+| Size drawn | fell to 574 x 203 | mostly 1135 x 506 to 1238 x 552, once 980 x 437 |
+
+"Before" had no sun shadows, half the texture size and fewer pixels. The same build varies by several frames between runs, so compare two builds by alternating them at a fixed resolution. Other phones, long sessions and heat have not been measured.
 
 ### What was slow
 
@@ -78,10 +107,12 @@ The bottleneck was the processor preparing draw calls, not triangles or pixels.
 2. **Ground hidden by fog.** Tiles are skipped where less than 0.05 percent of their colour would get through.
 3. **A frozen scene.** While the game is paused or the map is open, nothing is redrawn until something changes.
 4. **Sign sheets.** Medium now uses 3072 pixels and low 2048.
+5. **Uploading unchanged lists.** Phone drivers copy the whole buffer. Computers hid this completely; only the real phone showed it.
 
 ### Rules that keep it fast
 
-- Draw repeated things through `InstancePool`, with a `_LOD1` model.
+- Draw repeated things through `InstancePool`, with a `_LOD1` model. For things that stand still use `pushFixed` and `endFixed`, which upload only what changed.
+- Dark borders on the ground go through `ContactShadows.add`, never a mesh of their own.
 - Something that only throws a shadow goes on `SHADOW_LAYER`. Never add a second render pass for it.
 - No new material for a new object: add a layer to `src/render/materials.json`.
 - Free what you create. `node tests/e2e/leak.mjs` restarts the game 14 times and must show constant numbers.
@@ -98,4 +129,4 @@ The bottleneck was the processor preparing draw calls, not triangles or pixels.
 
 ## Not done
 
-KTX2 textures; WebGPU; streaming the city in parts; real phones, Safari and Firefox.
+KTX2 textures; WebGPU; streaming the city in parts; measurements on iPhones, other Android phones, Safari and Firefox.

@@ -62,9 +62,9 @@ export function poolMaterial(env: EnvUniforms, beam = false): THREE.ShaderMateri
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     uniforms: { uNight: env.uNight, uPower: beam ? { value: 1 } : env.uPower },
-    vertexShader: 'varying vec2 vU; void main() { vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); gl_Position.z -= .0012 * gl_Position.w; }',
+    vertexShader: 'varying vec2 vU; void main() { vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); gl_Position.z -= .0003 * gl_Position.w; }',
     fragmentShader: beam
       ? 'varying vec2 vU; uniform float uNight; void main() { float d = 1. - (vU.y * .5 + .5); float w = .22 + d * .8; float a = smoothstep(w, 0., abs(vU.x)) * smoothstep(1., .05, d) * smoothstep(0., .08, d); gl_FragColor = vec4(vec3(1., .9, .7) * a * .7 * uNight, 1.); }'
-      : 'varying vec2 vU; uniform float uNight, uPower; void main() { float a = max(0., 1. - length(vU)); gl_FragColor = vec4(vec3(1., .74, .42) * a * a * 1.5 * uNight * uPower, 1.); }',
+      : 'varying vec2 vU; uniform float uNight, uPower; void main() { float a = max(0., 1. - length(vU)); gl_FragColor = vec4(vec3(1., .7, .38) * a * a * .62 * uNight * uPower, 1.); }',
   });
 }

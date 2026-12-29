@@ -1,7 +1,7 @@
 """Ten houses on 9 x 10 m lots: courtyard wall and steel gate in front, flat roofs, roof rooms.
-LOD0 at most 900 triangles, LOD1 at most 90."""
+LOD0 at most 980 triangles, LOD1 at most 105."""
 from meshlib import Builder, shade
-from parts import (balusters, cable, chajja, corrugated, dish, drain, jali, laundry, mast, patch, pipe, railing, rebar,
+from parts import (balusters, cable, chajja, corrugated, dish, drain, jali, laundry, mast, patch, pipe, railing, rebar, side_wall,
                    steel_door, streaks, tank, window)
 from furnish import charpoy, drum, sack
 
@@ -81,6 +81,23 @@ def stair(b, x0, x1, y0, y1, z0, z1, mat=C, n=9):
         b.face([(x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1)], mat, .9)
 
 
+def dress(b, gate, y0, left, right, base=(C, .85), zb=.35, wall=B, post=.42):
+    """What breaks up the large blank walls: painted or cement base along the street, piers, and on the side walls ventilators and a roof edge.
+    y0: front of the house block. left, right: height of its side walls."""
+    for x0, x1 in ((-HW, gate[0] - gate[1] / 2 - post), (gate[0] + gate[1] / 2 + post, HW)):
+        if x1 - x0 < .3:
+            continue
+        if base:
+            with b.both():
+                b.face([(x0, -.045, 0), (x1, -.045, 0), (x1, -.045, zb), (x0, -.045, zb)], *base)
+            b.face([(x0, -.045, zb), (x1, -.045, zb), (x1, .02, zb), (x0, .02, zb)], base[0], shade(base[1], 1.15))
+        if wall and x1 - x0 > 2.4:
+            m = (x0 + x1) / 2
+            b.box(m - .17, -.075, 0, m + .17, 0, 1.86, wall, .95, skip="db")
+    side_wall(b, -1, HW, y0, D, left)
+    side_wall(b, 1, HW, y0, D, right)
+
+
 def box_all(b, h, front=None, yh=2.3):
     b.solid(-HW, 0, HW, front or 4.0, yh)
     b.solid(-HW, front or 4.0, HW, D, h)
@@ -108,6 +125,7 @@ def house_01():
     patch(b, -2.8, 1.2, 1.4, 1.0, 0, P, .85)
     drain(b, -1.6, 4.2, .1, 3.4)
     box_all(b, 3.75)
+    dress(b, g, 4.2, 3.75, 3.75, (T, .9), .95, None)
     return b
 
 
@@ -142,6 +160,7 @@ def house_02():
     b.solid(-HW, 0, .2, 4.4, 3.6)
     b.solid(.2, 0, HW, 4.4, 2.4)
     b.solid(-HW, 4.4, HW, D, 3.8)
+    dress(b, g, 4.4, 3.8, 3.8, (C, .8), .5, None, .36)
     return b
 
 
@@ -172,6 +191,7 @@ def house_03():
     for i in range(2):
         sack(b, 3.6, 1.0 + .5 * i, .02, col="#b8b0a0", rz=70 + 10 * i)
     box_all(b, 3.7, 4.0, 1.95)
+    dress(b, g, 6.0, 3.7, 3.7, post=.36)
     return b
 
 
@@ -206,6 +226,7 @@ def house_04():
     with b.lod1():
         b.box(1.0, 6.8, 3.65, 3.0, 9.4, 5.7, T, .95, skip="d")
     box_all(b, 3.75, 4.4)
+    dress(b, g, 4.4, 3.75, 3.75, None, wall=None)
     return b
 
 
@@ -242,6 +263,7 @@ def house_05():
     b.box(-4.0, 8.4, 3.0, -2.2, 9.7, 4.2, P, MUD, skip="d")
     b.solid(-HW, 0, HW, 5.2, 1.8)
     b.solid(-HW, 5.2, HW, D, 3.2)
+    dress(b, g, 5.2, 3.2, 3.2, (P, shade(MUD, .72)), .3, None, .06)
     return b
 
 
@@ -278,6 +300,7 @@ def house_06():
     b.solid(-HW, 0, HW, 3.6, 2.2)
     b.solid(-HW, 3.6, HW, D, 3.7)
     b.solid(x0, y0, x1, y1, 6.2)
+    dress(b, g, 3.6, 3.7, 3.7, post=.38)
     return b
 
 
@@ -311,6 +334,7 @@ def house_07():
     streaks(b, -4.3, 1.5, 6.85, 3.4, B, 1.0, 5, .5)
     b.solid(-HW, 0, HW, 3.4, 2.3)
     b.solid(-HW, 3.4, HW, D, 6.9)
+    dress(b, g, 3.4, 6.9, 3.6, (T, .85), .95, None, .36)
     return b
 
 
@@ -348,6 +372,7 @@ def house_08():
     b.solid(-HW, 0, .6, D, 6.9)
     b.solid(.6, 0, HW, 5.0, 2.3)
     b.solid(.6, 5.0, HW, D, 3.7)
+    dress(b, g, 5.0, 6.9, 3.7, (T, .55), .9, None)
     return b
 
 
@@ -387,6 +412,7 @@ def house_09():
     b.lathe([(.9, .02), (.02, .75)], "M_Dirt", 1.0, 7, 3.1, 1.9, smooth=False)
     b.solid(-HW, 0, HW, 3.8, 2.1)
     b.solid(-HW, 3.8, HW, D, 3.5)
+    dress(b, g, 3.8, 3.5, 3.5, post=.36)
     return b
 
 
@@ -427,6 +453,7 @@ def house_10():
     with b.lod1():
         b.face([(-HW, 3.08, 4.5), (HW, 3.08, 4.5), (HW, 3.08, 4.6), (-HW, 3.08, 4.6)], "M_Metal", "#d8dcda")
     box_all(b, 7.3, 3.0, 2.2)
+    dress(b, g, 4.6, 7.3, 7.3, ("M_Marble", .6), .5, None, .5)
     return b
 
 

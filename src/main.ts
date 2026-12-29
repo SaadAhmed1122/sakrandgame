@@ -18,10 +18,10 @@ function storage(): Storage | null {
 }
 
 function createRenderer(): { renderer: THREE.WebGLRenderer; detected: Quality } {
-  const touch = matchMedia('(pointer: coarse)').matches;
-  const renderer = new THREE.WebGLRenderer({ antialias: !touch || devicePixelRatio < 2, powerPreference: 'high-performance', stencil: false });
+  // Phone graphics chips smooth edges inside their tile memory, which costs far less than drawing more pixels.
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
   renderer.domElement.id = 'view'; renderer.domElement.setAttribute('aria-label', 'Sakrand City, 3D view');
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
   return { renderer, detected: detectQuality(renderer.getContext() as WebGL2RenderingContext) };
 }
 
@@ -30,7 +30,7 @@ async function main(): Promise<void> {
   const { renderer, detected } = createRenderer();
   const forced = new URLSearchParams(location.search).get('q') as Quality | null;
   const quality = forced ?? (settings.value.quality === 'auto' ? detected : settings.value.quality);
-  renderer.shadowMap.enabled = QUALITY[quality].shadow !== null; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   document.querySelector('#stage')!.append(renderer.domElement);
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), QUALITY[quality].anisotropy);
   const { world, json } = await WorldRenderer.load(`${import.meta.env.BASE_URL}assets/`, quality, anisotropy, (r) => { if (bootBar) bootBar.style.transform = `scaleX(${r})`; });

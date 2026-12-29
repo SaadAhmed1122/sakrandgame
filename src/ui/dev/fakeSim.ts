@@ -5,7 +5,7 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 const npc = (id: number, char: CharacterId, x: number, z: number, yaw: number, anim: AnimId): NpcView => ({ id, char, cloth: id % 4, pose: makePose(x, 0, z, yaw), anim, animRate: 1, visible: true, carrying: null });
 const car = (id: number, type: VehicleId, x: number, z: number, yaw: number): VehicleView => ({
-  id, type, paint: id % 5, variant: 0, pose: makePose(x, 0, z, yaw), trailer: type === 'tractor_trolley' ? makePose(x - Math.sin(yaw) * 5.6, 0, z - Math.cos(yaw) * 5.6, yaw) : null, loaded: 1, speed: 0, steer: 0, wheelSpin: 0, lights: false, braking: false, beacon: false, horn: false, health: 1, driver: 'man_a', passengers: 0, parked: false,
+  id, type, paint: id % 5, variant: 0, pose: makePose(x, 0, z, yaw), trailer: type === 'tractor_trolley' ? makePose(x - Math.sin(yaw) * 5.6, 0, z - Math.cos(yaw) * 5.6, yaw) : null, loaded: 1, speed: 0, steer: 0, wheelSpin: 0, swayPitch: 0, swayRoll: 0, lights: false, braking: false, beacon: false, horn: false, health: 1, driver: 'man_a', passengers: 0, parked: false,
 });
 
 /** A stand-in simulation for looking at screens: one street, a few vehicles, and values that the bench sets by hand. */

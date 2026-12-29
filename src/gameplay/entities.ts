@@ -33,7 +33,7 @@ export const makeLane = (): LaneState => ({
 export class Vehicle implements VehicleView {
   id = 0; type: VehicleId = 'sedan'; paint = 0; variant = 0;
   pose: Pose = makePose(); trailer: Pose | null = null; loaded = 0;
-  speed = 0; steer = 0; wheelSpin = 0;
+  speed = 0; steer = 0; wheelSpin = 0; swayPitch = 0; swayRoll = 0;
   lights = false; braking = false; beacon = false; horn = false;
   health = 1; driver: CharacterId | null = null; passengers = 0; parked = false;
 

@@ -1,10 +1,10 @@
 // Measures the production build in the same situations every time. Build first, then:
-//   node tests/perf/profile.mjs <low|medium|high> [--out=file.json] [--shots=folder] [--phone]
+//   node tests/perf/profile.mjs <low|medium|high> [--out=file.json] [--shots=folder] [--phone] [--scenes=bazaar,night]
 // --phone: phone-sized screen and a processor slowed down four times. It is a stand-in, not a phone.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core'; import { preview } from 'vite';
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}`))?.split('=')[1] ?? (process.argv.includes(`--${n}`) ? '1' : null);
-const q = process.argv[2] ?? 'medium', phone = !!arg('phone'), shots = arg('shots');
+const q = process.argv[2] ?? 'medium', phone = !!arg('phone'), shots = arg('shots'), only = arg('scenes')?.split(',');
 // x, z in metres (north is minus), yaw, minutes of the day, weather, walk forward
 const SCENES = {
   quiet: { x: 700, z: 900, yaw: 0, min: 660, weather: 'clear' },
@@ -56,7 +56,7 @@ await page.evaluate(() => {
 });
 const out = { quality: q, phone, menuMs, playMs, firstMB: +(firstBytes / 1048576).toFixed(2), scenes: {} };
 if (shots) mkdirSync(shots, { recursive: true });
-for (const [name, s] of Object.entries(SCENES)) {
+for (const [name, s] of Object.entries(SCENES).filter(([n]) => !only || only.includes(n))) {
   await page.evaluate((s) => {
     const g = window.game, w = g.sim.world; w.dialogue.stop(); w.tasks.stop(); w.missions.active = null; w.missions.autoStart = 0;
     const v = w.clock.view; v.minutes = s.min; v.weather = s.weather; v.weatherBlend = 1; v.outage = false;

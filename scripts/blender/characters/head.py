@@ -1,7 +1,7 @@
 """Head, neck, ears, eyes, brows, hair and beard. Local frame: chin at z = 0, crown at z = .228."""
 import math
 import numpy as np
-from meshkit import A, lin, ss, catmull
+from meshkit import A, lin, snap_edge, ss
 from rig import w_spine
 
 CHIN = 1.522          # world height of the chin at reference scale
@@ -16,12 +16,12 @@ _TABLE = [
     (.0930, .120, -.0980, .097, .0737), (.1035, .126, -.0970, .097, .0738), (.1115, .131, -.0965, .097, .0738),
     (.1195, .136, -.0975, .097, .0737), (.1290, .142, -.0995, .096, .0737), (.1430, .152, -.0990, .094, .0742),
     (.1640, .170, -.0930, .088, .0745), (.1870, .190, -.0810, .079, .0670), (.2080, .209, -.0580, .059, .0520),
-    (.2210, .221, -.0330, .034, .0310), (.2285, .2255, -.0005, .001, .0006)]
-ROW_Z = [-.100, -.030, -.008, .0, .0140, .0285, .0375, .0440, .0510, .0575, .0680, .0755, .0870, .1045, .1115, .1185, .1290, .1480, .1720, .1950, .2170, .2285]
+    (.2210, .221, -.0370, .038, .0345), (.2262, .2245, -.0190, .020, .0180), (.2285, .2255, -.0005, .001, .0006)]
+ROW_Z = [-.100, -.030, -.008, .0, .0140, .0285, .0375, .0440, .0510, .0575, .0680, .0755, .0870, .1045, .1115, .1185, .1290, .1480, .1720, .1950, .2110, .2205, .2262, .2285]
 ROWS = [tuple(float(np.interp(z, [t[0] for t in _TABLE], [t[k] for t in _TABLE])) for k in range(5)) for z in ROW_Z]
 EYE_R, EYE_C = ROW_Z.index(.1115), 4       # grid row and column of the pupil
 XF = [0, .0075, .0150, .0230, .0315, .0400, .0520, .0640]
-SIDE = [90, 114, 146]
+SIDE = [90, 102, 114, 130, 146, 163]
 FEMALE_W = .955
 
 
@@ -46,8 +46,8 @@ def features(x, z, f):
     """Outward (towards -Y) displacement of the front of the face."""
     ax = abs(x)
     ns = f.get('nose', 1.0)
-    prof = np.interp(z, [.055, .0635, .0680, .0735, .0790, .0870, .0980, .1115, .1230, .135], [0, .005, .018, .0300, .0290, .0215, .0145, .0070, .0035, 0])
-    wid = np.interp(z, [.066, .0735, .083, .098, .112, .125], [.0105, .0105, .0085, .0068, .0062, .0085]) * f.get('nose_w', 1.0)
+    prof = np.interp(z, [.055, .0635, .0680, .0735, .0790, .0870, .0980, .1115, .1230, .135], [0, .004, .0175, .0238, .0236, .0190, .0135, .0070, .0035, 0])
+    wid = np.interp(z, [.066, .0735, .083, .098, .112, .125], [.0118, .0122, .0098, .0074, .0064, .0085]) * f.get('nose_w', 1.0)
     d = ns * prof * g(ax, 0, wid)
     d += .0085 * g(ax, .0160 * f.get('nose_w', 1), .0050) * g(z, .0715, .0062)
     d -= .0095 * g(ax, .0315, .0135) * g(z, .1100, .0110)          # socket
@@ -68,7 +68,7 @@ def features(x, z, f):
 def head_grid(f):
     """Returns P[row][col] in local coordinates."""
     P = np.zeros((len(ROWS), NC, 3))
-    fw, jaw = f.get('width', 1.0), f.get('jaw', 1.0)
+    fw, jaw = f.get('width', 1.0), f.get('jaw', 1.0) * .90
     for r, (zf, zb, yf, yb, w) in enumerate(ROWS):
         neck = r < 2
         w = w * (f.get('neck', 1.0) if neck else fw * (jaw + (1 - jaw) * float(ss(zf, .01, .09))))
@@ -86,7 +86,7 @@ def head_grid(f):
             if r == EYE_R and .020 < abs(x) < .043:
                 y += .0060                                        # eye opening
             P[r, c] = (x, y, z)
-    keep = [0, 1, 2, 5, 9, 12, 15] + list(range(17, len(ROWS)))      # the back of the head needs far fewer rows than the face
+    keep = [0, 1, 2, 3, 5, 7, 9, 11, 12, 14, 15] + list(range(17, len(ROWS)))      # the back of the head needs far fewer rows than the face
     for r in range(len(ROWS)):
         src = max(k for k in keep if k <= r)
         for c in range(NC):
@@ -108,10 +108,10 @@ def head_colors(P, sp):
             col = skin * k
             col = col * (1 + A([.10, -.02, -.03]) * g(ax, .042, .014) * g(z, .082, .014))
             if y < -.05:
-                m = max(g(z, .0375, .0045), g(z, .0510, .0036)) * float(ss(ax, .0290, .0200))
-                k2 = .75 if sp.get('kohl') else .45
+                m = max(g(z, .0375, .0045), g(z, .0510, .0036)) * float(ss(ax, .0255, .0165))
+                k2 = .75 if sp.get('kohl') else .6
                 col = col * (1 - k2 * m) + lip * k2 * m
-                m = g(z, .0443, .0016) * float(ss(ax, .029, .022))
+                m = g(z, .0443, .0016) * float(ss(ax, .0265, .0190))
                 col = col * (1 - .75 * m)
                 if r == EYE_R + 1 and .018 < ax < .046:       # lash line
                     col = col * (.30 if sp.get('kohl') else .42)
@@ -140,12 +140,16 @@ def shell(m, P, field, thick, mat, colf, off, keep=None, soft=.012):
     Q, S = P.copy(), np.zeros(P.shape[:2])
     for r in range(nr):
         for c in range(NC):
-            s = field(fold(PHI[c]), P[r, c])
-            S[r, c] = s
+            S[r, c] = field(fold(PHI[c]), P[r, c])
+    raw = S.copy()
+    P, S = snap_edge(P, S)
+    for r in range(nr):
+        for c in range(NC):
+            s = S[r, c]
             o = -.0035 + (.0035 + thick(fold(PHI[c]), P[r, c])) * float(ss(s, -.004, soft))
             d = P[r, c] - A([0, .008, min(max(P[r, c][2], .03), .13)])
             Q[r, c] = P[r, c] + d / (np.linalg.norm(d) + 1e-9) * o
-    mask = [[max(S[r, c], S[r + 1, c], S[r, (c + 1) % NC], S[r + 1, (c + 1) % NC]) > -.001 and (keep is None or keep(r, c)) for c in range(NC)] for r in range(nr - 1)]
+    mask = [[max(raw[r, c], raw[r + 1, c], raw[r, (c + 1) % NC], raw[r + 1, (c + 1) % NC]) > 0 and (keep is None or keep(r, c)) for c in range(NC)] for r in range(nr - 1)]
     C = A([[colf(r, c, P[r, c]) for c in range(NC)] for r in range(nr)])
     W = [[w_spine(P[r, c][2] + CHIN) for c in range(NC)] for r in range(nr)]
     m.grid(Q + off, mat, True, None, C, w=W, mask=mask, out=ctr + off)
@@ -157,8 +161,8 @@ def add_eyes(m, P, off, sp):
     for s in (1, -1):
         lid = min(P[EYE_R - 1, EYE_C][1], P[EYE_R + 1, EYE_C][1])
         c = A([s * .0315, lid + R + .0004, .1113])
-        white, iris = lin('#c4bbb0'), lin(sp.get('eye', '#2b1910'))
-        for ring, col in (((0, .46), iris * .45), ((.46, .95), white)):
+        white, iris = lin('#b3a99d'), lin(sp.get('eye', '#3d2415'))
+        for ring, col in (((0, .27), iris * .12), ((.27, .60), iris), ((.60, .95), white)):
             V, F = [], []
             n = 7
             for q in ring:
@@ -169,14 +173,32 @@ def add_eyes(m, P, off, sp):
             else:
                 F = [[k, (k + 1) % n, n + (k + 1) % n, n + k] for k in range(n)]
             m.add(A(V) + off, F, 'M_Skin', None, col, [{'Head': 1}] * len(V))
+        add_lids(m, c + off, R, sp)
+
+
+def add_lids(m, c, R, sp):
+    """Upper and lower eyelid: bands of skin just above the eyeball. The edge of the upper one is the lash line."""
+    skin, kohl = lin(sp['skin']), sp.get('kohl')
+    across = [math.radians(a) for a in (-68, -38, 0, 38, 68)]
+    for edge, back, lash in ((24, 80, .22 if kohl else .34), (-31, -80, .55 if kohl else .80)):
+        rows, cols = [], []
+        for t, k in ((0, lash), (.22, .86), (1, .97)):
+            row = []
+            for a in across:
+                e = math.radians((edge + (back - edge) * t) * (1 - (.55 if edge > 0 else .45) * (abs(a) / 1.19) ** 2 * (1 - t)))       # almond shape
+                q = R * (1.045 + .03 * (t > 0))
+                row.append(c + q * A([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)]))
+            rows.append(row)
+            cols.append([skin * k] * len(across))
+        m.grid(A(rows), 'M_Skin', False, None, A(cols), w=[[{'Head': 1}] * len(across)] * 3, out=c)
 
 
 def add_brows(m, P, off, sp):
     th = sp.get('brow_t', 1.0)
     for s in (1, -1):
         top, bot = [], []
-        for x, z, h in ((.0130, .1262, .0028), (.0260, .1285, .0036), (.0390, .1278, .0027), (.0485, .1228, .0010)):
-            y = surface_y(P, s * x, z) - .0032
+        for x, z, h in ((.0150, .1258, .0024), (.0260, .1282, .0031), (.0385, .1278, .0023), (.0475, .1235, .0008)):
+            y = surface_y(P, s * x, z) - .0018
             top.append((s * x, y, z + h * th))
             bot.append((s * x, y - .0004, z - h * th * .8))
         m.grid(A([top, bot]) + off, 'M_Hair', False, None, sp.get('brow_col', sp['hair']), w=[[{'Head': 1}] * 4] * 2, out=off + A([s * .03, .05, .12]))
@@ -272,10 +294,10 @@ def build_head(m, sp):
         grey = sp.get('temple_grey', 0)
 
         def thick(phi, p):
-            return vol * (.35 + .65 * float(ss(p[2], .11, .19))) * (1.15 if phi < 50 else 1) * (float(ss(p[2], .176, .130)) if hidden and sp.get('ears', True) else 1)
+            return (vol + .0030 * (noise[1, int(phi) % NC] - .5)) * (.30 + .70 * float(ss(p[2], .10, .19))) * (1.15 if phi < 50 else 1) * (float(ss(p[2], .176, .130)) if hidden and sp.get('ears', True) else 1)
 
         def colf(r, c, p):
-            k = .75 + .7 * noise[r, c]
+            k = (.42 + 1.35 * noise[0, c]) * (.85 + .3 * noise[r, c]) * (.8 + .75 * float(ss(p[2], .13, .215)))       # strands, lighter on the crown
             q = base * k
             t = grey * float(ss(p[2], .15, .10))
             return q * (1 - t) + lin('#8d8780') * t

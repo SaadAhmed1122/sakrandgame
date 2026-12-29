@@ -45,7 +45,7 @@ vMat = aMat; vT = uv; vI = aInst; vTint = vec3(1.);
 vCol = aCol.rgb * aCol.rgb * 2.;
 {
 	int kind = int(aMat.y + .5), v = int(aInst.x + .5);
-	if (kind == 13) vTint = shutterTint(v * 7 + 3 + int(abs(floor(position.x / 2.))));
+	if (kind == 13) vTint = shutterTint(v * 7 + 3);
 	else if (kind == 14) vTint = wallTint(v * 5 + 1);
 	else if (kind == 15) vTint = mix(vec3(1.), wallTint(v * 5 + 1) * 1.25, .5);
 	else if (kind == 10 || kind == 11) { vec3 c = unpackRgb(aInst.z); vTint = c * c; }
@@ -82,7 +82,7 @@ uniform sampler2DArray tDet;
 #ifdef FOLIAGE
 uniform sampler2D tLeaf;
 #endif
-int kKind; float kRough; vec3 kGlow; vec3 kDet; float kDust;
+int kKind; float kRough; vec3 kGlow; vec3 kDet; float kDust; float kLeaf = 1.;
 vec4 atlas(sampler2D t, vec2 cells, float cell, vec2 dx, vec2 dy) {
 	cell = mod(floor(cell + .5), cells.x * cells.y);
 	vec2 o = vec2(mod(cell, cells.x), floor(cell / cells.x));
@@ -102,7 +102,13 @@ kKind = int(vMat.y + .5); kGlow = vec3(0.); kDust = 0.;
 vec2 dx = dFdx(vT), dy = dFdy(vT);
 vec3 alb;
 #ifdef FOLIAGE
-if (kKind == 12) { vec4 leaf = textureGrad(tLeaf, vT, dx, dy); if (leaf.a < .42) discard; alb = leaf.rgb * vCol * vTint; }
+if (kKind == 12) { vec4 leaf = textureGrad(tLeaf, vT, dx, dy); 
+	#ifdef SOFT_LEAF
+	kLeaf = clamp((leaf.a - .42) / max(fwidth(leaf.a), .001) + .5, 0., 1.); if (kLeaf <= 0.) discard;
+	#else
+	if (leaf.a < .42) discard;
+	#endif
+	alb = leaf.rgb * vCol * vTint * .86; }
 else
 #endif
 if (kKind >= 1 && kKind <= 3) {
@@ -144,6 +150,9 @@ kRough = clamp(kRough * kDet.z, .05, 1.);
 #endif
 kRough = mix(kRough, .3, uWet * .55);
 diffuseColor.rgb = alb * (1. - uWet * .35);
+#ifdef SOFT_LEAF
+diffuseColor.a = kLeaf;
+#endif
 `;
 
 export const FRAG_NORMAL = /* glsl */ `
@@ -153,6 +162,19 @@ if (kKind == 12) normal *= faceDirection; // leaf normals follow the crown, not 
 #ifdef DETAIL
 normal = perturb(normal, -vViewPosition, vT, (kDet.xy * 2. - 1.) * vec2(1., 1.) * NORMAL_SCALE);
 #endif
+`;
+
+/** Replaces <aomap_fragment>: less sky light low on walls, under vehicles and on undersides. */
+export const FRAG_AO = /* glsl */ `
+{
+	float up = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz), ao = mix(.72, 1., smoothstep(-.9, .1, up));
+#if defined(VEHICLE)
+	ao *= mix(.4, 1., smoothstep(.1, .85, vW.y - vI.w));
+#elif !defined(ANIMATED)
+	if (kKind != 12) ao *= mix(.58, 1., smoothstep(0., 1.5, vW.y + max(up, 0.) * .8));
+#endif
+	reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1., ao, .3);
+}
 `;
 
 export const FRAG_OUT = /* glsl */ `
@@ -177,7 +199,7 @@ vMat = aMat; vT = uv; vCol = aCol.rgb * aCol.rgb * 2.; vW = (modelMatrix * vec4(
 /** Layers lie 1 to 4 cm apart, too little for the depth buffer far away, so each order is pulled towards the camera. */
 export const GROUND_VERT_PROJECT = /* glsl */ `
 #include <project_vertex>
-gl_Position.z -= aCol.a * 16. * .00006 * gl_Position.w;
+gl_Position.z -= aCol.a * 16. * .00002 * gl_Position.w;
 `;
 export const GROUND_VERT_PARS = /* glsl */ `
 attribute vec4 aCol; attribute vec4 aMat;
@@ -203,8 +225,13 @@ vec3 perturb(vec3 n, vec3 viewPos, vec2 uv, vec2 d) {
 export const GROUND_FRAG_ALBEDO = /* glsl */ `
 kKind = int(vMat.y + .5); kN = vec2(0.); kRough = 1.;
 vec2 p = vW.xz; float dist = length(vViewPosition);
+#ifdef DETAIL
 float m1 = texture2D(tMacro, p * .0042).r, m2 = texture2D(tMacro, p * .021 + .5).r, m3 = texture2D(tMacro, p * .0291).r * .5 + texture2D(tMacro, vec2(p.y * .8 - p.x * .6, p.x * .8 + p.y * .6) * .0173).r * .3 + texture2D(tMacro, vec2(p.x * .28 + p.y * .96, p.y * .28 - p.x * .96) * .127).r * .2;
 vec3 dirt = texture(tAlb, vec3(p * .37, uDirt)).rgb, dirtFar = mix(texture(tAlb, vec3(p * .061 + .3, uDirt)).rgb, texture(tAlb, vec3(vec2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8) * .0233, uDirt)).rgb, smoothstep(.35, .65, m2));
+#else
+float m1 = texture2D(tMacro, p * .0042).r, m2 = texture2D(tMacro, p * .021 + .5).r, m3 = texture2D(tMacro, p * .0373).r * .7 + m2 * .3;
+vec3 dirt = texture(tAlb, vec3(p * .37, uDirt)).rgb, dirtFar = texture(tAlb, vec3(p * .061 + .3, uDirt)).rgb;
+#endif
 dirtFar = mix(dirtFar, vec3(.47, .35, .2), smoothstep(60., 320., dist) * .55);
 dirt = mix(dirt, dirtFar, .35 + .45 * smoothstep(20., 120., dist)) * mix(.72, 1.14, m1);
 vec3 surf = texture(tAlb, vec3(vT, vMat.x)).rgb;

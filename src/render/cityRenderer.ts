@@ -3,16 +3,22 @@ import type { CityJson, Quality } from '../core/contracts';
 import { degToYaw } from '../core/contracts';
 import { QUALITY, SHADOW_LAYER } from '../data/quality';
 import type { AssetPack } from './assetPack';
+import { ContactShadows } from './contactShadows';
 import { InstancePool, writeMatrix } from './instancePool';
 import type { Materials } from './materials';
 
-const CELL = 64;
+const CELL = 64, CONTACT = 34;
+/** The lists are refilled after this much movement (metres) or turning (cosine of 2.5 degrees); they reach that much beyond the picture. */
+const STEP = 0.8, TURN = Math.cos((2.5 * Math.PI) / 180), MARGIN_FOV = 8;
 
 interface Kind {
   name: string; n: number; mats: Float32Array; inst: Float32Array; radius: number; height: number;
   near: InstancePool; far: InstancePool | null; shadow: InstancePool | null;
   d0: number; d1: number; cells: Map<number, Uint32Array>;
+  /** Where it touches the ground, null for landmarks: too large and irregular for a box. */
+  foot: Foot | null;
 }
+interface Foot { x: number; z: number; hw: number; hd: number; soft: number; strength: number }
 
 /** Draws every static object of the city with per-instance culling and two levels of detail. */
 export class CityRenderer {
@@ -22,7 +28,8 @@ export class CityRenderer {
   private readonly kinds: Kind[] = [];
   private readonly frustum = new THREE.Frustum();
   private readonly pv = new THREE.Matrix4();
-  private readonly last = new THREE.Matrix4();
+  private readonly wide = new THREE.PerspectiveCamera();
+  private readonly lastAt = new THREE.Vector3(1e9, 0, 0); private readonly lastDir = new THREE.Vector3(); private readonly dir = new THREE.Vector3(); private lastFov = 0; private lastAspect = 0;
   private readonly sphere = new THREE.Sphere();
   private detail = 1;
   private readonly lastShadow = new THREE.Vector3(1e9, 0, 0);
@@ -39,13 +46,16 @@ export class CityRenderer {
   }
 
   /** 1 is normal; less shows simple models closer and drops small things sooner. Buildings keep their range. */
-  setDetail(k: number): void { this.detail = k; this.last.elements[0] = NaN; }
+  setDetail(k: number): void { this.detail = k; this.lastAt.x = 1e9; }
 
   /** Call once per frame before rendering. */
   update(camera: THREE.PerspectiveCamera): void {
-    this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    if (this.pv.equals(this.last)) return;
-    this.last.copy(this.pv);
+    camera.getWorldDirection(this.dir);
+    if (camera.position.distanceToSquared(this.lastAt) < STEP * STEP && this.dir.dot(this.lastDir) > TURN && Math.abs(camera.fov - this.lastFov) < 1 && camera.aspect === this.lastAspect) return;
+    this.lastAt.copy(camera.position); this.lastDir.copy(this.dir); this.lastFov = camera.fov; this.lastAspect = camera.aspect;
+    const w = this.wide;
+    w.fov = camera.fov + MARGIN_FOV; w.aspect = camera.aspect; w.near = camera.near; w.far = camera.far; w.updateProjectionMatrix();
+    this.pv.multiplyMatrices(w.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.pv);
     const { x, z } = camera.position;
     for (const k of this.kinds) this.fill(k, x, z);
@@ -53,19 +63,38 @@ export class CityRenderer {
 
   /** Refills shadow casters around a point; cheap enough to run only after some movement. */
   updateShadows(x: number, z: number): boolean {
-    const r = QUALITY[this.quality].shadow?.casters ?? 0;
-    if (!r || (Math.abs(x - this.lastShadow.x) < 2 && Math.abs(z - this.lastShadow.z) < 2)) return false;
+    const r = QUALITY[this.quality].shadow.casters;
+    if (Math.abs(x - this.lastShadow.x) < 2 && Math.abs(z - this.lastShadow.z) < 2) return false;
     this.lastShadow.set(x, 0, z);
     for (const k of this.kinds) {
       if (!k.shadow) continue;
       k.shadow.begin();
       const reach = r + k.radius;
       this.eachCell(k, x, z, reach, (ids) => {
-        for (const i of ids) { const dx = k.mats[i * 16 + 12]! - x, dz = k.mats[i * 16 + 14]! - z; if (dx * dx + dz * dz < reach * reach) k.shadow!.push(k.mats, i * 16, 0, 0, 0, 0); }
+        for (const i of ids) { const dx = k.mats[i * 16 + 12]! - x, dz = k.mats[i * 16 + 14]! - z; if (dx * dx + dz * dz < reach * reach) k.shadow!.pushFixed(i, k.mats, i * 16, 0, 0, 0, 0); }
       });
-      k.shadow.end();
+      k.shadow.endFixed();
     }
     return true;
+  }
+
+  /** Soft dark borders where buildings, props and trunks near the camera meet the ground. */
+  addContact(out: ContactShadows, x: number, z: number): void {
+    for (const k of this.kinds) {
+      const f = k.foot;
+      if (!f) continue;
+      const reach = Math.min(CONTACT, k.d1) + k.radius;
+      this.eachCell(k, x, z, reach, (ids) => {
+        for (const i of ids) {
+          const o = i * 16, m = k.mats, px = m[o + 12]!, pz = m[o + 14]!, dx = px - x, dz = pz - z;
+          if (dx * dx + dz * dz > reach * reach) continue;
+          this.sphere.center.set(px, 0, pz); this.sphere.radius = k.radius + 1;
+          if (!this.frustum.intersectsSphere(this.sphere)) continue;
+          const c = m[o]!, s = m[o + 8]!, size = Math.hypot(c, s);
+          out.add(px + c * f.x + s * f.z, 0, pz - s * f.x + c * f.z, Math.atan2(s, c), f.hw * size, f.hd * size, f.soft, f.strength);
+        }
+      });
+    }
   }
 
   dispose(): void { for (const k of this.kinds) { k.near.dispose(); k.far?.dispose(); k.shadow?.dispose(); } }
@@ -78,9 +107,9 @@ export class CityRenderer {
     const cap = (d: number): number => Math.min(n, landmark ? n : Math.ceil(Math.max(24, n * Math.min(1, (d * d) / 90000))) + 60);
     const d0 = landmark ? r.landmark0 + radius : r.lod0 * Math.max(0.7, small), d1 = landmark ? 5000 : r.lod1 * small;
     const kind: Kind = {
-      name, n, radius, height: box.max.y, d0: lod ? d0 : d1, d1, mats: new Float32Array(n * 16), inst: new Float32Array(n * 2), cells: new Map(),
+      name, n, radius, height: box.max.y, d0: lod ? d0 : d1, d1, mats: new Float32Array(n * 16), inst: new Float32Array(n * 2), cells: new Map(), foot: footOf(name, box),
       near: new InstancePool(geo, material, cap(lod ? d0 * 1.5 : d1)), far: lod ? new InstancePool(lod, material, cap(d1 * 1.3)) : null,
-      shadow: shadow ? new InstancePool(landmark ? geo : lod ?? geo, material, cap(shadow.casters * 2)) : null,
+      shadow: new InstancePool(landmark ? geo : lod ?? geo, material, cap(shadow.casters * 2)),
     };
     this.fillStatic(kind, rows, name);
     this.group.add(kind.near.mesh);
@@ -113,18 +142,29 @@ export class CityRenderer {
   private fill(k: Kind, x: number, z: number): void {
     const { near, far, mats, inst } = k, reach = k.name.startsWith('PROP_') ? k.d1 * this.detail : k.d1, d0 = (k.d0 * this.detail) ** 2, d1 = (reach + k.radius) ** 2, s = this.sphere;
     near.begin(); far?.begin();
-    s.radius = Math.max(k.radius, k.height * 0.6);
+    s.radius = Math.max(k.radius, k.height * 0.6) + STEP;
     this.eachCell(k, x, z, reach + k.radius, (ids) => {
       for (const i of ids) {
         const o = i * 16, px = mats[o + 12]!, pz = mats[o + 14]!, dx = px - x, dz = pz - z, d = dx * dx + dz * dz;
         if (d > d1) continue;
         s.center.set(px, k.height * 0.5, pz);
         if (!this.frustum.intersectsSphere(s)) continue;
-        (d < d0 || !far ? near : far).push(mats, o, inst[i * 2]!, 1, 0, inst[i * 2 + 1]!);
+        (d < d0 || !far ? near : far).pushFixed(i, mats, o, inst[i * 2]!, 1, 0, inst[i * 2 + 1]!);
       }
     });
-    near.end(); far?.end();
+    near.endFixed(); far?.endFixed();
   }
+}
+
+function footOf(name: string, box: THREE.Box3): Foot | null {
+  if (name.startsWith('LANDMARK_')) return null;
+  // Fronts stand at z = 0 and the body runs back from there; awnings and signs hang over it.
+  if (name.startsWith('BLDG_')) { const hw = name.startsWith('BLDG_Shop') ? 2 : 4.5, back = Math.max(-box.min.z, 1); return { x: 0, z: -back / 2, hw: hw - 0.1, hd: back / 2, soft: 1.1, strength: 0.5 }; }
+  if (box.min.y > 0.4 || name === 'PROP_StreetBanner' || name === 'PROP_StringLights') return null; // hangs in the air
+  const w = box.max.x - box.min.x, d = box.max.z - box.min.z, tall = box.max.y > 3.2;
+  if (tall && !name.startsWith('TREE_') && Math.max(w, d) > 3) return null; // canopies and boards on thin posts
+  if (tall || name.startsWith('TREE_')) return { x: 0, z: 0, hw: 0.08, hd: 0.08, soft: 0.6, strength: 0.6 };
+  return { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, hw: w * 0.42, hd: d * 0.42, soft: 0.32, strength: 0.62 };
 }
 
 const cellKey = (x: number, z: number): number => (x + 2048) * 4096 + (z + 2048);

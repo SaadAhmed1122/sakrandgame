@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { Pose, Quality, SimView, VehicleId, VehicleView } from '../core/contracts';
 import { lerp, VEHICLE_IDS, wrapAngle } from '../core/contracts';
 import { QUALITY } from '../data/quality';
+import { TUNINGS } from '../engine/tunings';
 import type { AssetPack } from './assetPack';
+import type { ContactShadows } from './contactShadows';
 import { poolMaterial } from './dressing';
 import { InstancePool } from './instancePool';
 import type { Materials } from './materials';
@@ -23,7 +25,7 @@ export class VehicleRenderer {
   readonly group = new THREE.Group();
   private readonly models = new Map<string, Model>();
   private readonly beams: InstancePool | null;
-  private readonly m = new THREE.Matrix4(); private readonly p = new THREE.Matrix4(); private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
+  private readonly m = new THREE.Matrix4(); private readonly axle = new THREE.Matrix4(); private readonly p = new THREE.Matrix4(); private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly q = new THREE.Quaternion(); private readonly v = new THREE.Vector3(); private readonly one = new THREE.Vector3(1, 1, 1);
   private readonly frustum = new THREE.Frustum(); private readonly pv = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere();
   private readonly tints = new Map<number, number>();
@@ -44,11 +46,12 @@ export class VehicleRenderer {
 
   empties(type: string): Record<string, [number, number, number]> { return this.models.get(type)?.empties ?? {}; }
 
-  update(view: SimView, alpha: number, camera: THREE.PerspectiveCamera): void {
+  update(view: SimView, alpha: number, camera: THREE.PerspectiveCamera, contact: ContactShadows): void {
     this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.pv);
     for (const m of this.models.values()) { m.body.begin(); m.lod?.begin(); for (const p of m.parts) p.pool.begin(); }
     this.beams?.begin();
     for (const v of view.vehicles) {
+      this.ground(v, alpha, camera, contact);
       this.draw(v.type, v, v.pose, alpha, camera, v.type === 'tractor_trolley' ? 0 : v.loaded);
       if (v.trailer) this.draw('trolley', v, v.trailer, alpha, camera, v.loaded);
     }
@@ -56,9 +59,17 @@ export class VehicleRenderer {
     this.beams?.end();
   }
 
-  /** World matrix of a pose, interpolated. Also used to seat people. */
-  poseMatrix(p: Pose, a: number, out: THREE.Matrix4): THREE.Matrix4 {
-    this.e.set(lerp(p.ppitch, p.pitch, a), p.pyaw + wrapAngle(p.yaw - p.pyaw) * a, lerp(p.proll, p.roll, a));
+  private ground(v: VehicleView, a: number, camera: THREE.PerspectiveCamera, contact: ContactShadows): void {
+    const p = v.pose, t = TUNINGS[v.type], x = lerp(p.px, p.x, a), z = lerp(p.pz, p.z, a);
+    if (Math.hypot(x - camera.position.x, z - camera.position.z) > 60) return;
+    const slim = t.leans;
+    contact.add(x, lerp(p.py, p.y, a), z, p.pyaw + wrapAngle(p.yaw - p.pyaw) * a, slim ? 0.06 : t.width * 0.4, t.length * 0.42, slim ? 0.35 : 0.5, slim ? 0.6 : 0.82);
+    if (v.trailer && t.trailer) contact.add(v.trailer.x, v.trailer.y, v.trailer.z, v.trailer.yaw, t.trailer.width * 0.4, t.trailer.length * 0.42, 0.5, 0.82);
+  }
+
+  /** World matrix of a pose, interpolated. Also used to seat people. The sway is taken off again for wheels, which stay on the road. */
+  poseMatrix(p: Pose, a: number, out: THREE.Matrix4, swayPitch = 0, swayRoll = 0): THREE.Matrix4 {
+    this.e.set(lerp(p.ppitch, p.pitch, a) - swayPitch, p.pyaw + wrapAngle(p.yaw - p.pyaw) * a, lerp(p.proll, p.roll, a) - swayRoll);
     return out.compose(this.v.set(lerp(p.px, p.x, a), lerp(p.py, p.y, a), lerp(p.pz, p.z, a)), this.q.setFromEuler(this.e), this.one);
   }
 
@@ -76,12 +87,13 @@ export class VehicleRenderer {
     }
     if (model.lod && d > this.lodAt) { model.lod.push(this.m.elements, 0, v.variant, flags, tint, y); return; }
     model.body.push(this.m.elements, 0, v.variant, flags, tint, y);
+    if (pose === v.pose) this.poseMatrix(pose, alpha, this.axle, v.swayPitch, v.swayRoll); else this.axle.copy(this.m);
     for (const part of model.parts) {
       if (part.kind === 'load' && load <= 0.02) continue;
       const steer = part.kind === 'front' || part.kind === 'bar' ? v.steer : 0, spin = part.kind === 'wheel' || part.kind === 'front' ? v.wheelSpin : 0;
       this.e.set(spin, steer, 0); this.p.compose(part.at, this.q.setFromEuler(this.e), this.one);
       if (part.kind === 'load') this.p.scale(this.v.set(1, load, 1));
-      this.p.premultiply(this.m); part.pool.push(this.p.elements, 0, v.variant, flags, tint, y);
+      this.p.premultiply(part.kind === 'wheel' || part.kind === 'front' ? this.axle : this.m); part.pool.push(this.p.elements, 0, v.variant, flags, tint, y);
     }
   }
 
@@ -93,7 +105,7 @@ export class VehicleRenderer {
   private makeModel(pack: AssetPack, id: string, mat: THREE.Material): Model {
     const info = pack.manifest.vehicles[id];
     const pool = (name: string, cast: boolean): InstancePool => {
-      const p = new InstancePool(pack.geometry(name), mat, CAP); p.mesh.castShadow = cast; p.mesh.receiveShadow = true; this.group.add(p.mesh); return p;
+      const p = new InstancePool(pack.geometry(name), mat, CAP); p.mesh.castShadow = cast && QUALITY[this.quality].shadow.live; p.mesh.receiveShadow = true; this.group.add(p.mesh); return p;
     };
     const parts = Object.entries(info?.parts ?? {}).map(([name, at]): Part => ({
       pool: pool(`VEH_${id}/${name}`, true), at: new THREE.Vector3(...at),

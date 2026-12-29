@@ -18,6 +18,7 @@ import { QUALITY } from './data/quality';
 import { PerformanceGuard } from './render/quality';
 import { WorldRenderer } from './render/worldRenderer';
 import { createUi } from './ui';
+import { playFullscreen } from './ui/screens/fullscreen';
 import { createCity } from './world/cityData';
 import { addCityColliders } from './world/colliders';
 
@@ -75,8 +76,8 @@ export class Game {
     this.syncEnvironment();
     world.update(cam, at.x, at.z);
     if (view) {
-      world.vehicles.update(view, a, cam);
-      if (people) { people.hidePlayer = this.rig.firstPerson && view.player.vehicleId !== null; people.update(view, a, playing ? dt : 0, cam, world.vehicles); }
+      world.vehicles.update(view, a, cam, world.contact);
+      if (people) { people.hidePlayer = this.rig.firstPerson && view.player.vehicleId !== null; people.update(view, a, playing ? dt : 0, cam, world.vehicles, world.contact); }
       this.markers.update(view.markers, this.time, at.x, at.z);
     }
     world.render(renderer, cam, at.x, at.z);
@@ -138,15 +139,16 @@ export class Game {
 
   private wireIntents(): void {
     const { state, saves, settings } = this.parts;
-    intents.on('newGame', ({ difficulty }) => { settings.set('difficulty', difficulty); void this.begin(null); });
+    intents.on('newGame', ({ difficulty }) => { void playFullscreen(); settings.set('difficulty', difficulty); void this.begin(null); });
     intents.on('continueGame', ({ slot }) => {
+      void playFullscreen();
       const d = saves.read(slot);
       if (d) void this.begin(d); else events.emit('toast', { text: { en: 'This save could not be read.', ur: 'یہ محفوظ گیم پڑھی نہیں جا سکی۔', sd: 'هي محفوظ راند پڙهي نه سگهي.' }, kind: 'bad' });
     });
     intents.on('restartCheckpoint', () => void this.begin(this.restore));
     intents.on('saveGame', ({ slot }) => this.save(slot));
     intents.on('pause', () => void state.go('PAUSED'));
-    intents.on('resume', () => void state.go('PLAYING'));
+    intents.on('resume', () => { void playFullscreen(); state.go('PLAYING'); });
     intents.on('cameraMode', () => this.rig.cycleMode());
     intents.on('quitToMenu', () => {
       if (state.state === 'PAUSED') this.save(0);

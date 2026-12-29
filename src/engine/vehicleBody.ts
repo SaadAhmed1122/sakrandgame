@@ -81,6 +81,8 @@ export class VehicleBody {
   get rpm(): number { return this.engine.rpm; }
   get gear(): number { return this.reversing ? -1 : this.engine.gear + 1; }
   get onGround(): boolean { return this.suspension.onGround; }
+  get swayPitch(): number { return this.suspension.swayPitch; }
+  get swayRoll(): number { return this.suspension.swayRoll; }
 
   /** Stops the vehicle at a new place. The height is found starting from the current one. */
   teleport(x: number, z: number, yaw: number): void {

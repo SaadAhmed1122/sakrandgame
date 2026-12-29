@@ -21,8 +21,13 @@ from rig import BONES, ORDER, REF_H, make_armature   # noqa: E402
 ROOT = HERE.parents[2]
 MODELS = ROOT / 'game/assets/models'
 BLENDS = ROOT / 'assets/blender'
-MAX0, MAX1 = 2800, 700
+MAX0, MAX1 = 4200, 700
+MAX_PLAYER = 5200                    # always the nearest person on screen
 FAST = {'walk', 'run', 'sprint', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave'}
+
+
+def budget(cid):
+    return MAX_PLAYER if cid == 'player' else MAX0
 
 
 def tri_count(ob):
@@ -72,8 +77,8 @@ def character(cid):
     arm = make_armature(1.0)
     ob = m.build('Body', MATERIALS, weld=True)
     lod = m.build('Body_LOD1', MATERIALS, weld=True)
-    raw = decimate(ob, MAX0, {'Head', 'Hand_L', 'Hand_R', 'Hips', 'Spine'})
-    print(cid, 'raw', raw) if raw > MAX0 else None
+    raw = decimate(ob, budget(cid), {'Head', 'Hand_L', 'Hand_R', 'LowerArm_L', 'LowerArm_R', 'Hips', 'Spine'})
+    print(cid, 'raw', raw) if raw > budget(cid) else None
     decimate(lod, MAX1)
     for o in (ob, lod):
         bind(o, arm)
@@ -160,7 +165,7 @@ def main():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         arm, ob, lod = character(cid)
         t0, t1 = tri_count(ob), tri_count(lod)
-        assert t0 <= MAX0 and t1 <= MAX1, (cid, t0, t1)
+        assert t0 <= budget(cid) and t1 <= MAX1, (cid, t0, t1)
         path = MODELS / f'CHAR_{cid}.glb'
         export(path, (arm, ob, lod), False)
         save_blend(f'CHAR_{cid}')

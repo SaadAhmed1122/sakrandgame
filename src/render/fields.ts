@@ -63,11 +63,11 @@ export class Fields {
   }
 
   private buildSlabs(json: CityJson, env: EnvUniforms): void {
-    const tiles = new Map<string, { pos: number[]; col: number[] }>(), c = new THREE.Color();
+    const tiles = new Map<string, { pos: number[]; col: number[]; top: number[] }>(), c = new THREE.Color();
     for (const f of json.fields) {
       const p = f.poly, key = `${Math.floor(p[0]![0] / TILE)},${Math.floor(p[0]![1] / TILE)}`, { h, color } = LOOK[f.crop];
-      const t = tiles.get(key) ?? { pos: [], col: [] }; tiles.set(key, t);
-      const push = (v: number[][], shade: number): void => { c.set(color).multiplyScalar(shade); for (const q of v) { t.pos.push(q[0]!, q[2]!, -q[1]!); t.col.push(c.r, c.g, c.b); } };
+      const t = tiles.get(key) ?? { pos: [], col: [], top: [] }; tiles.set(key, t);
+      const push = (v: number[][], shade: number): void => { c.set(color).multiplyScalar(shade); for (const q of v) { t.pos.push(q[0]!, q[2]!, -q[1]!); t.col.push(c.r, c.g, c.b); t.top.push(q[2]! / h); } };
       const tris = THREE.ShapeUtils.triangulateShape(p.map((q) => new THREE.Vector2(q[0], q[1])), []);
       for (const [a, b, d] of tris as [number, number, number][]) push([a, b, d].map((i) => [p[i]![0], p[i]![1], h]), 1);
       p.forEach((a, i) => { const b = p[(i + 1) % p.length]!; push([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], h], [a[0], a[1], 0], [b[0], b[1], h], [a[0], a[1], h]], 0.6); });
@@ -76,6 +76,7 @@ export class Fields {
     for (const t of tiles.values()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(t.col, 3));
+      g.setAttribute('aTop', new THREE.Float32BufferAttribute(t.top, 1));
       g.computeVertexNormals();
       const mesh = new THREE.Mesh(g, material); mesh.matrixAutoUpdate = false; this.group.add(mesh);
     }
@@ -87,12 +88,17 @@ function slabMaterial(env: EnvUniforms, near: number): THREE.Material {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, env);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTop; varying float vTop; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vTop = aTop;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vP; float h2(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }`)
+varying vec3 vP; varying float vTop; float h2(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float dd = distance(vP.xz, cameraPosition.xz), hh = h2(vP.xz * 1.5) * .6 + h2(vP.xz * 5. + vP.y * 7.) * .4;
 if (dd < ${near.toFixed(1)} - 5. + hh * 5. && cameraPosition.y < 40.) discard;
+float stalk = h2(vec2((vP.x + vP.z) * 5., (vP.x - vP.z) * 5.)), clump = h2(vP.xz * .8);
+if (vTop < .999) { // a side: uneven tips, stalks, light falling in from above
+	if (vTop > .72 + stalk * .2 + clump * .1) discard;
+	diffuseColor.rgb *= (.55 + 1.15 * vTop) * (.72 + stalk * .6);
+}
 diffuseColor.rgb *= mix(1., .7 + hh * .55, smoothstep(260., 40., dd));`);
   };
   return m;
