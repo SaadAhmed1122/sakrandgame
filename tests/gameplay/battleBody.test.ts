@@ -44,7 +44,7 @@ describe('jump from the aeroplane', () => {
       expect(landed.size, `seed ${seed}`).toBe(40);
     }
     console.info(`last landing after ${longest.toFixed(0)} s, ${roofs} of 800 on roofs`);
-  });
+  }, 20_000); // 20 whole landings: a busy computer needs more than the usual five seconds
 
   it('leaves a courtyard and a canal by itself, even when steered into them', () => {
     const { m, step } = battle({ seed: 2 }), me = m.me, p = me.view.pose, row = m.city.json.instances['LANDMARK_DargahPirZakri']![0]!, canal = m.city.json.canals[0]!.pts;
