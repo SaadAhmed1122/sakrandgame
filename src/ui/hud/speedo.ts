@@ -1,10 +1,11 @@
 import type { GameEvents, HudSnapshot, VehicleId } from '../../core/contracts';
 import { intents } from '../../core/bus';
 import type { UiContext } from '../core/types';
+import { VEHICLES } from '../../data/balance';
 import { h, ratio, textCell, toggleCell, varCell } from '../core/dom';
 import { icon, type IconName } from '../core/icons';
 
-const TOP: Readonly<Record<VehicleId, number>> = { motorbike: 110, rickshaw: 60, van: 120, sedan: 160, truck: 100, tractor_trolley: 45, bus: 110, police_pickup: 160, ambulance: 140 };
+const TOP: Readonly<Record<VehicleId, number>> = { motorbike: 110, rickshaw: 60, van: 120, sedan: 160, truck: 100, tractor_trolley: 45, bus: 110, police_pickup: 160, ambulance: 140, chingchi: 50, loader: 110, donkey_cart: 25 };
 const NS = 'http://www.w3.org/2000/svg';
 
 function dial(): SVGSVGElement {
@@ -63,6 +64,8 @@ export class Speedo {
     this.setSpeed(String(Math.round(Math.abs(v.kmh) * (mph ? 0.621371 : 1))));
     this.setUnit(v.kmh < -1 ? t('hud.reverse') : t(mph ? 'set.unit_mph' : 'set.unit_kmh'));
     this.setDial(ratio(Math.abs(v.kmh) / TOP[v.type]));
+    const animal = VEHICLES[v.type].animal === true;
+    if (this.fuel.hidden !== animal) this.fuel.hidden = this.body.hidden = this.radioRow.hidden = animal;
     this.setFuel(ratio(v.fuel));
     this.setBody(ratio(v.health));
     this.lowFuel(v.fuel < 0.15);

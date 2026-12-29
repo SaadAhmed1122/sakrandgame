@@ -1,3 +1,4 @@
+import { Samples } from './samples';
 import type { Settings } from '../core/contracts';
 
 export type BusName = 'sfx' | 'ambient' | 'music' | 'radio' | 'ui' | 'voice';
@@ -13,6 +14,9 @@ export class Graph {
   /** Extra gain in front of music and radio, lowered for speech and at prayer times. */
   readonly duck: GainNode;
   readonly noise: AudioBuffer;
+  readonly samples: Samples;
+  /** Echo of walls and roofs, for voices. What is sent in here comes back softly after the sound itself. */
+  readonly echo: GainNode;
   private readonly strips: Strip[] = [];
 
   constructor(private readonly maxStrips: number) {
@@ -27,6 +31,10 @@ export class Graph {
     const bus = (to: AudioNode): GainNode => { const g = ctx.createGain(); g.connect(to); return g; };
     this.buses = { sfx: bus(this.master), ambient: bus(this.master), ui: bus(this.master), voice: bus(this.master), music: bus(this.duck), radio: bus(this.duck) };
     this.noise = this.makeNoise();
+    this.samples = new Samples(ctx);
+    this.echo = ctx.createGain(); this.echo.gain.value = 0.05;
+    const walls = ctx.createConvolver(); walls.buffer = this.makeWalls();
+    this.echo.connect(walls).connect(this.buses.voice);
   }
 
   private makeNoise(): AudioBuffer {
@@ -35,6 +43,18 @@ export class Graph {
     // Blend the end into the start, so the loop has no click.
     const n = 2048;
     for (let i = 0; i < n; i++) { const t = i / n; d[d.length - n + i] = d[d.length - n + i]! * (1 - t) + d[i]! * t; }
+    return buffer;
+  }
+
+  /** What a clap sounds like in a brick lane: a few early reflections, then a short tail that loses its high tones. */
+  private makeWalls(): AudioBuffer {
+    const { sampleRate } = this.ctx, n = Math.floor(sampleRate * 0.42), buffer = this.ctx.createBuffer(2, n, sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buffer.getChannelData(c);
+      let soft = 0;
+      for (let i = 0; i < n; i++) { const t = i / n; soft += (Math.random() * 2 - 1 - soft) * (0.55 - 0.45 * t); d[i] = soft * Math.exp(-6.5 * t) * 0.5; }
+      for (const [ms, v] of [[11, 0.8], [19, 0.6], [31, 0.45], [47, 0.3]] as const) d[Math.floor(((ms + c * 2.3) / 1000) * sampleRate)]! += v;
+    }
     return buffer;
   }
 

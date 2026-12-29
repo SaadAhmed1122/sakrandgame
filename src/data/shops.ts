@@ -67,7 +67,9 @@ export const SHOPS: readonly ShopDef[] = [
     items: [
       { id: 'buy_motorbike', name: { en: 'Motorbike', ur: 'موٹر سائیکل', sd: 'موٽر سائيڪل' }, price: 45_000, effect: { type: 'vehicle', vehicle: 'motorbike' } },
       { id: 'buy_rickshaw', name: { en: 'Rickshaw', ur: 'رکشہ', sd: 'رڪشو' }, price: 90_000, effect: { type: 'vehicle', vehicle: 'rickshaw' } },
+      { id: 'buy_chingchi', name: { en: 'Chingchi rickshaw', ur: 'چنگچی رکشہ', sd: 'چنگچي رڪشو' }, price: 110_000, effect: { type: 'vehicle', vehicle: 'chingchi' } },
       { id: 'buy_van', name: { en: 'Van', ur: 'وین', sd: 'وين' }, price: 220_000, effect: { type: 'vehicle', vehicle: 'van' } },
+      { id: 'buy_loader', name: { en: 'Loader pickup', ur: 'لوڈر پک اپ', sd: 'لوڊر پڪ اپ' }, price: 240_000, effect: { type: 'vehicle', vehicle: 'loader' } },
       { id: 'buy_sedan', name: { en: 'Car', ur: 'کار', sd: 'ڪار' }, price: 480_000, effect: { type: 'vehicle', vehicle: 'sedan' } },
     ],
   },

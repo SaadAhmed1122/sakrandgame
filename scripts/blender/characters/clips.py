@@ -1,4 +1,4 @@
-"""The 15 clips. Each entry: name -> (length in seconds, function(t) -> pose)."""
+"""The 18 clips. Each entry: name -> (length in seconds, function(t) -> pose)."""
 import math
 from anim import P, crouch_walk, keyed, run, sn, sprint, walk
 from meshkit import ss
@@ -52,6 +52,39 @@ def sit(t):
              arm_l=(24, 13, 52, 16, 40, 8), arm_r=(24, 13, 52, 18, 40, 8), foot_l=(.135, -.440, -.385, 0, 8), foot_r=(-.135, -.415, -.385, 0, -8), knee_l=8, knee_r=8)
 
 
+def listen(t):
+    """Weight on one leg, hands together in front, eyes on the speaker: nods twice, tilts the head, nods once."""
+    T = 6
+    s, b = sn(t, T), sn(t, T, 2, .1)
+    bump = lambda c, w: float(ss(t, c - w, c) * (1 - ss(t, c, c + w)))
+    nod = 9 * bump(1.0, .22) + 7 * bump(1.5, .22) + 8 * bump(4.3, .28)
+    tilt = 6 * float(ss(t, 2.2, 2.8) * (1 - ss(t, 3.5, 4.1)))
+    return P(hips=(-.026 + .010 * s, .004, .920 + .002 * b), hrot=(0, 2.4 + .8 * s, -2), spine=(2 + .5 * b, -1.6, 1), chest=(.5 - b, -.8, 1), head=(2 + nod, tilt, 3 * s), look=1.0, sho_l=(.8 * b, 0), sho_r=(.8 * b, 0),
+             arm_r=(8 + s, 5, 66, 66, 30, 4), arm_l=(5 - s, 5, 58, 66, 30, 4), foot_l=(.135, -.05, .085, 0, 14), foot_r=(-.10, .01, .085, 0, -7), knee_l=14, knee_r=8)
+
+
+def explain(t):
+    """Counts on, points aside and shrugs: both hands work, unlike in talk."""
+    T = 5
+    s, b = sn(t, T), sn(t, T, 2, .1)
+    env = lambda a0, a1, b0, b1: float(ss(t, a0, a1) * (1 - ss(t, b0, b1)))
+    beat, aside, shrug = env(.2, .6, 1.6, 2.0), env(1.8, 2.3, 2.9, 3.4), env(3.2, 3.6, 4.2, 4.8)
+    chop = math.sin(2 * math.pi * 2 * (t - .4)) * beat
+    return P(hips=(.016 + .010 * s, 0, .921 + .002 * b), hrot=(0, -2 - s, 2), spine=(2 + 2 * beat, 1.2, -1), chest=(1 + b, 1, -9 * aside), head=(2 + 2 * chop, -4 * shrug, -14 * aside + 3 * s), look=1.0,
+             sho_l=(9 * shrug, 0), sho_r=(9 * shrug, 0),
+             arm_r=(5 + 22 * beat + 7 * chop + 30 * aside + 12 * shrug, 2 + 6 * beat + 34 * aside + 14 * shrug, 16 + 66 * beat + 14 * aside + 58 * shrug, 5 + 12 * beat, 24 * beat + 40 * aside + 78 * shrug, 4 - 6 * beat),
+             arm_l=(4 + 16 * beat + 12 * shrug, 1 + 4 * beat + 14 * shrug, 15 + 62 * beat + 58 * shrug, 5 + 18 * beat, 60 * beat + 78 * shrug, 3), foot_l=(.10, .02, .085, 0, 8), foot_r=(-.135, -.03, .085, 0, -13), knee_l=8, knee_r=12)
+
+
+def sit_talk(t):
+    s, b = sn(t, 4), sn(t, 4, 2, .1)
+    up = float(ss(t, .3, .8) * (1 - ss(t, 2.4, 3.0)))
+    q = sn(t, 4, 3)
+    m = lambda x, y: x + (y - x) * up
+    return P(hips=(0, 0, -.02), hrot=(-5, 0, 0), spine=(7 + .6 * b, 0, 0), chest=(4 - b, 0, 3 * s), head=(3 + 3 * q, 2 * s, 5 * sn(t, 4, 1, .3)), sho_l=(.6 * b, 0), sho_r=(.6 * b, 0),
+             arm_l=(24, 13, 52, 16, 40, 8), arm_r=(m(24, 34) + 5 * q * up, m(13, 16), m(52, 78) + 9 * q * up, m(18, 4), m(40, 64), m(8, -10)), foot_l=(.135, -.440, -.385, 0, 8), foot_r=(-.135, -.415, -.385, 0, -8), knee_l=8, knee_r=8)
+
+
 def drive(t):
     s, b = sn(t, 2), sn(t, 2, 1, .2)
     a = math.radians(5 * s)
@@ -95,7 +128,8 @@ def get_up(t):
 
 
 CLIPS = {'idle': (3.0, idle), 'walk': (1.0, walk), 'run': (.7, run), 'sprint': (.55, sprint), 'jump': (.8, jump), 'fall': (1.0, fall), 'crouch_idle': (3.0, crouch_idle), 'crouch_walk': (1.2, crouch_walk),
-         'talk': (4.0, talk), 'sit': (3.0, sit), 'drive': (2.0, drive), 'ride': (2.0, ride), 'knockdown': (1.2, knockdown), 'get_up': (1.8, get_up), 'wave': (2.0, wave)}
+         'talk': (4.0, talk), 'sit': (3.0, sit), 'drive': (2.0, drive), 'ride': (2.0, ride), 'knockdown': (1.2, knockdown), 'get_up': (1.8, get_up), 'wave': (2.0, wave),
+         'listen': (6.0, listen), 'explain': (5.0, explain), 'sit_talk': (4.0, sit_talk)}
 LOOPS = [c for c in CLIPS if c not in ('jump', 'knockdown', 'get_up')]
 SPEED = {'walk': 1.4, 'run': 3.6, 'sprint': 6.0, 'crouch_walk': 1.0}
 FEET = {'walk': .61, 'run': .36, 'sprint': .23, 'crouch_walk': .64}

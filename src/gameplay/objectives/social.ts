@@ -27,7 +27,7 @@ export class TalkLogic extends ObjectiveLogic<ObjectiveOf<'talk'>> {
     if (actor && near) {
       const p = this.w.player.pos;
       actor.hyaw = Math.atan2(p.x - actor.pose.x, p.z - actor.pose.z);
-      if (this.talking) setAnim(actor, 'talk', 1); else if (actor.anim === 'talk') setAnim(actor, 'idle', 1);
+      if (this.talking) setAnim(actor, this.w.dialogue.line?.you ? 'listen' : 'talk', 1); else if (actor.anim === 'talk' || actor.anim === 'listen') setAnim(actor, 'idle', 1);
     }
     return this.finished;
   }
@@ -38,7 +38,7 @@ export class TalkLogic extends ObjectiveLogic<ObjectiveOf<'talk'>> {
     this.t.say(this.o.dialogue, () => { this.finished = true; });
   }
 
-  override dispose(): void { const a = this.t.existingActor(this.o.actor); if (a && a.anim === 'talk') setAnim(a, 'idle', 1); }
+  override dispose(): void { const a = this.t.existingActor(this.o.actor); if (a && (a.anim === 'talk' || a.anim === 'listen')) setAnim(a, 'idle', 1); }
 }
 
 /** The actor leads the way on foot and waits when the player falls behind. */

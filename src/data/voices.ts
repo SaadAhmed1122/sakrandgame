@@ -24,4 +24,10 @@ export function voiceId(who: string, english: string): string {
 export const voiceSeconds = (id: string): number => SINDHI[id] ?? URDU[id] ?? Math.max(CLIPS[id]?.ur ?? 0, CLIPS[id]?.en ?? 0, STORY[id] ?? 0);
 export const hasVoice = (id: string, lang: 'ur' | 'en' | 'sd'): boolean => (lang === 'sd' ? SINDHI[id] ?? STORY[id] ?? 0 : CLIPS[id]?.[lang] ?? (lang === 'ur' ? URDU[id] ?? 0 : 0)) > 0;
 
+/** Seconds of silence after a line. A question is answered quickly, a long thought gets a moment, and no two lines have the same gap. */
+export function pauseAfter(english: string): number {
+  const n = english.length, odd = (n * 7) % 5;
+  return english.endsWith('?') ? 0.16 + odd * 0.03 : english.endsWith('!') ? 0.2 + odd * 0.04 : 0.26 + odd * 0.06 + Math.min(0.3, n / 400);
+}
+
 export const guideVoice = (id: GameEvents['guide']['id']): string => voiceId('gps', GUIDE[id].text.en);

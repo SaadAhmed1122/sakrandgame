@@ -1,4 +1,4 @@
-import { clamp } from '../core/contracts';
+import { clamp, isWoman } from '../core/contracts';
 import type { RoadClass, RoadEdge, Vec3 } from '../core/contracts';
 import { PEOPLE } from '../data/balance';
 import type { Npc, Vehicle } from './entities';
@@ -12,7 +12,6 @@ const AVOID: ReadonlySet<RoadClass> = new Set<RoadClass>(['trunk', 'trunk_link']
 const THINK = 4; // ticks between looks at traffic
 const TURN = 7;
 const MEET = 3.4, CLOSE = 1.05, WAVE = 1.3;
-const WOMAN: ReadonlySet<Npc['char']> = new Set<Npc['char']>(['woman_a', 'woman_b', 'student_f']);
 
 /** What one person does this tick. */
 export class PeopleAi {
@@ -23,7 +22,7 @@ export class PeopleAi {
       case 'walk': this.walk(n, dt); break;
       case 'stand': this.stand(n, dt); break;
       case 'talk': this.talk(n, dt); break;
-      case 'sit': setAnim(n, 'sit', 1); return;
+      case 'sit': setAnim(n, (this.w.people.anchors.list[n.anchor]?.ring ?? 0) > 0 && this.speaks(n, n.anchor % 3, 3) ? 'sit_talk' : 'sit', 1); return;
       case 'dodge': case 'panic': this.flee(n, dt); break;
       case 'down': case 'getup': this.lie(n, dt); return;
       case 'actor': this.act(n, dt); return;
@@ -79,7 +78,7 @@ export class PeopleAi {
   private meet(n: Npc): boolean {
     const w = this.w;
     for (const o of w.people.list) {
-      if (o === n || o.state !== 'walk' || w.time < o.social || WOMAN.has(o.char) !== WOMAN.has(n.char) || dist2(n.pose.x, n.pose.z, o.pose.x, o.pose.z) > MEET * MEET) continue;
+      if (o === n || o.state !== 'walk' || w.time < o.social || isWoman(o.char) !== isWoman(n.char) || dist2(n.pose.x, n.pose.z, o.pose.x, o.pose.z) > MEET * MEET) continue;
       n.social = o.social = w.time + 70;
       if (w.rng.chance(0.4)) return false;
       n.partner = o; o.partner = n;
@@ -136,7 +135,7 @@ export class PeopleAi {
     n.speed = 0;
     if (n.anim === 'walk' || n.anim === 'run' || n.anim === 'sprint') setAnim(n, 'idle', 1);
     const at = n.anchor >= 0 ? this.w.people.anchors.list[n.anchor] : undefined;
-    if (at?.ring) setAnim(n, this.speaks(n, n.anchor % 3, 3) ? 'talk' : 'idle', 1);
+    if (at?.ring) this.converse(n, this.speaks(n, n.anchor % 3, 3));
     if (n.time > 0) return;
     if (n.anchor >= 0) { const a = this.w.people.anchors.list[n.anchor]; if (a) a.used = false; n.anchor = -1; }
     n.state = n.home = 'walk';
@@ -157,7 +156,12 @@ export class PeopleAi {
     if (n.greet > 0) { n.greet -= dt; n.speed = 0; setAnim(n, 'wave', 1); return; }
     if (n.stuck < 0.8 && dist2(n.pose.x, n.pose.z, q.x, q.z) > CLOSE * CLOSE) { this.moveTo(n, q.x, q.z, n.cruise * 0.7, dt); return; }
     n.speed = 0;
-    setAnim(n, this.speaks(n, n.id < n.partner.id ? 0 : 1, 2) ? 'talk' : 'idle', 1);
+    this.converse(n, this.speaks(n, n.id < n.partner.id ? 0 : 1, 2));
+  }
+
+  /** Speakers use their hands, each in their own way; listeners look and nod. The pace differs, so that two never move alike. */
+  private converse(n: Npc, speaking: boolean): void {
+    setAnim(n, speaking ? (n.id % 2 ? 'talk' : 'explain') : 'listen', 0.9 + (n.id % 5) * 0.05);
   }
 
   /** Stands still for the player, and goes back to what it was doing afterwards. */
@@ -171,7 +175,7 @@ export class PeopleAi {
     }
     n.speed = 0;
     n.pose.yaw = approachAngle(n.pose.yaw, Math.atan2(p.x - n.pose.x, p.z - n.pose.z), TURN * dt);
-    setAnim(n, this.w.dialogue.line?.actor === n.id ? 'talk' : 'idle', 1);
+    this.converse(n, this.w.dialogue.line?.actor === n.id);
   }
 
   private flee(n: Npc, dt: number): void {
@@ -202,7 +206,7 @@ export class PeopleAi {
     if (dist2(n.pose.x, n.pose.z, n.tx, n.tz) > 0.12) { this.moveTo(n, n.tx, n.tz, n.cruise, dt); return; }
     n.speed = 0; n.stuck = 0;
     n.pose.yaw = approachAngle(n.pose.yaw, n.hyaw, TURN * dt);
-    if (n.anim !== 'talk' && n.anim !== 'wave') setAnim(n, 'idle', 1);
+    if (n.anim !== 'talk' && n.anim !== 'listen' && n.anim !== 'wave') setAnim(n, 'idle', 1);
   }
 
   moveTo(n: Npc, x: number, z: number, speed: number, dt: number): void {

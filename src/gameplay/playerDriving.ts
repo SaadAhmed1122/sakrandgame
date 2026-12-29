@@ -1,5 +1,5 @@
 import type { Vec3 } from '../core/contracts';
-import { DAMAGE, FUEL, HEAT, KMH, PLAYER } from '../data/balance';
+import { DAMAGE, FUEL, HEAT, KMH, PLAYER, postureOf } from '../data/balance';
 import { TEXT } from './content/text';
 import { setPose, type Vehicle } from './entities';
 import { approachAngle, distance, localForward, localRight, offsetPoint } from './geometry';
@@ -75,9 +75,9 @@ export class PlayerDriving {
     this.entering = null; this.wantsOut = false; this.lowFuelWarned = false;
     const view = this.p.view;
     view.vehicleId = v.id; view.onFoot = false; view.visible = false;
-    view.anim = v.type === 'motorbike' ? 'ride' : 'drive'; view.animRate = 1;
+    view.anim = postureOf(v.type); view.animRate = 1;
     this.p.mode = 'driving';
-    v.lights = this.w.clock.view.night > 0.45;
+    v.lights = this.w.clock.view.night > 0.45 && !v.spec.animal;
     this.w.events.emit('playerVehicle', { type: v.type });
     if (stolen) this.w.wanted.crime(HEAT.theft, 'theft');
   }
@@ -94,8 +94,8 @@ export class PlayerDriving {
       return;
     }
     c.throttle = i.throttle; c.brake = i.brake; c.steer = i.steer; c.handbrake = i.handbrake;
-    if (i.lights) v.lights = !v.lights;
-    if (i.radioNext) this.radio = (this.radio + 1) % RADIO_STATIONS;
+    if (i.lights && !v.spec.animal) v.lights = !v.lights;
+    if (i.radioNext && !v.spec.animal) this.radio = (this.radio + 1) % RADIO_STATIONS;
     if (i.horn) this.w.vehicles.honk(v, 0.12);
     this.burnFuel(v, dt);
     const stats = this.w.progress;
@@ -156,6 +156,7 @@ export class PlayerDriving {
   }
 
   private burnFuel(v: Vehicle, dt: number): void {
+    if (v.spec.animal) return;
     const use = (0.35 + 0.65 * v.controls.throttle) * dt;
     v.fuel = Math.max(0, v.fuel - use / FUEL.tankSeconds);
     if (v.fuel < 0.1 && !this.lowFuelWarned) { this.lowFuelWarned = true; this.w.toast(TEXT.lowFuel, 'bad'); }

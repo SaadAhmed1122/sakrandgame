@@ -78,6 +78,7 @@ Chimneys carry empties `FX_Smoke_01`, `FX_Smoke_02` at the top (SugarMill, Brick
 - Collision: `Body_NN-colonly`, 1 to 3 convex hulls, at least 0.25 m above the ground.
 - Driver sits on the right.
 - The tractor trolley is two files: `VEH_tractor_trolley.glb` (tractor, empty `Hitch` at the rear) and `VEH_trolley.glb` (`Wheel_TL Wheel_TR`, empty `Hitch` at the drawbar eye, separate mesh `Load_Cane`).
+- Chingchi: wheels and `Handlebar` like the rickshaw, more seats in `Seat_Passenger2`, `Seat_PassengerBack` and `Seat_PassengerBack2` (`Back` faces backwards). Donkey cart: `Wheel_RL Wheel_RR` and `Leg_FL FR RL RR` with the pivot at the shoulder or hip. `Load_Cargo` is goods that can be missing. Parts of the same shape must share one mesh: they become one draw call.
 - The police pickup and ambulance have a mesh `Lightbar` using the two beacon materials.
 
 | id | L x W x H m | Max triangles |
@@ -91,13 +92,16 @@ Chimneys carry empties `FX_Smoke_01`, `FX_Smoke_02` at the top (SugarMill, Brick
 | bus | 11 x 2.5 x 3.3 | 14,000 |
 | police_pickup | 5.2 x 1.85 x 1.9 | 14,000 |
 | ambulance | 4.8 x 1.9 x 2.3 | 12,000 |
+| chingchi | 2.95 x 1.3 x 2.02 | 4,800 |
+| loader | 3.3 x 1.65 x 1.87 | 5,000 |
+| donkey_cart | 3.7 x 1.25 x 1.47 | 3,200 |
 
 **Characters by G**, `CHAR_<id>.glb` for every `Contracts.CHARACTER_IDS`
 
 - Nodes: `Armature` (a `Skeleton3D` in Godot) > one skinned mesh `Body`. At most 6,000 triangles and 5 materials, 1.55 to 1.8 m tall. Faces are generic.
 - Bones: `Hips Spine Chest Neck Head`, then `Shoulder_L UpperArm_L LowerArm_L Hand_L UpperLeg_L LowerLeg_L Foot_L` and the `_R` mirrors. Use underscores exactly as written.
 - Every file has the same rig and every clip in `Contracts.ANIMATIONS`, in place, 30 fps. Cycles: idle 3 s, walk 1.0 s (1.4 m/s), run 0.7 s (3.6 m/s), sprint 0.55 s (6 m/s). First and last frames match in loops. `jump`, `knockdown` and `get_up` do not loop; loop flags are set in code.
-- `sit`, `drive`, `ride`: author with the hips at z = 0; the model is parented to the seat empty.
+- `sit`, `sit_talk`, `drive`, `ride`: author with the hips at z = 0; the model is parented to the seat empty.
 
 **Checks:** each Blender script ends by asserting names, sizes, triangle counts and material names. The orchestrator re-checks everything after import.
 

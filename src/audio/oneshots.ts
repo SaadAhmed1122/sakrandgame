@@ -1,11 +1,13 @@
 import type { VehicleId } from '../core/contracts';
 import type { UiSoundId } from '../ui/core/sound';
 import type { BusName, Graph, Listener, Strip } from './graph';
+import type { SoundName } from './samples';
 
 interface Tone { f: number; to?: number; at?: number; len: number; type?: OscillatorType; vol: number; attack?: number }
 
-const HORN: Readonly<Record<VehicleId, readonly number[]>> = {
-  motorbike: [520, 655], rickshaw: [430, 545], van: [392, 494], sedan: [415, 523], truck: [220, 277, 330], tractor_trolley: [262, 330], bus: [196, 247, 294], police_pickup: [370, 466], ambulance: [440, 554],
+/** How high the horn of a vehicle sounds against the recording. Lorries, buses and donkeys have a voice of their own. */
+export const HELD_HORN: Readonly<Partial<Record<VehicleId, number>>> = {
+  motorbike: 1.36, chingchi: 1.3, rickshaw: 1.2, van: 1.05, sedan: 1, loader: 1.12, tractor_trolley: 0.84, police_pickup: 0.94, ambulance: 1.08,
 };
 /** The air horn tune painted trucks and buses play: an original eight-note call. */
 const TRUCK_TUNE = [0, 4, 7, 4, 9, 7, 4, 0] as const;
@@ -38,13 +40,13 @@ export class OneShots {
   }
 
   collision(x: number, z: number, impulse: number): void {
-    const force = Math.min(1, impulse / 11), s = this.strip('sfx', 0.9, this.ear.hear(x, z, 9, 130) * (0.25 + force * 0.75), this.ear.pan);
+    const force = Math.min(1, impulse / 11), s = this.strip('sfx', 2.2, this.ear.hear(x, z, 9, 130) * (0.25 + force * 0.75), this.ear.pan);
     if (!s) return;
     s.input.frequency.value = 1200 + force * 5200;
-    this.tone(s, { f: 130 - force * 40, to: 38, len: 0.22 + force * 0.2, vol: 0.9 });
-    this.hiss(s, 0.12 + force * 0.34, 0.75, 0, 0.8);
-    if (force > 0.35) for (const [i, f] of [617, 1103, 1789].entries()) this.tone(s, { f: f * (0.92 + Math.random() * 0.16), len: 0.35 + i * 0.1, vol: 0.1, type: 'triangle', at: 0.01 });
-    if (force > 0.6) this.hiss(s, 0.6, 0.22, 0.07, 1.7);
+    // A bump is one short knock, a crash is metal, and a hard one also breaks glass.
+    if (force < 0.3 || !this.g.samples.once(force > 0.6 ? 'crash_glass' : 'crash', s.input, 0.92 + Math.random() * 0.16, 0.5 + force * 1.7)) {
+      this.tone(s, { f: 130 - force * 40, to: 38, len: 0.22, vol: 0.9 }); this.hiss(s, 0.14, 0.75, 0, 0.8);
+    }
   }
 
   thud(x: number, z: number): void {
@@ -58,23 +60,44 @@ export class OneShots {
     const now = this.g.ctx.currentTime;
     if (now - this.lastStep < 0.12) return;
     this.lastStep = now;
-    const s = this.strip('sfx', 0.25, this.ear.hear(x, z, 5, 26) * (run ? 0.3 : 0.17), this.ear.pan);
+    const s = this.strip('sfx', 0.6, this.ear.hear(x, z, 5, 26) * (run ? 0.42 : 0.24) * (0.8 + Math.random() * 0.4), this.ear.pan);
     if (!s) return;
-    const soft = surface === 'dirt' || surface === 'field', wet = surface === 'water';
-    s.input.type = 'bandpass'; s.input.frequency.value = (wet ? 900 : soft ? 480 : surface === 'brick' ? 1500 : 1150) * (0.88 + Math.random() * 0.24); s.input.Q.value = soft ? 0.6 : 1.1;
-    this.hiss(s, wet ? 0.2 : soft ? 0.11 : 0.055, 1);
-    this.tone(s, { f: soft ? 105 : 165, to: 60, len: 0.05, vol: 0.55 });
+    if (surface === 'water') { s.input.type = 'bandpass'; s.input.frequency.value = 900; this.hiss(s, 0.2, 1); return; }
+    this.g.samples.once(surface === 'dirt' || surface === 'field' ? 'step_dirt' : 'step_hard', s.input, (run ? 1.08 : 0.96) + Math.random() * 0.12);
   }
 
-  horn(x: number, z: number, type: VehicleId, musical: boolean): void {
-    const tune = musical && (type === 'truck' || type === 'bus'), len = tune ? 1.6 : 0.42;
-    const s = this.strip('sfx', len, this.ear.hear(x, z, 10, 170) * 0.34, this.ear.pan);
+  /** A donkey's hoof: a harder, shorter step. */
+  hoof(x: number, z: number): void {
+    const s = this.strip('sfx', 0.3, this.ear.hear(x, z, 6, 45) * 0.5, this.ear.pan);
     if (!s) return;
-    s.input.frequency.value = 2600;
-    const notes = HORN[type];
-    if (!tune) { for (const f of notes) this.tone(s, { f, len, vol: 0.4, type: 'sawtooth', attack: 0.015 }); return; }
-    TRUCK_TUNE.forEach((n, i) => { for (const f of [330, 332.5]) this.tone(s, { f: f * 2 ** (n / 12), len: i === 7 ? 0.42 : 0.16, at: i * 0.155, vol: 0.4, type: 'sawtooth', attack: 0.012 }); });
+    s.input.type = 'bandpass'; s.input.frequency.value = 1300; s.input.Q.value = 0.8;
+    this.g.samples.once('step_hard', s.input, 1.45 + Math.random() * 0.25, 0.2);
+    this.tone(s, { f: 520 + Math.random() * 90, to: 260, len: 0.045, vol: 0.35 });
   }
+
+  /** `id` decides which of the painted lorries have the musical horn. */
+  horn(x: number, z: number, type: VehicleId, id: number): void {
+    const big = type === 'truck' || type === 'bus', tune = big && id % 3 === 0;
+    const s = this.strip('sfx', 2.5, this.ear.hear(x, z, 10, 170) * 0.6, this.ear.pan);
+    if (!s) return;
+    s.input.frequency.value = 1800 + 9000 * this.ear.gain;
+    const { samples } = this.g;
+    if (tune) TRUCK_TUNE.forEach((n, i) => { for (const f of [330, 332.5]) this.tone(s, { f: f * 2 ** (n / 12), len: i === 7 ? 0.42 : 0.16, at: i * 0.155, vol: 0.22, type: 'sawtooth', attack: 0.012 }); });
+    else if (big) samples.once(id % 3 === 1 ? 'horn_truck' : 'horn_truck_short', s.input, type === 'bus' ? 1.1 : 0.95);
+    else if (type === 'donkey_cart') samples.once('donkey', s.input, 0.92 + (id % 5) * 0.04);
+    else if (type === 'rickshaw') samples.once('horn_rickshaw', s.input, 0.95 + (id % 5) * 0.03);
+    else samples.once('horn_car', s.input, (HELD_HORN[type] ?? 1) * (0.97 + (id % 5) * 0.015), 0.42);
+  }
+
+  /** Near or far animals, bells and other sounds of the town: `nearness` 0 to 1. */
+  around(name: SoundName, nearness: number, pan: number, vol: number): void {
+    const s = this.strip('ambient', 2.4, vol * (0.25 + nearness * 0.75), pan);
+    if (!s) return;
+    s.input.frequency.value = 1100 + nearness * 9000;
+    this.g.samples.once(name, s.input, 0.93 + Math.random() * 0.14);
+  }
+
+  door(): void { const s = this.strip('sfx', 0.8, 0.5, 0); if (s) this.g.samples.once('door', s.input); }
 
   firework(x: number, z: number): void {
     const s = this.strip('sfx', 2.6, Math.max(0.12, this.ear.hear(x, z, 60, 900)) * 0.8, this.ear.pan);

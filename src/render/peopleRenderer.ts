@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { AnimId, CharacterId, NpcView, Quality, SimView } from '../core/contracts';
-import { CHARACTER_IDS, lerp, wrapAngle } from '../core/contracts';
+import { CHARACTER_IDS, isWoman, lerp, wrapAngle } from '../core/contracts';
+import { postureOf } from '../data/balance';
 import { QUALITY } from '../data/quality';
 import { fetchOk, type AssetPack, type CharacterEntry } from './assetPack';
 import type { VehicleRenderer } from './entityRenderer';
@@ -15,6 +16,13 @@ const CLOTH = [0xe9e4d8, 0xcfc6b2, 0x9fb3c4, 0x6f7f8c, 0xb7a487, 0x8a9a86, 0x4c5
 const OUTFIT = [0x9fb3c4, 0xf1eee6, 0x7fb4dc, 0x1f5a42, 0x7a2036];
 const CLOTH_W = [0xa62b3c, 0x2f5f8f, 0xc28a2a, 0x3b7a5a, 0x7a3f7a, 0xd0d0c8, 0xb5533c, 0x1f3f5f];
 
+/** Seats of passengers in the order they fill up, and whether they look backwards. Women sit at the back together. */
+const SEATS = [['Seat_Passenger', false], ['Seat_PassengerBack', true], ['Seat_Passenger2', false], ['Seat_PassengerBack2', true]] as const;
+const RIDERS: readonly CharacterId[] = ['man_a', 'man_young', 'man_cap', 'man_b', 'labourer', 'man_ajrak', 'elder'];
+const RIDERS_BACK: readonly CharacterId[] = ['woman_abaya', 'woman_a', 'woman_elder', 'woman_b', 'woman_abaya'];
+/** People differ in height by this much either way. */
+const HEIGHT = 0.045;
+
 interface AnimState { clip: AnimId; time: number; prevRow: number; fade: number; seen: number }
 interface Model { scale: number; near: InstancePool; far: InstancePool | null; nearAnim: THREE.InstancedBufferAttribute; farAnim: THREE.InstancedBufferAttribute | null }
 
@@ -28,6 +36,7 @@ export class PeopleRenderer {
   private readonly m = new THREE.Matrix4(); private readonly seat = new THREE.Matrix4(); private readonly q = new THREE.Quaternion(); private readonly v = new THREE.Vector3();
   private readonly one = new THREE.Vector3(1, 1, 1); private readonly up = new THREE.Vector3(0, 1, 0);
   private readonly frustum = new THREE.Frustum(); private readonly pv = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere();
+  private readonly turned = new THREE.Matrix4().makeRotationY(Math.PI);
   private frame = 0;
 
   private constructor(pack: AssetPack, materials: Materials, private readonly info: CharacterEntry, bones: THREE.DataTexture, private readonly quality: Quality) {
@@ -85,9 +94,14 @@ export class PeopleRenderer {
     const d = Math.hypot(v.pose.x - camera.position.x, v.pose.z - camera.position.z);
     if (d > 60) return;
     vehicles.poseMatrix(v.pose, a, this.seat);
-    if (!hideDriver && v.driver) { this.m.makeTranslation(at[0], at[1], at[2]).premultiply(this.seat); this.draw(-v.id * 2 - 1, v.driver, v.driver === 'player' ? outfit : v.id, v.type === 'motorbike' ? 'ride' : 'drive', 1, dt, camera); }
-    const p = e.Seat_Passenger;
-    if (p && v.passengers > 0) { this.m.makeTranslation(p[0], p[1], p[2]).premultiply(this.seat); this.draw(-v.id * 2 - 2, 'man_a', v.id + 3, 'sit', 1, dt, camera); }
+    if (!hideDriver && v.driver) { this.m.makeTranslation(at[0], at[1], at[2]).premultiply(this.seat); this.draw(-v.id * 8 - 1, v.driver, v.driver === 'player' ? outfit : v.id, postureOf(v.type), 1, dt, camera); }
+    for (let i = 0, n = Math.min(v.passengers, QUALITY[this.quality].riders); i < n; i++) {
+      const [seat, back] = SEATS[i]!, p = e[seat];
+      if (!p) continue;
+      const who = back ? RIDERS_BACK : RIDERS;
+      this.m.makeTranslation(p[0], p[1], p[2]); if (back) this.m.multiply(this.turned);
+      this.m.premultiply(this.seat); this.draw(-v.id * 8 - 2 - i, who[(v.id + i * 3) % who.length]!, v.id * 5 + i * 3, 'sit', 1, dt, camera);
+    }
   }
 
   private draw(id: number, char: CharacterId, cloth: number, anim: AnimId, rate: number, dt: number, camera: THREE.PerspectiveCamera): void {
@@ -98,10 +112,10 @@ export class PeopleRenderer {
     if (!this.frustum.intersectsSphere(this.sphere)) return;
     const far = this.sphere.center.distanceTo(camera.position) > this.lodAt && model.far, pool = far ? model.far! : model.near, attr = far ? model.farAnim! : model.nearAnim;
     if (pool.count >= pool.capacity) return;
-    this.m.scale(this.v.setScalar(model.scale));
+    this.m.scale(this.v.setScalar(model.scale * (char === 'player' ? 1 : 1 + HEIGHT * (((Math.abs(id) * 7) % 13) / 6 - 1))));
     const clip = this.info.clips[state.clip]!, f = state.time * clip.fps, i = Math.min(Math.floor(f), clip.frames - 1), j = Math.min(i + 1, clip.frames - 1), arr = attr.array as Float32Array, o = pool.count * 4;
     if (state.fade > 0) { arr[o] = state.prevRow; arr[o + 1] = clip.row + i; arr[o + 2] = 1 - state.fade / FADE; } else { arr[o] = clip.row + i; arr[o + 1] = clip.row + j; arr[o + 2] = f - i; }
-    const set = char.startsWith('woman') || char === 'student_f' ? CLOTH_W : CLOTH;
+    const set = isWoman(char) ? CLOTH_W : CLOTH;
     pool.push(this.m.elements, 0, cloth, 0, char === 'player' ? OUTFIT[cloth] ?? OUTFIT[0]! : set[Math.abs(cloth) % set.length]!, 0);
   }
 

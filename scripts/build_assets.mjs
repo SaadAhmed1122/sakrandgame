@@ -178,7 +178,7 @@ async function buildVehicle(file) {
     const name = base(n);
     if (!n.getMesh()) { const w = n.getWorldTranslation(); if (n !== top) empties[name] = w.map((v) => +v.toFixed(3)); return; }
     if (name.endsWith('_LOD1')) collect(n, lod, spec.materials, IDENT);
-    else if (/^(Wheel_|Handlebar|Load_)/.test(name)) { const g = empty(); collect(n, g, spec.materials, toOrigin(n)); parts[name] = { geo: g, at: n.getWorldTranslation().map((v) => +v.toFixed(4)) }; }
+    else if (/^(Wheel_|Handlebar|Load_|Leg_)/.test(name)) { const g = empty(); collect(n, g, spec.materials, toOrigin(n)); parts[name] = { geo: g, at: n.getWorldTranslation().map((v) => +v.toFixed(4)) }; }
     else collect(n, body, spec.materials, IDENT);
   });
   pack(`VEH_${id}`, body, 'vehicles');

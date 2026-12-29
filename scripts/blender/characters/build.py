@@ -23,7 +23,7 @@ MODELS = ROOT / 'game/assets/models'
 BLENDS = ROOT / 'assets/blender'
 MAX0, MAX1 = 4200, 700
 MAX_PLAYER = 5200                    # always the nearest person on screen
-FAST = {'walk', 'run', 'sprint', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave'}
+FAST = {'listen', 'explain', 'walk', 'run', 'sprint', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave'}
 
 
 def budget(cid):
@@ -102,7 +102,7 @@ def make_actions(arm):
         frames = sorted(set(range(0, n, step)) | {n})
         quats, locs = {b: [] for b in ORDER}, []
         for f in frames:
-            t = 0.0 if f == n and name in ('idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride') else f / anim.FPS
+            t = 0.0 if f == n and name in ('idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'listen', 'explain', 'sit_talk') else f / anim.FPS
             D, hp, _ = anim.solve(fn(t))
             for b in ORDER:
                 p = BONES[b][2]

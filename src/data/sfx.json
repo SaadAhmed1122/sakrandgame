@@ -1,0 +1,128 @@
+{
+ "bike_idle": {
+  "from": 724080,
+  "loop": 2.49399
+ },
+ "bike_run": {
+  "from": 574325,
+  "loop": 2.99556
+ },
+ "rickshaw_idle": {
+  "from": 353664,
+  "loop": 3.40921
+ },
+ "rickshaw_run": {
+  "from": 177754,
+  "loop": 3.78701
+ },
+ "car_idle": {
+  "from": 772236,
+  "loop": 3.87111
+ },
+ "car_run": {
+  "from": 383476,
+  "loop": 4.70859
+ },
+ "truck": {
+  "from": 435656,
+  "loop": 4.45209
+ },
+ "bus": {
+  "from": 540398,
+  "loop": 4.39215
+ },
+ "tractor": {
+  "from": 637883,
+  "loop": 4.38531
+ },
+ "horn_car": {
+  "from": 885371,
+  "loop": 1.50202
+ },
+ "bazaar": {
+  "from": 453005,
+  "loop": 13.80424
+ },
+ "street": {
+  "from": 585731,
+  "loop": 13.80755
+ },
+ "sparrows": {
+  "from": 706495,
+  "loop": 9.85023
+ },
+ "crickets": {
+  "from": 522299,
+  "loop": 9.87959
+ },
+ "rain": {
+  "from": 669487,
+  "loop": 9.91025
+ },
+ "wind": {
+  "from": 523374,
+  "loop": 4.85902
+ },
+ "canal": {
+  "from": 248259,
+  "loop": 7.82007
+ },
+ "mill": {
+  "from": 202720,
+  "loop": 1.94202
+ },
+ "skid": {
+  "from": 71736,
+  "loop": 2.42286
+ },
+ "horn_truck": {
+  "from": 406888
+ },
+ "horn_truck_short": {
+  "from": 637923
+ },
+ "horn_rickshaw": {
+  "from": 563346
+ },
+ "dog1": {
+  "from": 698345
+ },
+ "dog2": {
+  "from": 698345
+ },
+ "dog3": {
+  "from": 698345
+ },
+ "goat": {
+  "from": 581240
+ },
+ "donkey": {
+  "from": 560692
+ },
+ "bell": {
+  "from": 383631
+ },
+ "crow1": {
+  "from": 386768
+ },
+ "crow2": {
+  "from": 386768
+ },
+ "crash": {
+  "from": 237375
+ },
+ "crash_glass": {
+  "from": 592388
+ },
+ "door": {
+  "from": 558146
+ },
+ "step_hard": {
+  "from": 383672,
+  "slots": 8
+ },
+ "step_dirt": {
+  "from": 352870,
+  "slots": 8
+ }
+}

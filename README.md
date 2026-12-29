@@ -26,7 +26,7 @@ An open-world browser game set in the real town of Sakrand, Sindh. No install an
 | ![The highway in a painted truck](docs/images/highway.webp) The highway in a painted truck | ![Driving at night](docs/images/night_drive.webp) Driving at night |
 | ![Station Road in the evening](docs/images/junction.webp) Station Road in the evening | ![The town map with search and directions](docs/images/map.webp) The map, with search and directions |
 
-<p align="center"><img src="docs/images/vehicles.webp" alt="The nine vehicles: truck, rickshaw, bus, tractor with trolley, motorbike, police pickup, ambulance, van and car" width="85%"></p>
+<p align="center"><img src="docs/images/vehicles.webp" alt="Nine of the twelve vehicles: truck, rickshaw, bus, tractor with trolley, motorbike, police pickup, ambulance, van and car" width="85%"></p>
 
 ## Run it
 

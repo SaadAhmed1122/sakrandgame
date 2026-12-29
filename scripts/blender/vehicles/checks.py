@@ -9,14 +9,18 @@ from vlib import MATERIALS
 SPEC = {"motorbike": (2.0, .75, 1.1, 3500), "rickshaw": (2.7, 1.3, 1.8, 4000), "van": (3.3, 1.45, 1.9, 4000),
         "sedan": (4.6, 1.75, 1.45, 5000), "truck": (8.5, 2.5, 3.8, 6500), "tractor_trolley": (3.6, 1.9, 2.4, 4500),
         "trolley": (5.5, 2.3, 3.2, 2500), "bus": (11.0, 2.5, 3.3, 5000), "police_pickup": (5.2, 1.85, 1.9, 5500),
-        "ambulance": (4.8, 1.9, 2.3, 4500)}
+        "ambulance": (4.8, 1.9, 2.3, 4500), "chingchi": (2.95, 1.3, 2.0, 4800), "loader": (3.3, 1.42, 1.87, 5000),
+        "donkey_cart": (3.7, 1.25, 1.47, 3200)}
 LOD1 = 500
 FOUR = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
-WHEELS = {"motorbike": ["Wheel_F", "Wheel_R"], "rickshaw": ["Wheel_F", "Wheel_RL", "Wheel_RR"],
+WHEELS = {"motorbike": ["Wheel_F", "Wheel_R"], "rickshaw": ["Wheel_F", "Wheel_RL", "Wheel_RR"], "chingchi": ["Wheel_F", "Wheel_RL", "Wheel_RR"],
+          "donkey_cart": ["Wheel_RL", "Wheel_RR"],
           "truck": FOUR + ["Wheel_ML", "Wheel_MR"], "bus": FOUR + ["Wheel_ML", "Wheel_MR"], "trolley": ["Wheel_TL", "Wheel_TR"]}
 EMPTIES = ["Seat_Driver", "Seat_Passenger", "Door_Driver", "Cam_Hood", "Exhaust"]
 EXTRA = {"motorbike": ["Handlebar"], "rickshaw": ["Handlebar"], "trolley": ["Load_Cane", "Hitch"],
-         "tractor_trolley": ["Hitch"], "police_pickup": ["Lightbar"], "ambulance": ["Lightbar"]}
+         "tractor_trolley": ["Hitch"], "police_pickup": ["Lightbar"], "ambulance": ["Lightbar"], "loader": ["Load_Cargo"],
+         "chingchi": ["Handlebar", "Seat_Passenger2", "Seat_PassengerBack", "Seat_PassengerBack2"],
+         "donkey_cart": ["Load_Cargo", "Leg_FL", "Leg_FR", "Leg_RL", "Leg_RR"]}
 BODY_MATS = {"M_VehPaint", "M_Plastic", "M_Metal", "M_Glass", "M_Dark", "M_Rubber", "M_VehTruckArt"}
 WIDE = .42      # mirrors and tassels may pass the body width by this much in total
 
@@ -24,7 +28,9 @@ WIDE = .42      # mirrors and tassels may pass the body width by this much in to
 def expected(vid):
     n = ["Body"] + WHEELS.get(vid, FOUR) + EXTRA.get(vid, [])
     if vid != "trolley":
-        n += EMPTIES + ["Lights_Front", "Glass"]
+        n += EMPTIES
+    if vid not in ("trolley", "donkey_cart"):
+        n += ["Lights_Front", "Glass"]
     return n + ["Lights_Rear"]
 
 
@@ -87,7 +93,7 @@ def check(vid, v, path, strict=True):
     def gl(p):      # Blender -> glTF
         return [round(p[0], 4), round(p[2], 4), round(-p[1], 4)]
     if vid != "trolley":
-        need(vid in ("motorbike", "rickshaw", "tractor_trolley") or obs["Seat_Driver"].location.x < 0, "driver must sit on the right")
+        need(vid in ("motorbike", "rickshaw", "tractor_trolley", "chingchi") or obs["Seat_Driver"].location.x < 0, "driver must sit on the right")
         rec["seats"] = {k: gl(obs[k].location) for k in ("Seat_Driver", "Seat_Passenger", "Door_Driver")}
         rec["cam_hood"], rec["exhaust"] = gl(obs["Cam_Hood"].location), gl(obs["Exhaust"].location)
     else:

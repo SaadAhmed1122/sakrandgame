@@ -91,6 +91,36 @@ export const OVERHEARD: readonly Overheard[] = [
     o('مان صبح جو سوير اٿندس', 'I will get up early in the morning.', 'میں صبح سویرے اٹھوں گا'), o('رات جو سلام. سڀاڻي ملندا سين', 'Good night. We will meet tomorrow.', 'شب بخیر۔ کل ملیں گے'),
     o('سڀاڻي ملنداسين.', 'See you tomorrow.', 'کل ملیں گے۔'),
   ] },
+  { scene: 'any', lines: [
+    o('تون اداس لڳين ٿو', 'You look sad.', 'تم اداس لگتے ہو'), o('مان ٽينشن ۾ آهيان', 'I am under a lot of stress.', 'میں ٹینشن میں ہوں'), o('تون فڪر نه ڪر', 'Do not worry about it.', 'تم فکر نہ کرو'), o('بس ائين ئي آهي.', 'That is just how it is.', 'بس ایسا ہی ہے۔'), o('خدا توهان تي رحم ڪري', 'May God have mercy on you.', 'خدا آپ پر رحم کرے'),
+  ] },
+  { scene: 'any', lines: [
+    o('ڪٿي پهچي ويا آهيو؟', 'Where have you got to?', 'کہاں پہنچ گئے ہو؟'), o('مان ڳوٺ ۾ آهيان.', 'I am in the village.', 'میں گاؤں میں ہوں۔'), o('ڪڏهن ايندو؟', 'When will he come?', 'کب آئے گا؟'), o('مان موٽي ايندس', 'I will come back.', 'میں لوٹ آؤں گا'),
+  ] },
+  { scene: 'any', lines: [
+    o('توهان ڪٿي رهندا آهيو', 'Where do you live?', 'آپ کہاں رہتے ہیں'), o('مان خانيوال جو آهيان', 'I am from Khanewal.', 'میں خانیوال کا ہوں'), o('تون هتي ڇو آيو آهين؟', 'Why have you come here?', 'تم یہاں کیوں آئے ہو؟'), o('مون کي هڪ ڪم ڪر', 'Do one thing for me.', 'میرا ایک کام کرو'),
+  ] },
+  { scene: 'any', lines: [
+    o('اڄ گرمي پد ڇا آهي؟', 'What is the temperature today?', 'آج درجہ حرارت کیا ہے؟'), o('موسم اڄ به برقرار آهي', 'The weather is still the same today.', 'موسم آج بھی ویسا ہی ہے'), o('پاڻي ڪيترو ٿڌو آهي؟', 'How cold is the water?', 'پانی کتنا ٹھنڈا ہے؟'), o('مان اڃايل آهيان', 'I am thirsty.', 'میں پیاسا ہوں'),
+  ] },
+  { scene: 'any', lines: [
+    o('مون توکي خط لکيو', 'I wrote you a letter.', 'میں نے تمہیں خط لکھا'), o('مون کي نه ملي.', 'I never got it.', 'مجھے نہیں ملا۔'), o('اهو ڪٿي هجڻ گهرجي؟', 'Where should it be?', 'اسے کہاں ہونا چاہیے؟'), o('مونکي خبر ناهي', 'I have no idea.', 'مجھے خبر نہیں'),
+  ] },
+  { scene: 'travel', lines: [
+    o('ڇا توهان وٽ ڪار آهي', 'Do you have a car?', 'کیا آپ کے پاس کار ہے'), o('مون وٽ هڪ ڪار آهي.', 'I have a car.', 'میرے پاس ایک کار ہے۔'), o('موٽر وي بند ٿي وئي.', 'The motorway has been closed.', 'موٹر وے بند ہو گئی۔'), o('پوءِ ڇا ڪجي؟', 'Then what should we do?', 'پھر کیا کیا جائے؟'), o('بس ذريعي وڃو', 'Go by bus.', 'بس سے جاؤ'),
+  ] },
+  { scene: 'travel', lines: [
+    o('لائبريري ڪٿي آهي؟', 'Where is the library?', 'لائبریری کہاں ہے؟'), o('سامهون بازار آهي.', 'The bazaar is straight ahead.', 'سامنے بازار ہے۔'), o('اڳيان ڇا آهي؟', 'What comes after that?', 'آگے کیا ہے؟'), o('پهرين ساڄي موڙ', 'The first turn on the right.', 'پہلا دایاں موڑ'),
+  ] },
+  { scene: 'market', lines: [
+    o('ڇا وڪڻي رهيا آهيو؟', 'What are you selling?', 'کیا بیچ رہے ہو؟'), o('زيتون جو تيل', 'Olive oil.', 'زیتون کا تیل'), o('ان ۾ ڇا غلط آهي؟', 'What is wrong with it?', 'اس میں کیا غلط ہے؟'), o('شام جو سامان ملي ٿو.', 'The goods come in the evening.', 'شام کو سامان ملتا ہے۔'), o('مان سمجهندس ڀاءُ.', 'I will understand, brother.', 'میں سمجھ جاؤں گا بھائی۔'),
+  ] },
+  { scene: 'play', lines: [
+    o('تياري ڪيئن هئي؟', 'How did the preparation go?', 'تیاری کیسی تھی؟'), o('مان محنت ڪريان ٿو', 'I am working hard.', 'میں محنت کرتا ہوں'), o('ڇا استاد اچي ويو آهي؟', 'Has the teacher arrived?', 'کیا استاد آ گئے ہیں؟'), o('سڀاڻي اچي يا نه', 'He may come tomorrow, or not.', 'کل آئے یا نہ آئے'),
+  ] },
+  { scene: 'night', lines: [
+    o('بس هڪ سٺي شام آهي.', 'It is simply a fine evening.', 'بس ایک اچھی شام ہے۔'), o('اڄ رات هتي آرام ڪر', 'Rest here tonight.', 'آج رات یہاں آرام کرو'), o('مان وڃان ٿو.', 'I am leaving now.', 'میں جا رہا ہوں۔'), o('سڀاڻي وقت ملندو.', 'There will be time tomorrow.', 'کل وقت ملے گا۔'),
+  ] },
 ];
 
 /** Said to nobody in particular, to the player, or into a telephone. */

@@ -1,5 +1,5 @@
-import type { CharacterId } from '../core/contracts';
-import { voiceId, voiceSeconds } from '../data/voices';
+import { isWoman } from '../core/contracts';
+import { pauseAfter, voiceId, voiceSeconds } from '../data/voices';
 import type { AnchorKind } from './anchors';
 import { OVERHEARD, OVERHEARD_UR, REMARKS, REMARKS_UR, type Overheard, type Scene, type Sex } from './content/overheard';
 import type { Npc } from './entities';
@@ -7,10 +7,9 @@ import { distance } from './geometry';
 import { sindhiVoice } from './sindhiVoice';
 import type { World } from './world';
 
-const START = 14, STOP = 22, PASSING = 9, TOGETHER = 3.2, PAUSE = 0.45, REST = 3, MEMORY = 9, FACES = 4;
-const WOMEN: ReadonlySet<CharacterId> = new Set<CharacterId>(['woman_a', 'woman_b', 'student_f']);
+const START = 14, STOP = 22, PASSING = 9, TOGETHER = 3.2, REST = 2, MEMORY = 9, FACES = 4;
 const SCENE_OF: Readonly<Partial<Record<AnchorKind, Scene>>> = { vendor: 'market', customer: 'market', keeper: 'market', farmer: 'field', student: 'play', traveller: 'travel' };
-const sex = (n: Npc): Sex => (WOMEN.has(n.char) ? 'f' : 'm');
+const sex = (n: Npc): Sex => (isWoman(n.char) ? 'f' : 'm');
 
 /**
  * What other people say while the player walks past: conversations of two, or a remark by one. Uses no dice, so that sound never changes
@@ -23,7 +22,7 @@ export class Gossip {
   private people: readonly Npc[] = [];
   private ids: readonly number[] = [];
   private talk: Overheard | null = null;
-  private line = 0; private left = 0; private rest = 2; private turn = 0;
+  private line = 0; private left = 0; private pause = 0; private rest = 2; private turn = 0;
   private readonly recent: Overheard[] = [];
   /** People who made a remark lately. Someone else comes first. */
   private readonly said: number[] = [];
@@ -39,7 +38,7 @@ export class Gossip {
     if (this.active) {
       if (!this.holds()) { this.stop(); return; }
       this.left -= dt;
-      if (this.left < PAUSE && this.speaker) this.speaker = null;
+      if (this.left < this.pause && this.speaker) this.speaker = null;
       if (this.left <= 0) { this.line++; this.say(); }
       return;
     }
@@ -72,7 +71,7 @@ export class Gossip {
 
   private settled(n: Npc): boolean { return n.visible && n.speed < 0.3 && (n.state === 'sit' || n.state === 'stand' || (n.state === 'talk' && n.greet <= 0)); }
   private calm(n: Npc): boolean { return n.visible && (n.state === 'walk' || n.state === 'sit' || n.state === 'stand' || n.state === 'talk'); }
-  private speaks(n: Npc): boolean { return this.urdu || !WOMEN.has(n.char); }
+  private speaks(n: Npc): boolean { return this.urdu || !isWoman(n.char); }
   private gap(n: Npc): number { const p = this.w.player.pos; return distance(p.x, p.z, n.pose.x, n.pose.z); }
 
   /** The nearest two who already stand or sit together. */
@@ -125,8 +124,9 @@ export class Gossip {
     if (!talk || !n || !text) { this.stop(); return; }
     const voice = this.voice(this.line)!, next = talk.lines[this.line + 1] ? this.voice(this.line + 1) : null;
     this.speaker = n;
-    this.left = Math.max(1.4, voiceSeconds(voice)) + PAUSE;
-    this.w.events.emit('overheard', { actor: n.id, voice, next, text, x: n.pose.x, z: n.pose.z, seconds: this.left - PAUSE });
+    this.pause = pauseAfter(text.en);
+    this.left = Math.max(1.4, voiceSeconds(voice)) + this.pause;
+    this.w.events.emit('overheard', { actor: n.id, voice, next, text, x: n.pose.x, z: n.pose.z, seconds: this.left - this.pause });
   }
 
   /** In Urdu every role has its reader. In Sindhi everyone keeps one voice for life, and the two of a pair never share it. */

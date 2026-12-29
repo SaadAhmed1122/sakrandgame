@@ -11,7 +11,7 @@ export const STREET_NAMES: Readonly<Record<string, Localized>> = {
 
 type Group = 'man' | 'old' | 'woman' | 'student';
 export const GROUP_OF: Readonly<Partial<Record<CharacterId, Group>>> = {
-  man_a: 'man', man_b: 'man', man_cap: 'man', man_ajrak: 'man', vendor: 'man', farmer: 'man', elder: 'old', woman_a: 'woman', woman_b: 'woman', student_f: 'woman', student_m: 'student',
+  man_a: 'man', man_b: 'man', man_cap: 'man', man_ajrak: 'man', vendor: 'man', farmer: 'man', elder: 'old', woman_a: 'woman', woman_b: 'woman', student_f: 'woman', student_m: 'student', man_young: 'man', labourer: 'man', woman_abaya: 'woman', woman_elder: 'woman',
 };
 
 /** Short exchanges with anyone in the street. */

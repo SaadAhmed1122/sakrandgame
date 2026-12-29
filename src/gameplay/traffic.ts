@@ -11,7 +11,8 @@ const SPAWN_EVERY = 8; // ticks
 const SPAWN_GAP = 15;
 const JUMP = 60;
 const REJOIN_SECONDS = 1.6;
-const DRIVERS: readonly CharacterId[] = ['man_a', 'man_b', 'man_cap', 'man_ajrak', 'elder', 'man_a', 'man_b'];
+const DRIVERS: readonly CharacterId[] = ['man_a', 'man_b', 'man_cap', 'man_ajrak', 'elder', 'man_a', 'man_b', 'man_young'];
+const CARTERS: readonly CharacterId[] = ['labourer', 'farmer', 'elder'];
 /** Cane trucks queue from the mill gate during the season. */
 const MILL_RANGE = 700;
 
@@ -132,8 +133,8 @@ export class Traffic {
 
   private dress(v: Vehicle): void {
     const rng = this.w.rng;
-    v.driver = v.type === 'police_pickup' ? 'police' : v.type === 'tractor_trolley' ? 'farmer' : rng.pick(DRIVERS);
-    v.loaded = v.type === 'tractor_trolley' ? (rng.chance(0.7) ? rng.range(0.7, 1) : 0) : 0;
+    v.driver = v.type === 'police_pickup' ? 'police' : v.type === 'tractor_trolley' ? 'farmer' : v.type === 'donkey_cart' ? rng.pick(CARTERS) : rng.pick(DRIVERS);
+    if (v.type === 'tractor_trolley') v.loaded = rng.chance(0.7) ? rng.range(0.7, 1) : 0;
     v.passengers = v.spec.seats > 1 ? rng.int(Math.min(5, v.spec.seats) + 1) : 0;
     v.beacon = v.type === 'ambulance' && rng.chance(0.4);
   }

@@ -8,7 +8,7 @@ const check = (n, ok, d = '') => { if (!ok) bad++; console.log(`${ok ? 'PASS' : 
 try {
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: Boolean(touch), isMobile: Boolean(touch), deviceScaleFactor: touch ? 2 : 1 })).newPage();
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 200)); });
-  page.on('response', (r) => { if (/assets\/(voice|music)/.test(r.url())) files.push(`${r.status()} ${r.url().split('assets/')[1]}`); });
+  page.on('response', (r) => { if (/assets\/(voice|music|sfx)/.test(r.url())) files.push(`${r.status()} ${r.url().split('assets/')[1]}`); });
   const shot = (n) => (out ? page.screenshot({ path: `${out}/${n}.png` }) : null), wait = (ms) => page.waitForTimeout(ms);
   const until = (s) => page.waitForFunction((x) => window.game.parts.state.state === x, s, { timeout: 40000 });
   /** Loudest level on one bus during the time given. */
@@ -44,6 +44,19 @@ try {
   for (const s of [1, 2, 3, 4]) { await page.evaluate((s) => { window.game.sim.world.player.driving.radio = s; }, s); await wait(1300); await heard(`radio ${s}`, 'radio', 2500); console.log('     ', await page.locator('.station').innerText()); }
   const song = () => page.locator('.song').innerText(); await page.evaluate(() => { window.game.sim.world.player.driving.radio = 1; }); await wait(800);
   const before = await song(); if (touch) await page.locator('.radio').tap(); else await page.keyboard.press('n'); await wait(1200); check('next song', (await song()) !== before, `${before} -> ${await song()}`);
+  // Engines, hooves, steps, horns and the sounds of the town.
+  await page.evaluate(() => { window.game.sim.world.player.driving.radio = 0; });
+  for (const type of ['motorbike', 'chingchi', 'rickshaw', 'sedan', 'loader', 'truck', 'bus', 'tractor_trolley', 'donkey_cart']) {
+    await page.evaluate((type) => { const g = window.game.sim.world, p = g.player.pos, n = g.roads.nearestOnRoad(p.x, p.z, 0); g.player.driving.leaveNow(); for (const v of [...g.vehicles.list]) g.vehicles.remove(v); g.player.driving.takeSeat(g.vehicles.spawn(type, n.x, n.y, n.z, n.yaw, 'owned')); }, type);
+    await page.keyboard.down('w'); await wait(900); await heard(`${type} under way`, 'sfx', 2500); await page.keyboard.up('w');
+  }
+  await page.evaluate(() => { const g = window.game.sim.world; g.player.driving.leaveNow(); for (const v of [...g.vehicles.list]) g.vehicles.remove(v); }); await wait(600);
+  await page.keyboard.down('w'); await heard('footsteps', 'sfx', 2500); await page.keyboard.up('w'); await wait(500);
+  const horn = (type, id) => page.evaluate(async ([type, id]) => { const { events } = await import('/src/core/bus.ts'), e = window.game.audio.engine.ear; events.emit('horn', { x: e.x + 4, z: e.z, type, id }); }, [type, id]);
+  for (const [type, id] of [['truck', 1], ['truck', 2], ['bus', 3], ['rickshaw', 4], ['van', 5], ['donkey_cart', 6]]) { await horn(type, id); await wait(700); await horn(type, id); await heard(`horn of a ${type} (${id})`, 'sfx', 900); await wait(500); }
+  await page.evaluate(() => { const g = window.game.sim.world, a = g.places.stand('shahi_bazaar'); g.clock.view.minutes = 660; g.player.teleport(a.x, a.z, 0, a.y); }); await wait(2500); await heard('the bazaar', 'ambient', 2000);
+  // The rest of the test drives a car on a street.
+  await page.evaluate(() => { const g = window.game.sim.world, p = g.places.stand('bus_stop'), n = g.roads.nearestOnRoad(p.x + 60, p.z + 60, 0); let v; while ((v = g.vehicles.nearest(n.x, n.z, n.y, 30))) g.vehicles.remove(v); g.player.teleport(n.x, n.z, n.yaw, n.y); g.player.driving.takeSeat(g.vehicles.spawn('sedan', n.x, n.y, n.z, n.yaw, 'owned')); g.player.driving.radio = 1; }); await wait(800);
   // The map.
   if (touch) await page.locator('.minimap').tap(); else await page.keyboard.press('m'); await wait(1500); check('the map opens', await page.locator('.map-canvas').isVisible()); await shot('m1_map');
   await page.locator('.map-search').fill('darg'); await wait(300); check('search finds one place', (await page.locator('.place').count()) === 1); await page.locator('.place').first().click(); await wait(1600); await shot('m2_place');

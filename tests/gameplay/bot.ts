@@ -15,6 +15,7 @@ export class Bot {
   private pathFor = '';
   private walk: Vec3[] = [];
   private walkIndex = 0;
+  private backing = 0; private held = 0; private mark: { x: number; z: number } = { x: 0, z: 0 };
   private stuck = 0; private side = 1; private dodge = 0;
   private tries = 0;
   private goal: Vec3 | null = null; private nearest = Infinity;
@@ -155,7 +156,20 @@ export class Bot {
     if (!to) return;
     if (!v) { this.board(w.tasks.vehicle); return; }
     if (this.pathFor !== key) { this.pathFor = key; this.pilot.setPath(w.roads.findPath(v.pose, to)); }
-    this.steer(v, stop, maxKmh);
+    if (!this.backOut(v)) this.steer(v, stop, maxKmh);
+  }
+
+  /** Hemmed in between walls with nobody ahead: back out, turning, then ask for the way again, as a person would. */
+  private backOut(v: Vehicle): boolean {
+    const i = this.rig.input;
+    if (this.backing > 0) {
+      i.throttle = 0; i.brake = 1; i.steer = this.side; i.handbrake = false; i.horn = false;
+      if (--this.backing === 0) { this.pathFor = ''; this.side = -this.side; this.mark = { ...v.pose }; }
+      return true;
+    }
+    if (gap(v.pose, this.mark) > 3) { this.mark = { ...v.pose }; this.held = 0; } else if (this.lastFree > 12) this.held++;
+    if (this.held > 420) { this.held = 0; this.backing = 170; }
+    return false;
   }
 
   private driveRoute(key: string, gates: readonly Vec3[], gate: Vec3 | null, maxKmh?: number): void {

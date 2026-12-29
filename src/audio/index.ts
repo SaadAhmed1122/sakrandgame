@@ -1,12 +1,13 @@
 import type { CityService, GameEvents, GameStateId, SettingsService, SimView } from '../core/contracts';
 import { events, intents } from '../core/bus';
-import { guideVoice } from '../data/voices';
+import { VEHICLES } from '../data/balance';
+import { guideVoice, pauseAfter } from '../data/voices';
 import { UI_SOUND_EVENT, type UiSoundId } from '../ui/core/sound';
 import { Ambience } from './ambience';
 import { VehicleSounds } from './engines';
 import { Graph, Listener } from './graph';
 import { Instruments } from './instruments';
-import { OneShots } from './oneshots';
+import { HELD_HORN, OneShots } from './oneshots';
 import { SongPlayer } from './player';
 import { RecordedPlayer } from './recorded';
 import { STATIONS } from './songs';
@@ -39,8 +40,8 @@ class Engine {
   constructor(readonly graph: Graph, city: CityService, phone: boolean, settings: SettingsService) {
     this.voices = new Voices(graph, this.ear, () => settings.value);
     this.shots = new OneShots(graph, this.ear);
-    this.vehicles = new VehicleSounds(graph, this.ear, phone ? 3 : 6);
-    this.ambience = new Ambience(graph, this.ear, city);
+    this.vehicles = new VehicleSounds(graph, this.ear, phone ? 4 : 7, (v) => this.shots.hoof(v.pose.x, v.pose.z));
+    this.ambience = new Ambience(graph, this.ear, this.shots, city);
     this.folk = new SongPlayer(graph, new Instruments(graph), STATIONS.flat(), 'radio', false);
     this.radio = new RecordedPlayer(graph, 'radio');
     this.score = new RecordedPlayer(graph, 'music');
@@ -52,6 +53,7 @@ class Engine {
     const t = this.graph.ctx.currentTime;
     this.vehicles.update(view, dt);
     this.ambience.update(view, dt);
+    this.graph.echo.gain.setTargetAtTime(0.05 + this.ambience.enclosed * 0.3, t, 0.4);
     const driving = Boolean(view?.hud.vehicle);
     this.radio.play(view && radio > 0 ? RECORDED[radio - 1] ?? null : null, 0.9);
     this.folk.play(view !== null && radio === RECORDED.length + 1);
@@ -81,6 +83,8 @@ class GameSound implements GameAudio {
   private talking = false; private line = 0; private ringing = false; private ringIn = 0; private radioNow = 0;
   /** Its horn sounds for as long as it is held, see VehicleSounds. */
   private ownVehicle: number | null = null;
+  /** The player sits in something with doors. */
+  private cabin = false;
   private readonly phone = matchMedia('(pointer: coarse)').matches;
 
   constructor(private readonly o: { settings: SettingsService; city: CityService }) {
@@ -96,7 +100,8 @@ class GameSound implements GameAudio {
     events.on('collision', (e) => near((s) => s.collision(e.x, e.z, e.impulse)));
     events.on('knockdown', (e) => near((s) => s.thud(e.x, e.z)));
     events.on('footstep', (e) => near((s) => s.footstep(e.x, e.z, e.surface, e.run)));
-    events.on('horn', (e) => near((s) => { if (e.id !== this.ownVehicle || e.type === 'truck' || e.type === 'bus') s.horn(e.x, e.z, e.type, true); }));
+    events.on('horn', (e) => near((s) => { if (e.id !== this.ownVehicle || HELD_HORN[e.type] === undefined) s.horn(e.x, e.z, e.type, e.id); }));
+    events.on('playerVehicle', (e) => { const closed = e.type ? !VEHICLES[e.type].open : this.cabin; this.cabin = e.type !== null && closed; if (closed) near((s) => s.door()); });
     events.on('fireworks', (e) => near((s) => s.firework(e.x, e.z)));
     events.on('dialogue', (e) => this.dialogue(e));
     events.on('speech', (e) => { if (this.running) this.engine!.voices.shout(e.voice, e.x, e.z); });
@@ -115,7 +120,7 @@ class GameSound implements GameAudio {
     if (!e) { voices.stop(); return; }
     if (this.o.settings.value.voiceLang === 'off') { voices.stop(); this.engine!.talk(e.seconds); return; }
     const line = ++this.line;
-    voices.say(e.voice, e.phone, () => { setTimeout(() => { if (line === this.line && this.talking && this.state === 'PLAYING') intents.emit('skipDialogue', {}); }, 260); });
+    voices.say(e.voice, e.phone, () => { setTimeout(() => { if (line === this.line && this.talking && this.state === 'PLAYING') intents.emit('skipDialogue', {}); }, pauseAfter(e.text.en) * 1000); });
     voices.prepare(e.next);
   }
 

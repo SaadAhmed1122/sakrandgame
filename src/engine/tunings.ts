@@ -97,4 +97,22 @@ export const TUNINGS: Readonly<Record<VehicleId, VehicleTuning>> = {
     topSpeed: kmh(130), launch: 3.5, power: 60, brake: 7.8, gripFront: 0.8, gripRear: 0.9, maxSteer: 0.62, steerTime: 0.28,
     maxRpm: 4400, rollGain: 0.0105, pitchGain: 0.008, springRate: 7.5,
   },
+  chingchi: {
+    ...CAR, mass: 460, length: 2.95, width: 1.3, height: 2.02, wheelbase: 1.86, wheelRadius: 0.27,
+    topSpeed: kmh(48), reverseSpeed: 2, launch: 2.1, power: 14, brake: 5.2, rolling: 0.22, engineBraking: 0.9,
+    gripFront: 0.6, gripRear: 0.7, handbrakeGrip: 0.55, maxSteer: 0.7, steerTime: 0.26, softGround: 1,
+    idleRpm: 1300, maxRpm: 7500, gears: [0.3, 0.52, 0.76, 1.02], rollGain: 0.014, pitchGain: 0.01, springRate: 9.5,
+  },
+  loader: {
+    ...CAR, mass: 1250, length: 3.3, width: 1.42, height: 1.87, wheelbase: 1.92, wheelRadius: 0.27,
+    topSpeed: kmh(90), reverseSpeed: 6, launch: 2.7, power: 30, brake: 6.8, gripFront: 0.74, gripRear: 0.84,
+    handbrakeGrip: 0.45, maxSteer: 0.62, steerTime: 0.27, maxRpm: 5400, gears: [0.28, 0.5, 0.75, 1.02], rollGain: 0.011, pitchGain: 0.009, springRate: 8,
+  },
+  // A donkey at a fast trot. "Engine speed" is only its effort.
+  donkey_cart: {
+    ...CAR, mass: 420, length: 3.7, width: 1.25, height: 1.47, wheelbase: 2.0, wheelRadius: 0.3,
+    topSpeed: kmh(22), reverseSpeed: 0.9, launch: 1.9, power: 9, brake: 3.6, rolling: 0.3, engineBraking: 0.8,
+    gripFront: 0.7, gripRear: 0.8, handbrakeGrip: 0.9, maxSteer: 0.7, steerTime: 0.45, softGround: 0.5,
+    idleRpm: 100, maxRpm: 1000, gears: [1.02], rollGain: 0.006, pitchGain: 0.005, springRate: 8,
+  },
 };

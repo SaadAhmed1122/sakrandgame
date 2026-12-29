@@ -26,11 +26,13 @@ export type Quality = 'low' | 'medium' | 'high';
 export type Language = 'en' | 'ur' | 'sd';
 export type CameraMode = 'chase' | 'close' | 'hood';
 
-export const VEHICLE_IDS = ['motorbike', 'rickshaw', 'van', 'sedan', 'truck', 'tractor_trolley', 'bus', 'police_pickup', 'ambulance'] as const;
+export const VEHICLE_IDS = ['motorbike', 'rickshaw', 'van', 'sedan', 'truck', 'tractor_trolley', 'bus', 'police_pickup', 'ambulance', 'chingchi', 'loader', 'donkey_cart'] as const;
 export type VehicleId = (typeof VEHICLE_IDS)[number];
-export const CHARACTER_IDS = ['player', 'man_a', 'man_b', 'man_cap', 'man_ajrak', 'elder', 'woman_a', 'woman_b', 'vendor', 'farmer', 'student_m', 'student_f', 'police'] as const;
+export const CHARACTER_IDS = ['player', 'man_a', 'man_b', 'man_cap', 'man_ajrak', 'elder', 'woman_a', 'woman_b', 'vendor', 'farmer', 'student_m', 'student_f', 'police', 'man_young', 'labourer', 'woman_abaya', 'woman_elder'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
-export const ANIMATIONS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'knockdown', 'get_up', 'wave'] as const;
+/** Decides the voice, the company people keep and the colours of their clothes. */
+export const isWoman = (c: CharacterId): boolean => c.startsWith('woman') || c === 'student_f';
+export const ANIMATIONS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'knockdown', 'get_up', 'wave', 'listen', 'explain', 'sit_talk'] as const;
 export type AnimId = (typeof ANIMATIONS)[number];
 /** Ground speed (m/s) at which each locomotion clip plays at rate 1. */
 export const ANIM_SPEED: Partial<Record<AnimId, number>> = { walk: 1.4, run: 3.6, sprint: 6.0, crouch_walk: 1.0 };

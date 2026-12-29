@@ -1,3 +1,4 @@
+import { isWoman } from '../core/contracts';
 import type { CharacterId, NpcView } from '../core/contracts';
 import { CAPS, HEAT, PALETTE, PED_HOURS, PEOPLE } from '../data/balance';
 import { ANCHOR_CHARS, Anchors, WOMEN } from './anchors';
@@ -10,9 +11,10 @@ import type { World } from './world';
 const SPAWN_EVERY = 6; // ticks
 const JUMP = 60;
 const WALKERS: readonly (readonly [CharacterId, number])[] = [
-  ['man_a', 20], ['man_b', 18], ['man_cap', 12], ['man_ajrak', 12], ['elder', 7], ['woman_a', 11], ['woman_b', 11], ['student_m', 5], ['student_f', 5], ['farmer', 6],
+  ['man_a', 15], ['man_b', 14], ['man_young', 12], ['man_cap', 10], ['man_ajrak', 10], ['labourer', 7], ['elder', 6], ['woman_a', 9], ['woman_b', 8], ['woman_abaya', 8], ['woman_elder', 4], ['student_m', 5], ['student_f', 5], ['farmer', 6],
 ];
-const CARRIED: Readonly<Partial<Record<CharacterId, string>>> = { farmer: 'sack', woman_a: 'bag', man_b: 'bag' };
+const CARRIED: Readonly<Partial<Record<CharacterId, string>>> = { farmer: 'sack', labourer: 'sack', woman_elder: 'bag', woman_a: 'bag', man_b: 'bag' };
+const WALKER_IDS: readonly CharacterId[] = WALKERS.map((w) => w[0]);
 const spot = { x: 0, y: 0, z: 0 };
 
 /** Owns every person except the player. */
@@ -29,11 +31,15 @@ export class People {
   readonly anchors: Anchors;
   private readonly ai: PeopleAi;
   private readonly pool: Npc[] = [];
+  /** Small crowds have fewer kinds of people. */
+  private readonly maxKinds: number;
+  private readonly kinds = new Set<CharacterId>();
   private lastX = Infinity; private lastZ = Infinity;
 
   constructor(private readonly w: World) {
     this.cap = this.base = Math.round(CAPS.people * w.density ** CAPS.peopleCurve);
     this.reach = w.density ** PEOPLE.reachCurve;
+    this.maxKinds = Math.round(this.base / PEOPLE.perKind);
     this.anchors = new Anchors(w);
     this.ai = new PeopleAi(w);
   }
@@ -90,7 +96,7 @@ export class People {
     const rng = this.w.rng;
     n.id = this.w.nextId(); n.char = char; n.state = n.home = state; n.cloth = rng.int(PALETTE.cloths);
     n.visible = true; n.carrying = null; n.time = 0; n.stuck = 0; n.dodgeCooldown = 0; n.vx = n.vz = 0;
-    n.cruise = rng.range(PEOPLE.walkMin, PEOPLE.walkMax) * (char === 'elder' ? 0.8 : 1); n.speed = 0;
+    n.cruise = rng.range(PEOPLE.walkMin, PEOPLE.walkMax) * (char === 'elder' || char === 'woman_elder' ? 0.8 : 1); n.speed = 0;
     n.edge = null; n.side = 1; n.anchor = -1; n.partner = null; n.seatHeight = 0; n.greet = 0; n.social = this.w.time + rng.range(4, 30);
     n.tx = n.hx = x; n.tz = n.hz = z; n.hyaw = yaw;
     setPose(n.pose, x, y, z, yaw);
@@ -98,6 +104,18 @@ export class People {
     this.list.push(n);
     return n;
   }
+
+  /** Someone from `options`; once the crowd has all the kinds it may have, somebody of a kind that is already there. */
+  private familiar(wish: CharacterId, options: readonly CharacterId[]): CharacterId {
+    this.kinds.clear();
+    for (const n of this.list) this.kinds.add(n.char);
+    if (this.kinds.size < this.maxKinds || this.kinds.has(wish)) return wish;
+    const first = this.w.rng.int(options.length);
+    for (let i = 0; i < options.length; i++) { const c = options[(first + i) % options.length]!; if (this.kinds.has(c)) return c; }
+    return wish;
+  }
+
+  private pickFrom(options: readonly CharacterId[]): CharacterId { return this.familiar(this.w.rng.pick(options), options); }
 
   remove(n: Npc): void {
     const i = this.list.indexOf(n);
@@ -195,7 +213,7 @@ export class People {
   private fill(i: number): void {
     const a = this.anchors.list[i]!;
     a.used = true;
-    const n = this.spawn(this.w.rng.pick(a.women ? WOMEN : ANCHOR_CHARS[a.kind]), a.x, a.y, a.z, a.yaw, a.kind === 'sit' ? 'sit' : 'stand');
+    const n = this.spawn(this.pickFrom(a.women ? WOMEN : ANCHOR_CHARS[a.kind]), a.x, a.y, a.z, a.yaw, a.kind === 'sit' ? 'sit' : 'stand');
     n.anchor = i; n.seatHeight = a.seat; n.time = Infinity;
     if (a.kind === 'browse') n.time = this.w.rng.range(8, 30);
     if (!a.ring && (a.kind === 'student' || a.kind === 'farmer')) setAnim(n, this.w.rng.chance(0.5) ? 'talk' : 'idle', 1);
@@ -211,7 +229,7 @@ export class People {
     const side = rng.chance(0.5) ? 1 : -1, t = rng.next();
     this.ai.kerbPoint(edge, t, side, spot);
     if (spot.y > 0.3 || dist2(spot.x, spot.z, p.x, p.z) < minRange ** 2 || !this.hidden(spot.x, spot.z, visible) || !this.ai.isClear(spot.x, spot.z)) return;
-    const char = rng.weighted(WALKERS);
+    const char = this.familiar(rng.weighted(WALKERS), WALKER_IDS);
     const n = this.spawn(char, spot.x, spot.y, spot.z, 0, 'walk');
     n.side = side;
     if (rng.chance(0.25)) n.carrying = CARRIED[char] ?? null;
@@ -224,8 +242,7 @@ export class People {
     const yaw = this.w.rng.range(-Math.PI, Math.PI);
     const x = a.pose.x + Math.sin(yaw) * 0.95, z = a.pose.z + Math.cos(yaw) * 0.95;
     if (!this.ai.isClear(x, z)) return;
-    const men = a.char !== 'woman_a' && a.char !== 'woman_b' && a.char !== 'student_f';
-    const b = this.spawn(men ? this.w.rng.pick(['man_a', 'man_cap', 'elder', 'man_b'] as const) : this.w.rng.pick(['woman_a', 'woman_b'] as const), x, a.pose.y, z, yaw + Math.PI, 'talk');
+    const b = this.spawn(this.pickFrom(isWoman(a.char) ? WOMEN : ANCHOR_CHARS.friend), x, a.pose.y, z, yaw + Math.PI, 'talk');
     a.pose.yaw = a.pose.pyaw = yaw;
     a.state = a.home = 'talk'; a.partner = b; b.partner = a;
     a.time = b.time = this.w.rng.range(12, 40);

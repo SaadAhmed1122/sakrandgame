@@ -15,6 +15,10 @@ export interface VehicleSpec {
   /** Distance along forward from the vehicle centre to the driver door. */
   door: number;
   trailer: number;
+  /** Pulled by an animal: no fuel, no engine and nothing that breaks. */
+  animal?: true;
+  /** Always carries goods. */
+  cargo?: true;
 }
 
 export const VEHICLES: Readonly<Record<VehicleId, VehicleSpec>> = {
@@ -27,7 +31,13 @@ export const VEHICLES: Readonly<Record<VehicleId, VehicleSpec>> = {
   bus: { length: 11, width: 2.5, height: 3.3, mass: 11000, topSpeed: 95 / KMH, accel: 1.2, brake: 4, cruise: 14, seats: 30, price: 1_200_000, repairFull: 4_000, open: false, door: 4.3, trailer: 0 },
   police_pickup: { length: 5.2, width: 1.85, height: 1.9, mass: 1850, topSpeed: 145 / KMH, accel: 3.4, brake: 7, cruise: 11, seats: 4, price: 0, repairFull: 3_000, open: false, door: 0.4, trailer: 0 },
   ambulance: { length: 4.8, width: 1.9, height: 2.3, mass: 2300, topSpeed: 130 / KMH, accel: 2.8, brake: 6, cruise: 13, seats: 3, price: 0, repairFull: 3_000, open: false, door: 0.9, trailer: 0 },
+  chingchi: { length: 2.95, width: 1.3, height: 2.02, mass: 460, topSpeed: 45 / KMH, accel: 1.8, brake: 5, cruise: 8.5, seats: 6, price: 110_000, repairFull: 900, open: true, door: 0.4, trailer: 0 },
+  loader: { length: 3.3, width: 1.42, height: 1.87, mass: 1250, topSpeed: 90 / KMH, accel: 2.2, brake: 6, cruise: 10.5, seats: 2, price: 240_000, repairFull: 1_500, open: false, door: 0.88, trailer: 0, cargo: true },
+  donkey_cart: { length: 3.7, width: 1.25, height: 1.47, mass: 420, topSpeed: 20 / KMH, accel: 1.2, brake: 3, cruise: 4.2, seats: 2, price: 0, repairFull: 0, open: true, door: -0.1, trailer: 0, animal: true, cargo: true },
 };
+
+/** How people sit on it. */
+export const postureOf = (type: VehicleId): 'ride' | 'drive' | 'sit' => (type === 'motorbike' || type === 'chingchi' ? 'ride' : type === 'donkey_cart' ? 'sit' : 'drive');
 
 /** Matches engine/tunings.ts: hitch behind the tractor centre, and trolley centre behind the hitch. */
 export const HITCH_BACK = 1.85;
@@ -78,17 +88,17 @@ export const TRAFFIC_HOURS: readonly number[] = [
 ];
 
 /** `bazaarCrowd`: how many times more people the roofed bazaar lanes hold. */
-export const CAPS = { vehicles: 26, people: 48, parkedShare: 0.3, peopleCurve: 0.75, bazaarCrowd: 1.6 } as const;
+export const CAPS = { vehicles: 32, people: 60, parkedShare: 0.3, peopleCurve: 0.81, bazaarCrowd: 1.6 } as const;
 
 export type TrafficMix = readonly (readonly [VehicleId, number])[];
-const TOWN: TrafficMix = [['motorbike', 40], ['rickshaw', 28], ['van', 16], ['sedan', 12]];
-const HIGHWAY: TrafficMix = [['truck', 24], ['bus', 12], ['sedan', 20], ['van', 14], ['tractor_trolley', 12], ['motorbike', 14], ['police_pickup', 2], ['ambulance', 1]];
-const MAIN: TrafficMix = [['motorbike', 32], ['rickshaw', 22], ['van', 14], ['sedan', 14], ['truck', 5], ['bus', 5], ['tractor_trolley', 4], ['police_pickup', 2], ['ambulance', 1]];
+const TOWN: TrafficMix = [['motorbike', 38], ['rickshaw', 19], ['chingchi', 11], ['van', 13], ['sedan', 11], ['loader', 9], ['donkey_cart', 4]];
+const HIGHWAY: TrafficMix = [['truck', 24], ['bus', 12], ['sedan', 20], ['van', 14], ['tractor_trolley', 12], ['motorbike', 14], ['loader', 8], ['police_pickup', 2], ['ambulance', 1]];
+const MAIN: TrafficMix = [['motorbike', 31], ['rickshaw', 15], ['chingchi', 9], ['van', 13], ['sedan', 12], ['loader', 9], ['truck', 5], ['bus', 5], ['tractor_trolley', 4], ['police_pickup', 2], ['ambulance', 1]];
 export const TRAFFIC_MIX: Readonly<Record<RoadClass, TrafficMix>> = {
   trunk: HIGHWAY, trunk_link: HIGHWAY, primary: MAIN, primary_link: MAIN, secondary: MAIN, tertiary: MAIN,
-  unclassified: [['motorbike', 45], ['tractor_trolley', 14], ['rickshaw', 20], ['van', 12]],
-  residential: TOWN, living_street: [['motorbike', 60], ['rickshaw', 30]], service: TOWN,
-  track: [['motorbike', 70], ['tractor_trolley', 20]],
+  unclassified: [['motorbike', 45], ['tractor_trolley', 12], ['rickshaw', 11], ['chingchi', 12], ['loader', 8], ['donkey_cart', 9], ['van', 8]],
+  residential: TOWN, living_street: [['motorbike', 56], ['rickshaw', 20], ['chingchi', 12], ['donkey_cart', 6]], service: TOWN,
+  track: [['motorbike', 60], ['tractor_trolley', 18], ['donkey_cart', 18]],
 };
 export const CLASS_SPEED: Readonly<Record<RoadClass, number>> = {
   trunk: 20, trunk_link: 12, primary: 14, primary_link: 10, secondary: 12.5, tertiary: 12,
@@ -101,7 +111,7 @@ export const TRAFFIC = {
   junctionHold: 7, reactionRange: 45,
 } as const;
 export const PEOPLE = {
-  spawnMin: 28, spawnMax: 80, despawn: 100, openMin: 62, reachCurve: 0.35, near: 32, walkMin: 1.15, walkMax: 1.6, runSpeed: 3.6,
+  spawnMin: 28, spawnMax: 80, despawn: 100, openMin: 62, reachCurve: 0.285, /** A crowd has one kind of person per so many people: every kind costs a phone two draw calls. */ perKind: 2.6, near: 32, walkMin: 1.15, walkMax: 1.6, runSpeed: 3.6,
   dodgeSeconds: 1.3, panicRadius: 18, radius: 0.27,
 } as const;
 

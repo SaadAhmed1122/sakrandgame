@@ -130,7 +130,7 @@ def measure(acts):
                         errs.append(abs((S[f + 1][i, 1] - S[f][i, 1]).mean() * FPS - SPEED[c]))
             slip = f'{np.mean(errs):.3f} {np.max(errs):.3f}'
         print(f'{c:12s} {T:4.2f} {S[:, :, 2].min():7.3f} {S[:, :, 2].max():7.3f} {loop:8.1f}   {slip}')
-        if c not in ('sit', 'drive', 'ride', 'jump', 'fall'):
+        if c not in ('sit', 'sit_talk', 'drive', 'ride', 'jump', 'fall'):
             bad += [(c, 'below ground')] if S[:, :, 2].min() < -.025 else []
         if c not in ('jump', 'knockdown', 'get_up'):
             bad += [(c, 'loop does not close')] if loop > 1.0 else []
@@ -201,10 +201,10 @@ def sheet_motion():
     n = 9
     out = []
     names = list(CLIPS)
-    who = {'talk': 'man_cap', 'sit': 'man_ajrak', 'ride': 'man_b', 'drive': 'player', 'walk': 'man_a', 'run': 'player', 'crouch_idle': 'farmer', 'idle': 'woman_b', 'wave': 'woman_a', 'sprint': 'police'}
+    who = {'talk': 'man_cap', 'sit': 'man_ajrak', 'ride': 'man_b', 'drive': 'player', 'walk': 'man_a', 'run': 'player', 'crouch_idle': 'farmer', 'idle': 'woman_b', 'wave': 'woman_a', 'sprint': 'police', 'listen': 'man_young', 'explain': 'labourer', 'sit_talk': 'elder'}
     for r, c in enumerate(names):
         T = CLIPS[c][0]
-        seated = c in ('sit', 'drive', 'ride')
+        seated = c in ('sit', 'sit_talk', 'drive', 'ride')
         for v, turn in enumerate((90, 20)):
             y = r * 40 + v * 20
             for i in range(n):

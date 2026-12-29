@@ -72,7 +72,7 @@ export class Hud {
     const v = this.w.player.vehicle, out = this.vehicle;
     this.view.vehicle = v ? out : null;
     if (!v) return;
-    out.type = v.type; out.kmh = Math.abs(v.speed) * KMH; out.rpm = v.body?.rpm ?? 0; out.fuel = v.fuel; out.health = v.health; out.radio = this.w.player.driving.radio;
+    out.type = v.type; out.kmh = Math.abs(v.speed) * KMH; out.rpm = v.body?.rpm ?? 0; out.fuel = v.fuel; out.health = v.health; out.radio = v.spec.animal ? 0 : this.w.player.driving.radio;
   }
 
   /** Side jobs also fill `mission`, because that carries their objective, timer and meters. */

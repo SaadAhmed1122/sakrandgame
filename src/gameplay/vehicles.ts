@@ -45,6 +45,7 @@ export class Vehicles {
     v.lights = v.braking = v.beacon = v.horn = v.honked = v.taken = v.parked = false;
     v.health = 1; v.fuel = rng.range(0.35, 0.95); v.driver = null; v.owned = null; v.spot = -1; v.body = null;
     v.controls.throttle = v.controls.brake = v.controls.steer = 0; v.controls.handbrake = false;
+    if (v.spec.cargo) v.loaded = 0.7 + (v.variant % 8) * 0.04;
     this.useOwnPose(v);
     this.place(v, x, y, z, yaw);
     this.list.push(v);
@@ -116,7 +117,7 @@ export class Vehicles {
       v.age += dt;
       if (v.hitCooldown > 0) v.hitCooldown -= dt;
       this.stepHorn(v, dt);
-      if (v.id !== this.w.player.view.vehicleId) v.lights = night && v.driver !== null && !v.parked;
+      if (v.id !== this.w.player.view.vehicleId) v.lights = night && v.driver !== null && !v.parked && !v.spec.animal;
       if (v.body) this.stepBody(v, v.body, dt);
       else v.wheelSpin += (v.speed * dt) / WHEEL_RADIUS;
     }
@@ -128,7 +129,7 @@ export class Vehicles {
     if (dv > 0.8) this.w.events.emit('collision', { x, y: v.pose.y + 0.6, z, impulse: dv, player: isPlayer });
     if (dv <= DAMAGE.threshold) return 0;
     const scale = isPlayer ? this.w.scale.damage : 1;
-    const lost = (dv - DAMAGE.threshold) * DAMAGE.perMps * scale;
+    const lost = v.spec.animal ? 0 : (dv - DAMAGE.threshold) * DAMAGE.perMps * scale;
     v.health = Math.max(0, v.health - lost);
     if (isPlayer) this.w.player.onCrash(dv);
     if (isPlayer || byPlayer) this.w.tasks.onImpact(v, dv);

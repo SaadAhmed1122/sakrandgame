@@ -19,7 +19,7 @@ export const ACTIVITIES: readonly ActivityDef[] = [
   { id: 'courier_al_safe', kind: 'courier', place: 'al_safe', title: COURIER },
   { id: 'race_highway', kind: 'race', place: 'fuel_khanzada', title: t('Highway sprint', 'ہائی وے ریس', 'هاءِ وي ريس'), route: ['fuel_khanzada', 'fuel_south'], gates: 14, goldKmh: 78 },
   { id: 'race_bypass', kind: 'race', place: 'fuel_bajwa', title: t('Bypass run', 'بائی پاس ریس', 'بائي پاس ريس'), route: ['fuel_bajwa', 'bus_stop'], gates: 8, goldKmh: 66 },
-  { id: 'race_station', kind: 'race', place: 'station', title: t('Station Road circuit', 'اسٹیشن روڈ سرکٹ', 'اسٽيشن روڊ سرڪٽ'), route: ['station', 'nawabshah_mor', 'cinema_chowk', 'station'], gates: 10, goldKmh: 38 },
+  { id: 'race_station', kind: 'race', place: 'station', title: t('Station Road circuit', 'اسٹیشن روڈ سرکٹ', 'اسٽيشن روڊ سرڪٽ'), route: ['station', 'nawabshah_mor', 'cinema_chowk', 'station'], gates: 10, goldKmh: 32 },
   { id: 'fishing', kind: 'fishing', place: 'canal_bridge', title: t('Fishing', 'مچھلی کا شکار', 'مڇي مارڻ') },
   { id: 'cricket', kind: 'cricket', place: 'cricket', title: t('Cricket', 'کرکٹ', 'ڪرڪيٽ') },
   { id: 'cane_load', kind: 'cane', place: 'cotton_field', title: t('Cane load', 'گنے کا لوڈ', 'ڪمند جو لوڊ') },

@@ -130,3 +130,19 @@ The bottleneck was the processor preparing draw calls, not triangles or pixels.
 ## Not done
 
 KTX2 textures; WebGPU; streaming the city in parts; measurements on iPhones, other Android phones, Safari and Firefox.
+
+After D43 to D47 (recorded sounds, three vehicles, four people, larger crowds), 29 December 2026, busiest of bazaar, walking, station and night:
+
+| | Draw calls | Triangles | Texture memory | People and vehicles |
+|---|---|---|---|---|
+| Low, `--phone` | 119 to 121 | 201 k | 73 MB | 35 and 10 |
+| Medium, computer | 191 | 273 k | 114 MB | 52 and 16 |
+| High, computer | 263 | 751 k | 325 MB | 87 and 27 |
+
+All held 60 frames per second on the computer. On a real budget phone (vivo V2310, low level, one run):
+
+| Bazaar, standing | Bazaar, walking | Station | Houses | Driving | Night | Beside a new vehicle |
+|---|---|---|---|---|---|---|
+| 46 fps | 46 to 48 | 47 | 54 to 57 | 49 to 54 | 55 | 48 to 50 |
+
+The performance guard drew the picture at 88 to 100 percent size during the run.

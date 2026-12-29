@@ -1,4 +1,4 @@
-"""The 13 characters. Every person is invented; colours follow docs/REFERENCE_NOTES.md."""
+"""The 17 characters. Every person is invented; colours follow docs/REFERENCE_NOTES.md."""
 
 
 def under_cap(phi, z):
@@ -43,6 +43,13 @@ CAST = {
     'student_f': dict(height=1.57, seed=22, cut='woman', skin='#ab7b58', hair='#29201b', cloth_mat='M_ClothTrim', cloth_col='#6f93b8', leg_mat='M_ClothTrim', leg_col='#eeeae0', dupatta='#f1eee6', shoes='#161414', bag='#7a2738', face=dict(width=.97)),
     'police': dict(height=1.78, seed=23, cut='shirt', legs='trousers', skin='#94643f', moustache='short', cloth_mat='M_ClothTrim', cloth_col='#2b3a5e', leg_mat='M_ClothTrim', leg_col='#a08a5f', shoes='#120f0e', cap=True, epaulette=True,
                    face=dict(width=1.01, chin=1.2), **FLAT),
+    'man_young': dict(height=1.75, seed=24, cut='shirt', legs='trousers', skin='#9c6a48', hair_style='crop', hair_vol=.021, stubble=.3, cloth_col='#ffffff', sleeve='rolled', leg_mat='M_ClothTrim', leg_col='#33415c', shoes='#d8d4ca',
+                      tint='#8fa0a8', face=dict(width=.98, jaw=.98, gaunt=.6, nose=1.02)),
+    'labourer': dict(height=1.70, seed=25, skin='#74492f', moustache='long', stubble=.32, tint='#9a8f7c', turban='#a8322a', sleeve='rolled', temple_grey=.25, strap='#2f2118',
+                     face=dict(gaunt=1.8, cheek=1.2, nose=1.06, nose_w=1.1), **TURBAN),
+    'woman_abaya': dict(height=1.61, seed=26, cut='woman', skin='#a5734f', cloth_mat='M_ClothTrim', cloth_col='#1b1a1f', dupatta='#19181c', dup_band='#3c3a44', hem_col='#3c3a44', leg_col='#1b1a1f', leg_mat='M_ClothTrim', shoes='#161414'),
+    'woman_elder': dict(height=1.54, seed=27, cut='woman', skin='#86593f', hair='#b9b3a9', tint='#b9a78c', dupatta='#eae4d6', dup_band='#a89878', leg_col='#d8cfbc', leg_mat='M_ClothTrim',
+                        face=dict(gaunt=1.6, cheek=1.2, lips=.8, nose=.98)),
 }
 FEMALE_FACE = dict(width=.96, jaw=.80, nose=.80, nose_w=.82, brow=.1, chin=.6, lips=1.3, gaunt=.1, neck=.88)
 

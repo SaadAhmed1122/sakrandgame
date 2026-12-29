@@ -13,7 +13,7 @@ const NEXT_FARE_SECONDS = 2.5, LEFT_SECONDS = 12;
 const SILVER = 1.2, BRONZE = 1.5;
 /** Friends keep most of the traffic off the course. */
 const RACE_TRAFFIC = 0.35;
-const FARE_VEHICLES: readonly VehicleId[] = ['rickshaw', 'sedan', 'van'];
+const FARE_VEHICLES: readonly VehicleId[] = ['rickshaw', 'chingchi', 'sedan', 'van'];
 const FARE_RANGE = { min: 250, max: 3_500 };
 
 /** Side jobs around town. Each one runs on the same task runner as the story. */

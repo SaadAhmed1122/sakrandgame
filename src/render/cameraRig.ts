@@ -5,6 +5,7 @@ import { clamp, lerp, wrapAngle } from '../core/contracts';
 const CAR: Record<VehicleId, { dist: number; h: number }> = {
   motorbike: { dist: 4.6, h: 1.5 }, rickshaw: { dist: 5.6, h: 1.9 }, van: { dist: 6.4, h: 2 }, sedan: { dist: 6.3, h: 1.7 }, truck: { dist: 12, h: 3.6 },
   tractor_trolley: { dist: 11, h: 3 }, bus: { dist: 13.5, h: 3.6 }, police_pickup: { dist: 7, h: 2.1 }, ambulance: { dist: 7, h: 2.3 },
+  chingchi: { dist: 5.9, h: 2 }, loader: { dist: 6.5, h: 2 }, donkey_cart: { dist: 6.4, h: 1.9 },
 };
 const FEELERS = [0, -0.3, 0.3] as const;
 const MODES: readonly CameraMode[] = ['chase', 'close', 'hood'];

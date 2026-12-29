@@ -19,10 +19,47 @@
 
 **Sindhi story voices:** computer generated with [sahillatif0/sindhi-tts](https://huggingface.co/sahillatif0/sindhi-tts) (Apache 2.0), a StyleTTS2 model which its author states was trained on the AI4Bharat Rasa dataset. The model itself is not part of the game.
 
+**Sounds of engines, streets, weather and animals:** recordings from [Freesound](https://freesound.org), all released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Shortened, filtered, turned into loops and adjusted in loudness by `scripts/audio/build_sfx.py`.
+
+| Recording | Title | Author | Used as |
+|---|---|---|---|
+| [71736](https://freesound.org/s/71736/) | Chrysler LHS tire squeal 01 (04-25-2009) | audible-edge | `skid` |
+| [177754](https://freesound.org/s/177754/) | Thailand tuk tuk motorcycle taxi on board engine driving various stop start from exhaust left side on mic right side off mic | kyles | `rickshaw_run` |
+| [202720](https://freesound.org/s/202720/) | Big diesel engine | vumseplutten1709 | `mill` |
+| [237375](https://freesound.org/s/237375/) | Car Crash | squareal | `crash` |
+| [248259](https://freesound.org/s/248259/) | Water in a canal | stondi | `canal` |
+| [352870](https://freesound.org/s/352870/) | Footsteps Dirt Gravel | PotatokingXII | `step_dirt` |
+| [353664](https://freesound.org/s/353664/) | Indian Auto rickshaw, start leave and approach | Kriaa | `rickshaw_idle` |
+| [383476](https://freesound.org/s/383476/) | Car interior driving 02 | Daphne_in_Wonderland | `car_run` |
+| [383631](https://freesound.org/s/383631/) | bicycle-bell_19 | newagesoup | `bell` |
+| [383672](https://freesound.org/s/383672/) | Footsteps Walking on Sandy Concrete | deleted_user_7146007 | `step_hard` |
+| [386768](https://freesound.org/s/386768/) | Crows | ken788 | `crow1`, `crow2` |
+| [406888](https://freesound.org/s/406888/) | truck throaty real horn honks annoyed angry echo Gaza 2016 | kyles | `horn_truck` |
+| [435656](https://freesound.org/s/435656/) | FORD LTL 9000_engine start and idle | YellowJacketStudios | `truck` |
+| [453005](https://freesound.org/s/453005/) | Mumbai - Market | Lenguaverde | `bazaar` |
+| [522299](https://freesound.org/s/522299/) | Crickets At Night - Raw sound | Defelozedd94 | `crickets` |
+| [523374](https://freesound.org/s/523374/) | Open_field_winds_summer_ambience | nickmaysoundmusic | `wind` |
+| [540398](https://freesound.org/s/540398/) | Bus Engine Idling | bikesnbassboi | `bus` |
+| [558146](https://freesound.org/s/558146/) | Vehicle_Car_Peugeot_Bipper_Door_Open_Close_Mono | Nox_Sound | `door` |
+| [560692](https://freesound.org/s/560692/) | Donkey Bray | StarNinjas37 | `donkey` |
+| [563346](https://freesound.org/s/563346/) | BEEP BEEP | Anzbot | `horn_rickshaw` |
+| [574325](https://freesound.org/s/574325/) | Jerry Honda 125 slow follow & ride off | 3bagbrew | `bike_run` |
+| [581240](https://freesound.org/s/581240/) | Single Goat Bleating 2x | Kinoton | `goat` |
+| [585731](https://freesound.org/s/585731/) | Ext Mumbai City Traffic Ambience | seventhsamurai | `street` |
+| [592388](https://freesound.org/s/592388/) | Car Crash (with Glass) | magnuswaker | `crash_glass` |
+| [637883](https://freesound.org/s/637883/) | tractor idle engine motor close1 | kyles | `tractor` |
+| [637923](https://freesound.org/s/637923/) | truck real horn honk quick polite warning | kyles | `horn_truck_short` |
+| [669487](https://freesound.org/s/669487/) | Rain on roofs | xkeril | `rain` |
+| [698345](https://freesound.org/s/698345/) | Street Dog Barking | Globofonia | `dog1`, `dog2`, `dog3` |
+| [706495](https://freesound.org/s/706495/) | House Sparrows chirping - large flock | SEF7 | `sparrows` |
+| [724080](https://freesound.org/s/724080/) | Motorcycle Startup and Idle | brucehep | `bike_idle` |
+| [772236](https://freesound.org/s/772236/) | Old big Toyota car idle | chiliwau | `car_idle` |
+| [885371](https://freesound.org/s/885371/) | Car horn | ForBrighterWorld24 | `horn_car` |
+
 **Typefaces:** Anton, Noto Sans, Noto Sans Arabic, Noto Nastaliq Urdu, SIL Open Font Licence 1.1 (licence texts in `public/fonts`).
 
 **Software in the game:** three.js, MIT licence, © three.js authors.
 
-**Made for this game:** all 3D models, textures, sound effects and the songs of Sakrand Folk 96. The other photos in the reference pack were studied, not shipped.
+**Made for this game:** all 3D models, textures, the remaining sound effects and the songs of Sakrand Folk 96. The other photos in the reference pack were studied, not shipped.
 
 The people and events are invented. No Rockstar or GTA assets, names, music or code are used.

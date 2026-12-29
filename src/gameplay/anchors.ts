@@ -25,12 +25,12 @@ const RINGS: readonly (readonly [string, AnchorKind, number, number, number])[] 
 const RING_RADIUS = 0.72;
 /** Metres from the middle of a bazaar lane to the people who stand at the shops. */
 const LANE_EDGE = 2.15;
-export const WOMEN: readonly CharacterId[] = ['woman_a', 'woman_b'];
+export const WOMEN: readonly CharacterId[] = ['woman_a', 'woman_b', 'woman_abaya', 'woman_elder'];
 export const ANCHOR_CHARS: Readonly<Record<AnchorKind, readonly CharacterId[]>> = {
-  sit: ['elder', 'man_ajrak', 'man_cap', 'farmer', 'man_a'], vendor: ['vendor'], keeper: ['vendor', 'man_b', 'man_cap'],
+  sit: ['elder', 'man_ajrak', 'man_cap', 'farmer', 'man_a', 'labourer'], vendor: ['vendor'], keeper: ['vendor', 'man_b', 'man_cap'],
   student: ['student_m', 'student_f', 'student_m', 'student_f'], farmer: ['farmer', 'farmer', 'man_ajrak', 'elder'],
-  browse: ['man_a', 'man_b', 'woman_a', 'woman_b', 'man_cap', 'student_m'],
-  customer: ['man_a', 'man_b', 'man_cap', 'woman_a', 'farmer', 'man_ajrak'], friend: ['man_a', 'man_b', 'man_cap', 'man_ajrak', 'elder'], traveller: ['man_a', 'man_b', 'man_ajrak', 'farmer'],
+  browse: ['man_a', 'man_b', 'woman_a', 'woman_b', 'man_cap', 'student_m', 'woman_abaya', 'man_young', 'woman_elder'],
+  customer: ['man_a', 'man_b', 'man_cap', 'woman_a', 'farmer', 'man_ajrak', 'woman_abaya', 'labourer'], friend: ['man_a', 'man_b', 'man_cap', 'man_ajrak', 'elder', 'man_young', 'labourer'], traveller: ['man_a', 'man_b', 'man_ajrak', 'farmer', 'man_young', 'woman_elder'],
 };
 
 /** Fixed places where people sit, sell, study and work, taken from the real layout of the city. */
@@ -170,8 +170,10 @@ export class Anchors {
     const px = x + Math.sin(yaw) * forward, pz = z + Math.cos(yaw) * forward;
     const facing = kind === 'browse' && forward > 0 ? yaw + Math.PI : yaw;
     if (seat === 0 && this.w.collision.resolveCircle(px, pz, 0, PEOPLE.radius, 1.7, false, push)) {
-      if (Math.hypot(push.x - px, push.z - pz) > 0.8) return;
-      this.push(push.x, push.z, facing, kind, seat, day, ring);
+      const { x: qx, z: qz } = push;
+      // Out of one wall must not mean into the next.
+      if (Math.hypot(qx - px, qz - pz) > 0.8 || !this.free(qx, qz)) return;
+      this.push(qx, qz, facing, kind, seat, day, ring);
       return;
     }
     this.push(px, pz, facing, kind, seat, day, ring);

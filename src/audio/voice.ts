@@ -3,12 +3,14 @@ import { hasVoice } from '../data/voices';
 import type { Graph, Listener } from './graph';
 
 const KEEP = 24;
+/** Highest frequency in Hz that is still heard from `d` metres away. */
+const clarity = (d: number): number => 1200 + 13000 * Math.exp(-Math.max(0, d - 3) / 9);
 
 /** Plays recorded speech: one conversation voice at a time, plus shouts from the street. */
 export class Voices {
   private readonly clips = new Map<string, Promise<AudioBuffer | null>>();
   private current: { src: AudioBufferSourceNode; gain: GainNode; ends: number } | null = null;
-  private murmur: { src: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode; x: number; z: number } | null = null;
+  private murmur: { src: AudioBufferSourceNode; air: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode; x: number; z: number } | null = null;
   private murmurTurn = 0;
   private turn = 0; private held = false;
   private readonly phoneIn: BiquadFilterNode;
@@ -32,6 +34,7 @@ export class Voices {
       const src = this.g.ctx.createBufferSource(), gain = this.g.ctx.createGain();
       src.buffer = buffer; src.playbackRate.value = this.held ? 0 : 1;
       src.connect(gain).connect(phone ? this.phoneIn : this.g.buses.voice);
+      if (!phone) gain.connect(this.g.echo);
       src.onended = () => { if (mine !== this.turn) return; this.current = null; onEnd(); };
       src.start();
       this.current = { src, gain, ends: 0 };
@@ -69,8 +72,9 @@ export class Voices {
       if (!buffer || mine !== this.murmurTurn) return;
       const src = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
       src.buffer = buffer; src.playbackRate.value = this.held ? 0 : 1; gain.gain.value = 0;
-      src.connect(gain).connect(pan).connect(this.g.buses.voice);
-      const m = this.murmur = { src, gain, pan, x: e.x, z: e.z };
+      const air = this.air(8);
+      src.connect(air).connect(gain).connect(pan).connect(this.g.buses.voice); pan.connect(this.g.echo);
+      const m = this.murmur = { src, air, gain, pan, x: e.x, z: e.z };
       src.onended = () => { if (this.murmur === m) this.murmur = null; };
       this.follow(); src.start();
     });
@@ -82,6 +86,7 @@ export class Voices {
     if (!m) return;
     this.ear.hear(m.x, m.z, 8, 36);
     m.gain.gain.setTargetAtTime(Math.min(1, this.ear.gain * 1.4), t, 0.03); m.pan.pan.setTargetAtTime(this.ear.pan, t, 0.05);
+    m.air.frequency.setTargetAtTime(clarity(Math.hypot(m.x - this.ear.x, m.z - this.ear.z)), t, 0.1);
   }
 
   shout(id: string, x: number, z: number): void {
@@ -89,9 +94,16 @@ export class Voices {
       if (!buffer || this.ear.hear(x, z, 5, 70) <= 0.02) return;
       const { ctx } = this.g, src = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
       src.buffer = buffer; gain.gain.value = Math.min(1, this.ear.gain * 1.3); pan.pan.value = this.ear.pan;
-      src.connect(gain).connect(pan).connect(this.g.buses.voice);
+      src.connect(this.air(Math.hypot(x - this.ear.x, z - this.ear.z))).connect(gain).connect(pan).connect(this.g.buses.voice); pan.connect(this.g.echo);
       src.start();
     });
+  }
+
+  /** Distance takes the sharp consonants away before it takes the voice. */
+  private air(d: number): BiquadFilterNode {
+    const f = this.g.ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.value = clarity(d);
+    return f;
   }
 
   private clip(id: string): Promise<AudioBuffer | null> {

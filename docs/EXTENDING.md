@@ -8,7 +8,7 @@
 | `src/gameplay` | The simulation: player, traffic, people, police, missions, economy. No Three.js, no DOM | core, engine, data |
 | `src/data` | Balance, shops, missions index, interface texts | core |
 | `src/render` | Three.js drawing of the city and everything that moves | core |
-| `src/fx`, `src/audio`, `src/ui` | Sky, weather and particles; synthesised sound; HUD, menus and touch controls | core |
+| `src/fx`, `src/audio`, `src/ui` | Sky, weather and particles; sound; HUD, menus and touch controls | core |
 | `src/game.ts` | Joins the parts; owns begin, save, retry, ending | all |
 | `game/data`, `game/assets` | Compiled city, source models (GLB) and textures (PNG) | |
 | `public/assets` | Packed files that the game downloads, written by `scripts/build_assets.mjs` | |
@@ -23,7 +23,11 @@
 
 **A shop where things can be bought.** Add it to `src/data/shops.ts`. A new suit also needs its colour in `OUTFIT` in `src/render/peopleRenderer.ts`.
 
-**A vehicle.** Add the id to `VEHICLE_IDS`, a tuning in `src/engine/tunings.ts`, camera distance in `src/render/cameraRig.ts`, paint in `src/render/entityRenderer.ts`, and the model in `scripts/blender/vehicles` (named as in `docs/ASSET_CONTRACT.md`). Then run `node scripts/build_assets.mjs`.
+**A vehicle.** Add the id to `VEHICLE_IDS`, a tuning in `src/engine/tunings.ts`, camera distance in `src/render/cameraRig.ts`, paint in `src/render/entityRenderer.ts`, and the model in `scripts/blender/vehicles` (named as in `docs/ASSET_CONTRACT.md`). Then run `node scripts/build_assets.mjs`. The type checker names the other tables that need the id: balance, engine sound, wheel dust and speedometer.
+
+**A person.** Add the id to `CHARACTER_IDS`, a description in `scripts/blender/characters/cast.py`, and places where they appear in `WALKERS` (`people.ts`), `ANCHOR_CHARS` (`anchors.ts`) and `GROUP_OF` (`content/street.ts`). Ids of women begin with `woman`. Build with `scripts/blender/characters/build.py`, check with `verify.py`, then pack.
+
+**A recorded sound.** Add the Freesound number and the seconds to use to `scripts/audio/build_sfx.py`, run it with a folder for the downloads, and add the recording to `CREDITS.md`. Only CC0.
 
 **A building or prop.** Build it in `scripts/blender`, place it in `scripts/data/compile_city.py`, then run the compiler, `scripts/tools/check_lanes.py` and `node scripts/build_assets.mjs`.
 
