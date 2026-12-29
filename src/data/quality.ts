@@ -8,8 +8,8 @@ export interface QualityProfile {
   /** Texture sizes in pixels: which folder is loaded, and what is kept on the graphics card. Detail 0 = no normal maps. */
   textures: { file: 512 | 1024; albedo: number; detail: number; signs: 'sign_atlas' | 'sign_atlas_low' | 'sign_atlas_min' };
   normalScale: string;
-  /** live: redrawn every frame, with people and vehicles. Otherwise only scenery, redrawn after some movement. */
-  shadow: { size: number; width: number; bias: number; casters: number; live: boolean };
+  /** live: redrawn every frame, with people and vehicles. Otherwise only scenery, redrawn after some movement. soft: five samples for every pixel instead of one. */
+  shadow: { size: number; width: number; bias: number; casters: number; live: boolean; soft: boolean };
   /** Metres. lod0 and landmark0: full models up to here. lod1: simple models up to here, plain boxes beyond. */
   city: { lod0: number; lod1: number; landmark0: number; far: number; wires: number };
   /** Metres at which fog hides 95 percent in clear weather. */
@@ -29,17 +29,17 @@ export interface QualityProfile {
 
 export const QUALITY: Readonly<Record<Quality, QualityProfile>> = {
   low: {
-    pixelCap: 1.5, anisotropy: 4, textures: { file: 512, albedo: 512, detail: 0, signs: 'sign_atlas_min' }, normalScale: '0.8', shadow: { size: 1024, width: 64, bias: 0.12, casters: 42, live: false },
+    pixelCap: 1.5, anisotropy: 4, textures: { file: 512, albedo: 512, detail: 0, signs: 'sign_atlas_min' }, normalScale: '0.8', shadow: { size: 1024, width: 64, bias: 0.12, casters: 42, live: false, soft: false },
     city: { lod0: 34, lod1: 130, landmark0: 90, far: 650, wires: 110 }, fogReach: 600, vehicleLod: 26, personLod: 9, personCrowd: 16, riders: 2,
     crops: { reach: 24, cap: 380 }, lamps: 24, density: 0.325, effects: { particles: 260, emit: 0.35, rain: 350, dust: 9, clouds: true },
   },
   medium: {
-    pixelCap: 1.75, anisotropy: 8, textures: { file: 512, albedo: 512, detail: 256, signs: 'sign_atlas_low' }, normalScale: '0.8', shadow: { size: 2048, width: 80, bias: 0.09, casters: 60, live: true },
+    pixelCap: 1.75, anisotropy: 8, textures: { file: 512, albedo: 512, detail: 256, signs: 'sign_atlas_low' }, normalScale: '0.8', shadow: { size: 2048, width: 80, bias: 0.09, casters: 60, live: true, soft: true },
     city: { lod0: 48, lod1: 190, landmark0: 130, far: 1100, wires: 240 }, fogReach: 1050, vehicleLod: 42, personLod: 13, personCrowd: 28, riders: 3,
     crops: { reach: 38, cap: 900 }, lamps: 70, density: 0.53, effects: { particles: 620, emit: 0.65, rain: 900, dust: 18, clouds: true },
   },
   high: {
-    pixelCap: 2, anisotropy: 8, textures: { file: 1024, albedo: 1024, detail: 512, signs: 'sign_atlas' }, normalScale: '1.0', shadow: { size: 4096, width: 140, bias: 0.06, casters: 110, live: true },
+    pixelCap: 2, anisotropy: 8, textures: { file: 1024, albedo: 1024, detail: 512, signs: 'sign_atlas' }, normalScale: '1.0', shadow: { size: 4096, width: 140, bias: 0.06, casters: 110, live: true, soft: true },
     city: { lod0: 95, lod1: 340, landmark0: 260, far: 2600, wires: 240 }, fogReach: 2400, vehicleLod: 90, personLod: 38, personCrowd: 85, riders: 4,
     crops: { reach: 70, cap: 3200 }, lamps: 70, density: 1, effects: { particles: 1500, emit: 1, rain: 2200, dust: 34, clouds: true },
   },

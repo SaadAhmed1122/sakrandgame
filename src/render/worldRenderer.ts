@@ -86,9 +86,10 @@ export class WorldRenderer {
     for (const m of this.tiles.children) m.visible = (m as THREE.Mesh<THREE.BufferGeometry>).geometry.boundingBox!.distanceToPoint(at) < reach;
   }
 
+  /** Drawn after everything solid, so that ground hidden behind walls costs nothing. Shading it is the dearest part of a pixel. */
   private ground(): THREE.Group {
     const g = new THREE.Group(), mat = this.materials.ground();
-    for (const n of this.pack.names('GROUND_')) { const m = new THREE.Mesh(this.pack.geometry(n), mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = -1; g.add(m); }
+    for (const n of this.pack.names('GROUND_')) { const m = new THREE.Mesh(this.pack.geometry(n), mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 2; g.add(m); }
     return g;
   }
 }

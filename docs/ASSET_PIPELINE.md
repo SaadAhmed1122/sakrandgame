@@ -97,7 +97,7 @@ One budget phone: vivo V2310, MediaTek MT6768, Mali-G52 MC2, 6 GB, Chrome 159, l
 | Bazaar at night | not measured | 52 to 59 |
 | Size drawn | fell to 574 x 203 | mostly 1135 x 506 to 1238 x 552, once 980 x 437 |
 
-"Before" had no sun shadows, half the texture size and fewer pixels. The same build varies by several frames between runs, so compare two builds by alternating them at a fixed resolution. Other phones, long sessions and heat have not been measured.
+"Before" had no sun shadows, half the texture size and fewer pixels. The same build varies by several frames between runs, so compare two builds by alternating them at a fixed resolution. Other phones have not been measured; for heat see the end of this page.
 
 ### What was slow
 
@@ -155,4 +155,13 @@ After D48 to D55 (street life, animals, shutters, far crowd, house fronts), 29 D
 | Medium, `--phone` | 189 | 302 k | 114 MB | 58 and 16 |
 | High, computer | 266 | 746 k | 325 MB | 86 and 27 |
 
-All held 60 frames per second on the computer. On a real phone this version has not been measured yet.
+All held 60 frames per second on the computer. The real budget phone (vivo V2310, low level, one run each), before and after D57:
+
+| | Bazaar, standing | Bazaar, walking | Station | Houses, walking | Driving | Night | Size drawn |
+|---|---|---|---|---|---|---|---|
+| D48 to D56 | 49 fps | 46 to 48 | 47 | 58 | 54 | 56 | 1135 x 506 |
+| With D57 | 57 | 49 to 56 | 56 | 60 | 56 to 58 | 56 | 1290 x 576 |
+
+Parts switched off one at a time in the bazaar, at full size, before D57: 47 fps as it was, 59 without shadows, 55 without ground, 53 without tone mapping, no gain without leaves, plaster or frozen people. The limit was the cost of each pixel.
+
+Heat: 8 minutes of play in turn on foot and driving, on the cable at 100 percent charge, 25.0 to 27.0 degrees at the battery, 54 to 60 fps throughout and always full size. A 20 minute run was planned, but the game was paused after 8 minutes, so longer sessions are not measured.

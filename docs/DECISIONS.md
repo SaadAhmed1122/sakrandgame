@@ -58,3 +58,4 @@
 | D54 | The screen stays on while playing (`src/engine/awake.ts`), and may switch off in every menu. A refusal by the browser is only noted. | Phones went dark while driving with the thumbs held still. |
 | D55 | Houses get a frontage (`frontage.py`): ramp, drain, meter, lamp, creeper, tap, tiles, bills. They may use 1,180 triangles (LOD1 110) instead of the 980 (105) of D42. | Lanes outside the bazaar were bare walls. |
 | D56 | Blender files are saved through `clean_save.py`, which removes the path of the home folder. | The path contained a user name, and the project is public. |
+| D57 | The low level takes one shadow sample per pixel instead of the five of Three.js (`oneShadowSample` in `materials.ts`), and the ground is drawn after everything solid on every level. | On a real budget phone the limit was the cost of each pixel, not models: without the filter the bazaar ran at 59 instead of 47 frames per second. Shadow edges are a little crisper. |

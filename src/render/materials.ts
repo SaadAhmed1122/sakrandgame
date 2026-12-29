@@ -80,7 +80,7 @@ export class Materials {
     const map: Record<string, string> = { '#include <common>': `#include <common>\n${pars}`, '#include <map_fragment>': albedo, '#include <opaque_fragment>': out };
     map['#include <normal_fragment_maps>'] = normal;
     if (src.includes('#include <roughnessmap_fragment>')) map['#include <roughnessmap_fragment>'] = 'float roughnessFactor = kRough;';
-    return inject(src, map);
+    return inject(QUALITY[this.quality].shadow.soft ? src : oneShadowSample(src), map);
   }
 
   private patch(mat: THREE.Material, key: string, fn: (s: Shader) => void): void {
@@ -88,6 +88,14 @@ export class Materials {
     mat.customProgramCacheKey = () => `${key}-${this.quality}`;
     this.made.push(mat);
   }
+}
+
+/** One shadow sample, which the graphics card already blends from four neighbours, instead of five in a turned circle. On a budget phone the five cost 4 ms a frame. */
+export function oneShadowSample(src: string): string {
+  const chunk = THREE.ShaderChunk.shadowmap_pars_fragment, from = chunk.indexOf('float phi = interleavedGradientNoise'), last = 'vogelDiskSample( 4, 5, phi )', end = chunk.indexOf(') * 0.2;', from);
+  if (from < 0 || end < 0 || !chunk.slice(from, end).includes(last)) throw new Error('The shadow filter of Three.js has changed');
+  const single = `${chunk.slice(0, from)}shadow = texture( shadowMap, vec3( shadowCoord.xy, shadowCoord.z ) );${chunk.slice(end + ') * 0.2;'.length)}`;
+  return inject(src, { '#include <shadowmap_pars_fragment>': single });
 }
 
 /** Fails loudly if a Three.js update renames a chunk. */
