@@ -1,8 +1,9 @@
 // Bakes every clip into rows of bone matrices (half floats), so people can be drawn with instancing.
 import { writeFileSync } from 'node:fs';
+import { markFace, measureFace } from './face_codes.mjs';
 
 const FPS = 20;
-const LOOPS = new Set(['idle', 'walk', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'wave', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bat_wait',
+const LOOPS = new Set(['idle', 'idle_w', 'idle_folded', 'walk', 'walk_w', 'run', 'sprint', 'fall', 'crouch_idle', 'crouch_walk', 'talk', 'sit', 'drive', 'ride', 'wave', 'listen', 'explain', 'sit_talk', 'carry', 'carry_walk', 'bat_wait',
   'gun_idle', 'gun_walk', 'gun_run', 'gun_sprint', 'gun_aim', 'gun_aim_walk', 'gun_crouch', 'gun_crouch_walk', 'heal', 'skydive', 'chute']);
 
 export async function buildCharacters(k) {
@@ -40,7 +41,9 @@ async function character(file, names, ibm, k) {
   const fit = own.map((m, i) => mul(invertAffine(ibm[remap[i]]), m)), head = names.indexOf('Head');
   const scale = invertAffine(own[remap.indexOf(head)])[13] / invertAffine(ibm[head])[13];
   (k.manifest.characters.scale ??= {})[id.slice(5)] = +scale.toFixed(4);
-  for (const node of doc.getRoot().listNodes()) {
+  let face = null;
+  // The full model first: the simpler ones use its measurements.
+  for (const node of doc.getRoot().listNodes().sort((a, b) => a.getName().localeCompare(b.getName()))) {
     if (!node.getMesh()) continue;
     const g = k.empty(), lod = /_LOD\d/.exec(node.getName())?.[0] ?? '';
     k.collect(node, g, k.spec.materials, k.IDENT, true); // skinned vertices ignore their node transform in glTF
@@ -51,6 +54,8 @@ async function character(file, names, ibm, k) {
       for (let r = 0; r < 3; r++) g.pos[i * 3 + r] = q[r] / (sum || 1);
     }
     g.joints = g.joints.map((j) => remap[j]);
+    if (lod === '') try { face = measureFace(g); } catch (e) { throw new Error(`${file}: ${e.message}`); }
+    if (lod === '' || lod === '_LOD0') markFace(g, face, head);
     k.pack(id + lod, g, 'characters');
   }
 }

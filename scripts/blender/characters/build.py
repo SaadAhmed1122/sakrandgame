@@ -17,6 +17,7 @@ from body import MATERIALS, build_body       # noqa: E402
 from cast import CAST, spec                  # noqa: E402
 from clean_save import save_blend            # noqa: E402
 from clips import BATTLE, CLIPS, LOOPS                      # noqa: E402
+from recorded import SECONDS                                # noqa: E402
 from rig import BONES, ORDER, REF_H, make_armature   # noqa: E402
 
 ROOT = HERE.parents[2]
@@ -27,7 +28,7 @@ CROWD = {'man_a', 'woman_b'}         # their third model stands in for every man
 MAX2 = 260
 MAX_PLAYER = 5200                    # always the nearest person on screen
 REALISTIC = set(CAST)                # built by scripts/blender/people (D70); only made here when asked for by name
-FAST = {'carry_walk', 'bowl', 'bat_wait', 'bat_hit', 'listen', 'explain', 'walk', 'run', 'sprint', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave', *(BATTLE.keys() - {'gun_idle', 'gun_aim', 'gun_crouch', 'chute'})}
+FAST = {*SECONDS, 'carry_walk', 'bowl', 'bat_wait', 'bat_hit', 'listen', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave', *(BATTLE.keys() - {'gun_idle', 'gun_aim', 'gun_crouch', 'chute'})}
 CLOSED = set(LOOPS) - {'wave'}         # last key = first key
 
 

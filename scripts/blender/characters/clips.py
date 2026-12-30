@@ -1,15 +1,10 @@
-"""The 39 clips; those of the battle are in clips_battle.py. Each entry: name -> (length in seconds, function(t) -> pose)."""
+"""The clips; those cut from recordings come from recorded.py, those of the battle from clips_battle.py. Each entry: name -> (length in seconds, function(t) -> pose)."""
 import math
-from anim import P, crouch_walk, keyed, run, sn, sprint, walk
+from functools import partial
+from anim import P, crouch_walk, keyed, sn
 from meshkit import ss
+from recorded import SECONDS, recorded, run, sprint, walk
 from clips_battle import BATTLE, BATTLE_ONCE, BATTLE_SPEED, BATTLE_FEET
-
-
-def idle(t):
-    s, b = sn(t, 3), sn(t, 3, 1, .2)
-    return P(hips=(.022 + .008 * s, .004, .922 + .002 * b), hrot=(0, -2.4 - .6 * s, 3), spine=(1 + .5 * b, 1.6 + .4 * s, -1), chest=(-1.5 - 1.1 * b, .9, -2), head=(1.5 + b, 1, 4 * sn(t, 3, 1, .55)), look=1.0,
-             sho_l=(.8 * b, 0), sho_r=(.8 * b, 0), arm_l=(2 + s, 2, 12, 5, 0, 2), arm_r=(4 - s, 1, 17 + b, 6, 0, 3),
-             foot_l=(.10, .01, .085, 0, 8), foot_r=(-.135, -.045, .085, 0, -14), knee_l=8, knee_r=14)
 
 
 STAND = P(hips=(0, 0, .925))
@@ -35,18 +30,6 @@ def crouch_idle(t):
              foot_l=(.13, -.16, .085, 0, 10), foot_r=(-.13, .13, .118, 24, -10), knee_l=14, knee_r=14)
 
 
-def talk(t):
-    s, b = sn(t, 4), sn(t, 4, 2, .1)
-    q = lambda a, ph, k: sn(t, 4, k, ph) * a
-    up = float(ss(t, .25, .75) * (1 - ss(t, 2.0, 2.6)))
-    up2 = float(ss(t, 1.7, 2.3) * (1 - ss(t, 3.3, 3.85)))
-    m = lambda x, y, k: x + (y - x) * k
-    return P(hips=(-.018 + .010 * s, 0, .920 + .002 * b), hrot=(0, 2 + s, -3 + 2 * s), spine=(2, -1.5, 1), chest=(1 + b, -1, 3 * s), head=(2 + 3 * sn(t, 4, 3), 2 * s, 4 * sn(t, 4, 1, .3)), look=1.0,
-             arm_r=(m(6, 20, up) + q(4, .1, 3) * up, m(2, 13, up), m(18, 84, up) + q(9, 0, 3) * up, m(5, 4, up) + q(8, .2, 2) * up, m(0, 62, up), m(4, -14, up) + q(8, 0, 3) * up),
-             arm_l=(m(4, 16, up2) + q(3, .3, 3) * up2, m(1, 12, up2), m(16, 78, up2) + q(8, .4, 3) * up2, m(5, 8, up2), m(0, 58, up2), m(4, -12, up2)),
-             foot_l=(.13, -.03, .085, 0, 13), foot_r=(-.10, .01, .085, 0, -8), knee_l=12, knee_r=8)
-
-
 def sit(t):
     s, b = sn(t, 3), sn(t, 3, 1, .2)
     return P(hips=(0, 0, -.02), hrot=(-7, 0, 0), spine=(5 + .6 * b, 0, 0), chest=(4 - b, 0, .8 * s), head=(4 + b, 0, 6 * sn(t, 3, 1, .5)), sho_l=(.6 * b, 0), sho_r=(.6 * b, 0),
@@ -54,27 +37,15 @@ def sit(t):
 
 
 def listen(t):
-    """Weight on one leg, hands together in front, eyes on the speaker: nods twice, tilts the head, nods once."""
-    T = 6
-    s, b = sn(t, T), sn(t, T, 2, .1)
+    """Stands as recorded, hands together in front: nods twice, tilts the head, nods once."""
+    T = SECONDS['idle']
+    p, s = recorded('idle', t), sn(t, T)
     bump = lambda c, w: float(ss(t, c - w, c) * (1 - ss(t, c, c + w)))
-    nod = 9 * bump(1.0, .22) + 7 * bump(1.5, .22) + 8 * bump(4.3, .28)
-    tilt = 6 * float(ss(t, 2.2, 2.8) * (1 - ss(t, 3.5, 4.1)))
-    return P(hips=(-.026 + .010 * s, .004, .920 + .002 * b), hrot=(0, 2.4 + .8 * s, -2), spine=(2 + .5 * b, -1.6, 1), chest=(.5 - b, -.8, 1), head=(2 + nod, tilt, 3 * s), look=1.0, sho_l=(.8 * b, 0), sho_r=(.8 * b, 0),
-             arm_r=(8 + s, 5, 66, 66, 30, 4), arm_l=(5 - s, 5, 58, 66, 30, 4), foot_l=(.135, -.05, .085, 0, 14), foot_r=(-.10, .01, .085, 0, -7), knee_l=14, knee_r=8)
-
-
-def explain(t):
-    """Counts on, points aside and shrugs: both hands work, unlike in talk."""
-    T = 5
-    s, b = sn(t, T), sn(t, T, 2, .1)
-    env = lambda a0, a1, b0, b1: float(ss(t, a0, a1) * (1 - ss(t, b0, b1)))
-    beat, aside, shrug = env(.2, .6, 1.6, 2.0), env(1.8, 2.3, 2.9, 3.4), env(3.2, 3.6, 4.2, 4.8)
-    chop = math.sin(2 * math.pi * 2 * (t - .4)) * beat
-    return P(hips=(.016 + .010 * s, 0, .921 + .002 * b), hrot=(0, -2 - s, 2), spine=(2 + 2 * beat, 1.2, -1), chest=(1 + b, 1, -9 * aside), head=(2 + 2 * chop, -4 * shrug, -14 * aside + 3 * s), look=1.0,
-             sho_l=(9 * shrug, 0), sho_r=(9 * shrug, 0),
-             arm_r=(5 + 22 * beat + 7 * chop + 30 * aside + 12 * shrug, 2 + 6 * beat + 34 * aside + 14 * shrug, 16 + 66 * beat + 14 * aside + 58 * shrug, 5 + 12 * beat, 24 * beat + 40 * aside + 78 * shrug, 4 - 6 * beat),
-             arm_l=(4 + 16 * beat + 12 * shrug, 1 + 4 * beat + 14 * shrug, 15 + 62 * beat + 58 * shrug, 5 + 18 * beat, 60 * beat + 78 * shrug, 3), foot_l=(.10, .02, .085, 0, 8), foot_r=(-.135, -.03, .085, 0, -13), knee_l=8, knee_r=12)
+    nod = 9 * bump(1.3, .22) + 7 * bump(1.8, .22) + 8 * bump(5.9, .28)
+    tilt = 6 * float(ss(t, 3.0, 3.6) * (1 - ss(t, 4.6, 5.2)))
+    h = p['head']
+    p.update(head=(h[0] + nod, h[1] + tilt, h[2]), arm_r=(8 + s, 5, 66, 66, 30, 4), arm_l=(5 - s, 5, 58, 66, 30, 4))
+    return p
 
 
 def sit_talk(t):
@@ -121,7 +92,7 @@ def knockdown(t):
 
 
 def get_up(t):
-    curl = P(hips=(0, .08, .135), hrot=(-56, 0, 0), spine=(20, 0, 0), chest=(18, 0, 0), look=.1, head=(8, 0, 0), arm_l=(-38, 36, 30, 0, 0, 0), arm_r=(-38, 36, 30, 0, 0, 0), foot_l=(.15, -.42, .085, 0, 10), foot_r=(-.15, -.44, .085, 0, -10))
+    curl = P(hips=(0, .08, .145), hrot=(-56, 0, 0), spine=(20, 0, 0), chest=(18, 0, 0), look=.1, head=(8, 0, 0), arm_l=(-26, 40, 42, 0, 0, 0), arm_r=(-26, 40, 42, 0, 0, 0), foot_l=(.15, -.42, .085, 0, 10), foot_r=(-.15, -.44, .085, 0, -10))
     tuck = P(hips=(0, .06, .20), hrot=(-6, 0, 0), spine=(24, 0, 0), chest=(20, 0, 0), look=.4, head=(8, 0, 0), arm_l=(-22, 30, 26, 0, 0, -20), arm_r=(-26, 30, 20, 0, 0, -20), foot_l=(.15, -.28, .085, 0, 10), foot_r=(-.15, -.24, .085, 0, -10))
     squat = P(hips=(0, .00, .40), hrot=(40, 0, 0), spine=(18, 0, 0), chest=(10, 0, 0), look=.7, head=(8, 0, 0), arm_l=(30, 16, 40, 20, 0, 0), arm_r=(26, 16, 46, 20, 0, 0), foot_l=(.13, -.10, .085, 0, 8), foot_r=(-.13, -.06, .092, 6, -8))
     rise = P(hips=(0, .01, .74), hrot=(26, 0, 0), spine=(10, 0, 0), chest=(4, 0, 0), look=.9, arm_l=(12, 14, 30, 12, 0, 0), arm_r=(10, 14, 32, 12, 0, 0), foot_l=(.115, -.04, .085, 0, 7), foot_r=(-.115, -.02, .085, 0, -7))
@@ -179,10 +150,11 @@ def bat_hit(t):
     return keyed([(0, STANCE), (.26, lift), (.45, hit), (.68, end), (.90, end), (1.3, STANCE)], t)
 
 
-CLIPS = {'idle': (3.0, idle), 'walk': (1.0, walk), 'run': (.7, run), 'sprint': (.55, sprint), 'jump': (.8, jump), 'fall': (1.0, fall), 'crouch_idle': (3.0, crouch_idle), 'crouch_walk': (1.2, crouch_walk),
-         'talk': (4.0, talk), 'sit': (3.0, sit), 'drive': (2.0, drive), 'ride': (2.0, ride), 'knockdown': (1.2, knockdown), 'get_up': (1.8, get_up), 'wave': (2.0, wave),
-         'listen': (6.0, listen), 'explain': (5.0, explain), 'sit_talk': (4.0, sit_talk),
+TAKES = {n: (T, partial(recorded, n)) for n, T in SECONDS.items()}            # as recorded: walk, run, stand, talk
+CLIPS = {**TAKES, 'walk': (1.0, walk), 'run': (SECONDS['run'], run), 'sprint': (SECONDS['sprint'], sprint), 'jump': (.8, jump), 'fall': (1.0, fall), 'crouch_idle': (3.0, crouch_idle), 'crouch_walk': (1.2, crouch_walk),
+         'sit': (3.0, sit), 'drive': (2.0, drive), 'ride': (2.0, ride), 'knockdown': (1.2, knockdown), 'get_up': (1.8, get_up), 'wave': (2.0, wave),
+         'listen': (SECONDS['idle'], listen), 'sit_talk': (4.0, sit_talk),
          'carry': (3.0, carry), 'carry_walk': (1.0, carry_walk), 'bowl': (1.4, bowl), 'bat_wait': (2.0, bat_wait), 'bat_hit': (1.3, bat_hit), **BATTLE}
 LOOPS = [c for c in CLIPS if c not in ('jump', 'knockdown', 'get_up', 'bowl', 'bat_hit', *BATTLE_ONCE)]
-SPEED = {'walk': 1.4, 'carry_walk': 1.4, 'run': 3.6, 'sprint': 6.0, 'crouch_walk': 1.0, **BATTLE_SPEED}
-FEET = {'walk': .61, 'carry_walk': .61, 'run': .36, 'sprint': .23, 'crouch_walk': .64, **BATTLE_FEET}
+SPEED = {'walk': 1.4, 'walk_w': 1.4, 'carry_walk': 1.4, 'run': 3.6, 'sprint': 6.0, 'crouch_walk': 1.0, **BATTLE_SPEED}
+FEET = {'walk': .61, 'walk_w': .61, 'carry_walk': .61, 'run': .33, 'sprint': .24, 'crouch_walk': .64, **BATTLE_FEET}

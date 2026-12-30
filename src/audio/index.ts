@@ -21,6 +21,8 @@ export interface GameAudio {
   /** `camY` is only needed in a battle; without it the head of the player is used. */
   update(dt: number, view: SimView | null, camX: number, camZ: number, camYaw: number, camY?: number): void;
   ui(id: 'move' | 'select' | 'back' | 'error'): void;
+  /** How open mouths are right now, from the voices that play. */
+  readonly mouths: { readonly line: number | null; readonly street: number | null };
   /** 0 is off, 1 to 4 are the stations. The vehicle's own radio takes over again when it changes. */
   setRadio(station: number): void;
 }
@@ -163,6 +165,7 @@ class GameSound implements GameAudio {
     (document.hidden ? ctx.suspend() : ctx.resume()).catch((err: unknown) => console.warn(`Could not switch sound to ${want}`, err));
   }
 
+  readonly mouths: { line: number | null; street: number | null } = { line: null, street: null };
   private shot(id: UiSoundId): void { if (this.running) this.engine!.shots.ui(id); }
   ui(id: 'move' | 'select' | 'back' | 'error'): void { this.shot(id); }
   setRadio(station: number): void { this.station = station; }
@@ -175,7 +178,7 @@ class GameSound implements GameAudio {
     const own = view?.hud.vehicle?.radio ?? 0;
     if (own !== this.lastVehicleRadio) { this.lastVehicleRadio = own; this.station = null; }
     this.radioNow = view?.hud.vehicle ? this.station ?? own : 0;
-    engine.voices.hold(this.state === 'PAUSED'); engine.voices.follow();
+    engine.voices.hold(this.state === 'PAUSED'); engine.voices.follow(dt); this.mouths.line = engine.voices.mouth.open; this.mouths.street = engine.voices.streetMouth.open;
     if (this.ringing && view && (this.ringIn -= dt) <= 0) { this.ringIn = 2.6; engine.shots.ring(); }
     const menu = this.state === 'MENU' || this.state === 'LOADING';
     engine.battle.update(dt, view, camX, camY ?? (view ? view.player.pose.y + 1.6 : 0), camZ, camYaw, menu ? 0 : this.state === 'PAUSED' ? Infinity : 6);

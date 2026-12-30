@@ -63,10 +63,19 @@ vec3 wallTint(int i) {
 export const VERT_BEGIN = /* glsl */ `
 vec3 transformed = vec3(position);
 #ifdef ANIMATED
+	if (aInst.y > 0. && aMat.y > 16.5) { // faces.ts: whole part how far the lids are closed, rest how far the mouth is open; scripts/face_codes.mjs marks the points
+		float shut = floor(aInst.y) / 15., talk = fract(aInst.y);
+		if (aMat.y > 18.5) transformed.z -= shut * .0035;
+		else if (aMat.w > 127.) transformed += vec3(0., -.0085, -.0025) * talk * (aMat.w - 128.) / 120.;
+		else transformed += vec3(0., -1., .06) * shut * aMat.w * .00012;
+	}
 	vRest = transformed; // where the point is on a person who stands still: folds and strands keep their place
 	transformed = (kSkin * vec4(transformed, 1.)).xyz;
 #endif
 vMat = aMat; vT = uv; vI = aInst; vTint = vec3(1.);
+#ifdef ANIMATED
+vI.y = 0.;
+#endif
 vCol = aCol.rgb * aCol.rgb * 2.;
 {
 	int kind = int(aMat.y + .5), v = int(aInst.x + .5);
@@ -120,7 +129,7 @@ uniform sampler2D tLeaf;
 #endif
 #ifdef ANIMATED
 varying vec3 vRest;
-float kFold = 0., kHair = 0., kSkinny = 0.;
+float kFold = 0., kHair = 0., kSkinny = 0., kOpen = 1.;
 #endif
 int kKind; float kRough; vec3 kGlow; vec3 kDet; float kDust; float kLeaf = 1.;
 vec4 atlas(sampler2D t, vec2 cells, float cell, vec2 dx, vec2 dy) {
@@ -249,7 +258,9 @@ export const FRAG_AO = /* glsl */ `
 #ifdef ANIMATED
 	// Light travels a little way through skin and comes out warm; hair shines in a band across the strands.
 	reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.22, 1.03, .96), kSkinny);
-	float rim = 1. - max(dot(normal, normalize(vViewPosition)), 0.);
+	float rim = 1. - min(abs(dot(normal, normalize(vViewPosition))), 1.); // abs: the inner side of lips and hems faces away and is no edge
+	kOpen = kKind == 17 ? smoothstep(.15, .5, vCol.r) : 1.; // the packer darkens skin inside the mouth: no sky and no lamp is mirrored there
+	reflectedLight.directSpecular *= kOpen; rim *= kOpen;
 	reflectedLight.indirectDiffuse += uSkyHorizon * (kHair * smoothstep(.2, .8, up) * (kKind == 18 ? .004 : .016 * (.4 + kFold * 4.)) + (kKind == 11 || kKind == 24 ? .05 : .02) * rim * rim * rim) * ao;
 #endif
 }
@@ -265,7 +276,10 @@ outgoingLight += uSkyHorizon * .012; // what rough surfaces throw back from the 
 	vec3 V = normalize(vViewPosition), R = reflect(-V, normal);
 	float up = dot(R, (viewMatrix * vec4(0., 1., 0., 0.)).xyz);
 	vec3 sky = mix(uSkyHorizon * .35, skySeen(inverseTransformDirection(R, viewMatrix)), smoothstep(-.12, .06, up));
-	float f = pow(1. - max(dot(normal, V), 0.), 5.), gloss = (1. - kRough) * (1. - kRough);
+	float f = pow(1. - min(abs(dot(normal, V)), 1.), 5.), gloss = (1. - kRough) * (1. - kRough);
+#ifdef ANIMATED
+	gloss *= kOpen;
+#endif
 	float base = kKind == 9 ? .16 : .04; if (vMat.w > 0. && kKind == 0) base += vMat.w / 255. * .25;
 	outgoingLight += sky * (base + (1. - base) * f) * gloss * (1. - kDust);
 }
