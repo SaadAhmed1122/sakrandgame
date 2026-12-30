@@ -45,5 +45,5 @@ Report what was tested and what was not. Never claim a test on a real phone, or 
 ## Safety
 
 - Never commit keys, personal data or hosting details. Local configuration stays local.
-- Do not commit, push or deploy unless the person asked for it.
+- Do not commit, push or deploy unless the person asked for it. Merging into `main` publishes the game to all players ([docs/GITHUB.md](docs/GITHUB.md)).
 - Record a new design decision as the next `D` number in `docs/DECISIONS.md`.

@@ -1,0 +1,57 @@
+# Publishes the game after every change of main. Setup and going back: docs/GITHUB.md
+name: Publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+  publish:
+    name: Publish the game
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency: { group: publish, cancel-in-progress: false }
+    steps:
+      - name: Is publishing set up?
+        id: setup
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CONFIG: ${{ secrets.WRANGLER_CONFIG }}
+          SITE: ${{ vars.SITE_URL }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ] && [ -n "$CONFIG" ] && [ -n "$SITE" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo "::warning title=Not published::The Cloudflare settings are missing, so the live game was not updated. See docs/GITHUB.md."; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.setup.outputs.ready
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.setup.outputs.ready
+        with: { node-version: 24, cache: npm }
+      - name: Build
+        if: steps.setup.outputs.ready
+        run: |
+          npm ci
+          cp scripts/deploy/headers public/_headers
+          npm run build
+      - name: Hosting settings
+        if: steps.setup.outputs.ready
+        env: { CONFIG: '${{ secrets.WRANGLER_CONFIG }}' }
+        run: printf '%s' "$CONFIG" > wrangler.jsonc
+      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        if: steps.setup.outputs.ready
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: 4.177.0
+          command: deploy
+      - name: Is the new version live?
+        if: steps.setup.outputs.ready
+        env: { SITE: '${{ vars.SITE_URL }}' }
+        run: node scripts/deploy/check_live.mjs "$SITE"

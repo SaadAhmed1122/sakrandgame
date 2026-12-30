@@ -1,0 +1,18 @@
+name: Something is wrong in the game
+description: It looks wrong, is slow, or does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: "What did you do, what did you expect, what came instead? You can drop a picture or video here." }
+    validations: { required: true }
+  - type: input
+    id: where
+    attributes: { label: Where in the game?, placeholder: "Shahi Bazaar, second mission" }
+  - type: input
+    id: device
+    attributes: { label: Phone or computer and browser, placeholder: "Samsung A15, Chrome" }
+    validations: { required: true }
+  - type: dropdown
+    id: speed
+    attributes: { label: How smoothly did it run?, options: [Smooth, Sometimes slow, Always slow, I did not notice] }
