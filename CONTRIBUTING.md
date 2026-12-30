@@ -2,6 +2,8 @@
 
 Thank you for helping. You do not need to be a programmer: people who know Sakrand, or who speak Sindhi or Urdu, are just as useful.
 
+**New here? Read [First steps](docs/FIRST_STEPS.md)**: three ways to help, two of them without installing anything. Tasks are in the [issues](https://github.com/SaadAhmed1122/sakrandgame/issues).
+
 ## Good first things to do
 
 - **Sindhi and Urdu.** No native speaker has checked the texts. Sindhi story lines are in `scripts/voice/story.sd.txt`, their pronunciation in `scripts/voice/sindhi_words.txt`, the interface in `src/data/ui_strings.json`.
@@ -32,6 +34,8 @@ npx vitest run     # must pass; it includes a bot that plays every mission
 ```
 
 If you changed drawing or models, also run `node tests/perf/profile.mjs medium --phone` (needs Google Chrome) and stay inside the budgets in [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md).
+
+The same checks run by themselves on every pull request.
 
 - One subject per pull request, with a screenshot if it can be seen.
 - Every text a player sees needs English, Urdu and Sindhi. Write it for players: no codes, file names or raw errors.

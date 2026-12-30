@@ -41,7 +41,7 @@ Blender 5.1.2, Godot 4.8, headless Chrome (sign atlas), ffmpeg (capture), Contex
 ## Not applicable
 | Group | Reason |
 |---|---|
-| Cloudflare, Workers, Sandbox, Turnstile | No server or web deployment |
+| Cloudflare, Workers, Sandbox, Turnstile | No server; the finished game is published by `.github/workflows/publish.yml` |
 | Web and mobile framework skills (React, Vue, Next, Flutter, Swift, Kotlin, Django, Laravel, Spring, ...) | No such code in the project |
 | Firecrawl, sn-search, SEO, ASO, marketing, pricing | No web research, storefront or campaign work |
 | Figma, Canva, slides, documents, spreadsheets | UI is built directly in Godot |

@@ -1,0 +1,15 @@
+name: A place in the town is missing or wrong
+description: A shop, street or building in Sakrand
+labels: [town]
+body:
+  - type: input
+    id: name
+    attributes: { label: Name of the place }
+    validations: { required: true }
+  - type: textarea
+    id: where
+    attributes: { label: Where is it?, description: "Describe it by streets and neighbours, from your own knowledge. Please do not copy from Google Maps, and give no phone numbers or names of private people." }
+    validations: { required: true }
+  - type: textarea
+    id: look
+    attributes: { label: What does it look like?, description: Photos only if you took them yourself. }

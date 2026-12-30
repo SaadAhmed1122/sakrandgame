@@ -1,0 +1,16 @@
+name: A text or a voice is wrong
+description: Urdu, Sindhi or English, written or spoken
+labels: [language]
+body:
+  - type: dropdown
+    id: language
+    attributes: { label: Language, options: [Sindhi, Urdu, English] }
+    validations: { required: true }
+  - type: textarea
+    id: now
+    attributes: { label: What does the game say now?, description: Copy it or drop a picture here. }
+    validations: { required: true }
+  - type: textarea
+    id: better
+    attributes: { label: What would you say?, description: The way people in Sakrand really speak. }
+    validations: { required: true }
