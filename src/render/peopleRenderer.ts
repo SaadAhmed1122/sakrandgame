@@ -4,6 +4,7 @@ import type { AnimId, CarryId, CharacterId, NpcView, Quality, SimView } from '..
 import { CHARACTER_IDS, isWoman, lerp, wrapAngle } from '../core/contracts';
 import { postureOf } from '../data/balance';
 import { QUALITY } from '../data/quality';
+import type { Faces } from './faces';
 import { fetchOk, type AssetPack, type CharacterEntry } from './assetPack';
 import type { VehicleRenderer } from './entityRenderer';
 import type { ContactShadows } from './contactShadows';
@@ -33,13 +34,22 @@ const RIDERS_BACK: readonly CharacterId[] = ['woman_abaya', 'woman_a', 'woman_el
 /** People differ in height by this much either way. */
 const HEIGHT = 0.045;
 
-interface AnimState { clip: AnimId; time: number; prevRow: number; fade: number; seen: number }
+/** Recorded variants that only the picture knows: women walk and stand in their own way, and some men fold their arms. */
+type ClipId = AnimId | 'walk_w' | 'idle_w' | 'idle_folded';
+const FOLDED = 4;
+function variant(anim: AnimId, char: CharacterId, id: number, busy: boolean): ClipId {
+  if (isWoman(char)) return anim === 'walk' ? 'walk_w' : anim === 'idle' ? 'idle_w' : anim;
+  return anim === 'idle' && !busy && char !== 'player' && char !== 'police' && Math.abs(id) % FOLDED === 1 ? 'idle_folded' : anim;
+}
+
+interface AnimState { clip: ClipId; time: number; prevRow: number; fade: number; seen: number }
 interface Model { scale: number; near: InstancePool; far: InstancePool }
 
 /** Crowd rendering: bone matrices live in a texture, every body type is one instanced draw. */
 export class PeopleRenderer {
   readonly group = new THREE.Group();
   hidePlayer = false;
+  /** Blinking and speaking; without it faces stay still. */ faces: Faces | null = null;
   private lodAt: number; private crowdAt: number;
   private readonly models = new Map<CharacterId, Model>();
   private readonly pools: InstancePool[] = [];
@@ -123,7 +133,7 @@ export class PeopleRenderer {
   private draw(id: number, char: CharacterId, cloth: number, anim: AnimId, rate: number, dt: number, camera: THREE.PerspectiveCamera, carrying: CarryId | null = null, fighter: FighterView | null = null, aim = 0): void {
     const model = this.models.get(char);
     if (!model) return;
-    const state = this.advance(id, anim, rate, dt);
+    const state = this.advance(id, variant(anim, char, id, carrying !== null || fighter !== null), rate, dt);
     this.sphere.center.setFromMatrixPosition(this.m); this.sphere.center.y += 0.9; this.sphere.radius = 1.6;
     if (!this.frustum.intersectsSphere(this.sphere)) return;
     const d = this.sphere.center.distanceTo(camera.position), crowd = d > this.crowdAt && char !== 'player', woman = isWoman(char);
@@ -133,7 +143,7 @@ export class PeopleRenderer {
     const clip = this.info.clips[state.clip]!, f = state.time * clip.fps, i = Math.min(Math.floor(f), clip.frames - 1), j = Math.min(i + 1, clip.frames - 1), fading = state.fade > 0;
     const rowA = fading ? state.prevRow : clip.row + i, rowB = clip.row + (fading ? i : j), mix = fading ? 1 - state.fade / FADE : f - i, set = woman ? CLOTH_W : CLOTH;
     const tint = char === 'player' ? OUTFIT[cloth] ?? OUTFIT[0]! : (crowd ? CROWD_CLOTH[char] : undefined) ?? set[Math.abs(cloth) % set.length]!;
-    pool.push(this.m.elements, 0, cloth, 0, tint, 0); pool.pose(rowA, rowB, mix, aim);
+    pool.push(this.m.elements, 0, cloth, pool === model.near && this.faces ? this.faces.code(id, d) : 0, tint, 0); pool.pose(rowA, rowB, mix, aim);
     if (fighter) this.equip(fighter, anim, rowA, rowB, mix, aim, d);
     if (carrying && !crowd) this.held.add(carrying, this.m, rowA, rowB, mix);
   }
@@ -145,7 +155,7 @@ export class PeopleRenderer {
     else this.held.bat1(this.gear.batInHand(this.seat, rowA, rowB, mix), this.m);
   }
 
-  private advance(id: number, anim: AnimId, rate: number, dt: number): AnimState {
+  private advance(id: number, anim: ClipId, rate: number, dt: number): AnimState {
     let s = this.states.get(id);
     const known = this.info.clips[anim] ? anim : 'idle';
     if (!s) this.states.set(id, (s = { clip: known, time: this.info.clips[known]!.loop ? (Math.abs(id) * 0.37) % this.info.clips[known]!.seconds : 0, prevRow: 0, fade: 0, seen: 0 }));

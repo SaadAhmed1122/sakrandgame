@@ -100,7 +100,7 @@ Chimneys carry empties `FX_Smoke_01`, `FX_Smoke_02` at the top (SugarMill, Brick
 
 - Nodes: `Armature` (a `Skeleton3D` in Godot) > one skinned mesh `Body` with `Body_LOD0` (phones) and `Body_LOD1` (far). At most 11,000, 4,600 and 800 triangles; the main character 18,000, 9,000 and 1,500 (D70, D72). 1.5 to 1.8 m tall. All faces are invented.
 - Bones: `Hips Spine Chest Neck Head`, then `Shoulder_L UpperArm_L LowerArm_L Hand_L UpperLeg_L LowerLeg_L Foot_L` and the `_R` mirrors. Use underscores exactly as written.
-- Every file has the same rig and every clip in `Contracts.ANIMATIONS`, in place, 30 fps. Cycles: idle 3 s, walk 1.0 s (1.4 m/s), run 0.7 s (3.6 m/s), sprint 0.55 s (6 m/s). First and last frames match in loops. `jump`, `knockdown` and `get_up` do not loop; loop flags are set in code.
+- Every file has the same rig and every clip in `Contracts.ANIMATIONS`, in place, 30 fps. Cycles: idle 8 s, walk 1.0 s (1.4 m/s), run 0.78 s (3.6 m/s), sprint 0.53 s (6 m/s). `walk_w`, `idle_w` and `idle_folded` are variants that only `src/render/peopleRenderer.ts` chooses. First and last frames match in loops. `jump`, `knockdown` and `get_up` do not loop; loop flags are set in code.
 - `sit`, `sit_talk`, `drive`, `ride`: author with the hips at z = 0; the model is parented to the seat empty.
 
 **Checks:** each Blender script ends by asserting names, sizes, triangle counts and material names. The orchestrator re-checks everything after import.

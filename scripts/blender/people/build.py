@@ -17,7 +17,7 @@ import drape                                 # noqa: E402
 import crowd                                 # noqa: E402
 from bake import bake_skin, bake_suit         # noqa: E402
 from human import Human         # noqa: E402
-from meshkit import A                    # noqa: E402
+from meshkit import A, ss                    # noqa: E402
 from person import CURL, FAMILIES, PEOPLE     # noqa: E402
 from rig import ORDER, REF_H, make_armature  # noqa: E402
 from sandal import sandals                   # noqa: E402
@@ -144,12 +144,26 @@ def hide_covered(ob, *over):
 
 
 def hidden_front(ob, z):
+    """Above z the kameez covers the fronts of the legs and what lies between them."""
+    def covered(f):
+        c, n = f.calc_center_median(), f.normal
+        return c.z > z and (n.y < -.30 or c.y < .03 and abs(c.x) < .09 and n.x * c.x < 0 and abs(n.x) > .35)
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bm.normal_update()
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > z and f.normal.y < -.30], context='FACES')
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if covered(f)], context='FACES')
     bm.to_mesh(ob.data)
     bm.free()
+
+
+def slim_under(ob, hem):
+    """Trousers get slimmer where the kameez covers them: in the simpler models single corners came through it."""
+    P = drape.verts(ob)
+    for i, p in enumerate(P):
+        k = .30 * float(ss(p[2], hem - .01, hem + .05))
+        if k:
+            P[i] = p + (A(drape.bones(p, 'legs')) - p) * A([k, k, 0])
+    drape.set_verts(ob, P)
 
 
 def lining(ob):
@@ -244,6 +258,7 @@ def clothes(sp, high, weight):
             crowd.cut_line(low[k], crowd.BORDER)
         if k == 'legs' and sp['cut'] != 'shirt':                      # a striding thigh would come through the front of the kameez
             hidden_front(low[k], sp.get('hem', .50) + .12)
+            slim_under(low[k], sp.get('hem', .50))
         unwrap(low[k], lambda p, k=k: drape.bones(p, 'legs' if k == 'legs' else 'arms' if k == 'shirt' else 'trunk') if k != 'shoes' else A([0, 0, 0]))
     pack(list(low.values()))
     layer = 'M_Suit' if sp['suit'] == 'SuitMan' else f"M_{sp['suit']}"

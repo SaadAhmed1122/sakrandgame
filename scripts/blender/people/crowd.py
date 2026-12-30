@@ -27,7 +27,7 @@ BORDER = .535                                # women: a coloured band below this
 FULL, NEAR, FAR, CROWD_FAR = 11000, 4600, 800, 260
 STANDS_FOR_ALL = {'man_a', 'woman_b'}        # their third model is every man or woman far away
 LIMIT = {'head': 2300, 'hand': 330, 'foot': 230, 'hair': 1000, 'eyes': 120}
-CLOTH = {'shirt': 2300, 'legs': 1000, 'vest': 1000, 'collar': 300, 'shoes': 520}
+CLOTH = {'shirt': 2300, 'legs': 1000, 'vest': 1000, 'collar': 460, 'shoes': 520}                   # the collar whole: its two layers are 4 mm apart
 PROTECT = {'Head', 'Hand_L', 'Hand_R'}
 BASE = .80                                   # how bright undyed cloth is in the picture
 VEST = .70                                   # and the waistcoat, which everybody dyes
@@ -115,6 +115,18 @@ def keep(ob, much, edges=0):
         if n == 1:
             v[list(e)] = max(much, edges)
     a.data.foreach_set('value', v)
+
+
+def keep_features(face, eyes, canon):
+    """Lids and lips stay whole in the simpler model: they move (scripts/face_codes.mjs)."""
+    P, E = drape.verts(face), drape.verts(eyes)
+    mid = [E[E[:, 0] * s > 0].mean(0) for s in (1, -1)]
+    a = face.data.attributes['keep'].data
+    for i, p in enumerate(P):
+        c = canon(p)
+        lips = abs(c[0]) < .027 and 1.550 < c[2] < 1.584 and c[1] < -.055
+        if lips or min(np.linalg.norm(p - m) for m in mid) < .021:
+            a[i].value = 1.08
 
 
 def hide_under(ob, over):
@@ -232,7 +244,7 @@ def straps(ob, below):
     drape.set_verts(ob, set_)
 
 
-GAP = {'ajrak': .010, 'apron': .012, 'tie': .010, 'uniform': .005, 'belt': .006}
+GAP = {'ajrak': .010, 'apron': .024, 'tie': .010, 'uniform': .005, 'belt': .006}
 
 
 def shoes(sp):
@@ -364,6 +376,8 @@ def person(pid, base, low, b):
         keep(o, .8 if k == 'collar' else 0, .9 if k == 'shirt' and sp.get('hem_col') else .45)
     for o in (*skin, *head):
         keep(o, 0)
+        if o is face:
+            keep_features(face, next(e for e in head if e.name.startswith('part_eyes')), canon)
         colour(o)                                                     # joining keeps only what the first part has
     ob = b.join([*skin, *head, *cloth.values(), *extra], 'Body')
     b.decimate(ob, FULL)

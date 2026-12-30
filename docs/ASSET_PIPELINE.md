@@ -33,7 +33,9 @@ Icons are inline SVG, panels, buttons and patterns are CSS, fonts are four WOFF2
 ## Rigs, clips and collision
 
 - All people share one skeleton. `scripts/build_characters.mjs` samples the clips in `CHAR_anims.glb` into `bones.bin`; the vertex shader blends two rows of that table. One body type is one instanced draw, whatever the number of people.
-- Clips play **in place**. The simulation moves people, so an animation can never change the outcome of the game. There is no root motion, retargeting, facial animation, foot IK, cloth or ragdoll.
+- Clips play **in place**. The simulation moves people, so an animation can never change the outcome of the game. There is no root motion, foot IK, cloth or ragdoll while the game runs.
+- `walk`, `run`, `sprint`, `idle`, `talk`, `explain` and their variants come from recordings (D73, sources in `CREDITS.md`). `scripts/mocap/bvh.py` reads them, `fit.py` turns joints into the pose numbers of `characters/anim.py`, `extract.py` picks the moments, closes the loops and writes `scripts/blender/characters/motion.json`. That file is in git, so the recordings are only needed to choose other moments: `.venv/bin/python scripts/mocap/extract.py <folder with Male1, Male2, Female1 and style>`, then `characters/build.py -- anims` and `characters/verify.py -- measure`, which reports foot slip, open loops and feet below the ground.
+- Faces: `scripts/face_codes.mjs` finds lids and lips on the full model while packing and writes how each point moves into the fourth byte of `aMat`; it stops the build if it finds no eyes or lips. `src/render/faces.ts` decides who blinks and speaks, `src/audio/loudness.ts` how wide a mouth opens. Simpler models keep lids and lips whole (`keep_features` in `people/crowd.py`).
 - `src/gameplay` picks the clip (`NpcView.anim`); `src/render/peopleRenderer.ts` only plays it and fades over 0.18 s. Hits and pick-ups are decided by the simulation, not by animation events.
 - Wheels, handlebars and loads are separate nodes, turned by the renderer from simulation values. `Seat_*`, `FX_*` and `Hitch` empties are attachment points.
 - Collision is separate from what is drawn: boxes in `scripts/blender/*/colliders.json`. No render mesh is used for collision.
@@ -132,6 +134,20 @@ On the budget phone below, low level at fixed sharpness (1254 x 444, address bar
 | 30 fighters close together | 45.0 | 46.9 |
 
 Runs differ by several frames, so this means "not slower", not "faster". The fighters stood still: a real fight with shots and smoke was not measured.
+
+With recorded movement, blinking and speaking (D73) nothing measurable changed: on high the version before and this one draw the same at the station, in rain and at night (257, 360 and 355 draw calls; 645 k, 1,013 k and 951 k triangles), with graphics times within the spread between runs. Low 119 calls and 198 k triangles, medium 206 and 353 k.
+
+**Movement and faces (D73) on the real budget phone** (vivo V2310, low level, sharpness fixed, against the version before, by turns; frames per second, mean):
+
+| | Before | With D73 | Runs each |
+|---|---|---|---|
+| Walking in the bazaar | 50.2 | 52.6 | 4 |
+| Standing in the bazaar | 57.7 | 58.0 | 4 |
+| Station by day | 56.3 | 58.9 | 2 |
+| Station at night | 57.2 | 56.6 | 2 |
+| 30 people close by in the battle | 46.0 | 45.6 | 2 |
+
+Runs of the same version differ by up to 5, so this means: no difference. The mouth followed the voice there with a correlation of 0.91.
 
 ### On a real phone
 

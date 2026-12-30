@@ -22,6 +22,14 @@ if not IMG['M_Ajrak'][0].exists():
     IMG = {'M_Ajrak': (stage.TEX / 'T_Ajrak_albedo.png', False, .5)}
 
 
+#: plain colours for the pictures of the realistic people, whose real ones are painted textures
+PLAIN = {'Skin': ('#b58a68', .6, 0), 'Hair': ('#1b1411', .5, 0), 'Eye': ('#e8e4dc', .2, 0), 'Suit': ('#c9c2b2', .88, 0)}
+
+
+def look(key):
+    return MATERIALS.get(key) or next((v for k, v in PLAIN.items() if k in key), ('#9a9186', .8, 0))
+
+
 def load(name):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(stage.ROOT / f'game/assets/models/{name}.glb'), bone_heuristic='BLENDER')
@@ -56,7 +64,7 @@ def person(cid, x=0, y=0, turn=0, lod=False):
         for i, m in enumerate(o.data.materials):
             key = m.name.split('.')[0]
             nm = 'M_Cloth_' + cid if key == 'M_Cloth' else key
-            sp = (spec(cid)['tint'], .88, 0) if key == 'M_Cloth' else MATERIALS[key]
+            sp = (spec(cid)['tint'], .88, 0) if key == 'M_Cloth' else look(key)
             new = bpy.data.materials.get('PV_' + nm)
             if new is None:
                 new = bpy.data.materials.new('PV_' + nm)
