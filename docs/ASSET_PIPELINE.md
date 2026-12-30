@@ -122,7 +122,16 @@ Measured on a computer with these people, the version before in brackets:
 | Medium, phone size | 206 (204) | 353 k (320 k) | 137 MB (122) | 3.1 ms (3.1) |
 | High | 345 (351) | 1,010 k (765 k) | 403 MB (343) | up to 10.3 ms (10.6) |
 
-Not yet measured on a real phone.
+On the budget phone below, low level at fixed sharpness (1254 x 444, address bar visible), two runs of each version by turns, average frames per second. "Before" already has the new main character:
+
+| | Before | With these people |
+|---|---|---|
+| Walking through the bazaar | 50.8 | 55.0 |
+| Station | 58.4 | 59.1 |
+| Station at night | 55.4 | 57.0 |
+| 30 fighters close together | 45.0 | 46.9 |
+
+Runs differ by several frames, so this means "not slower", not "faster". The fighters stood still: a real fight with shots and smoke was not measured.
 
 ### On a real phone
 
