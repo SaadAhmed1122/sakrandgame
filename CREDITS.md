@@ -78,10 +78,12 @@
 
 **Clouds:** [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Greg Zaal and Jarod Guest, [Kloofendal Overcast (Pure Sky)](https://polyhaven.com/a/kloofendal_overcast_puresky) by Greg Zaal, both Poly Haven, CC0 1.0. Reduced to cloud shapes by `scripts/tools/make_sky.py`.
 
+**People:** body, skin, eyes, brows, lashes and hair are made from the [MakeHuman](https://static.makehumancommunity.org/) system assets by the MakeHuman team, CC0 1.0, with the Blender extension MPFB (only the tool, not part of the game). All faces are invented. Clothes, headwear, shoes and movement are our own.
+
 **Typefaces:** Anton, Noto Sans, Noto Sans Arabic, Noto Nastaliq Urdu, SIL Open Font Licence 1.1 (licence texts in `public/fonts`).
 
 **Software in the game:** three.js, MIT licence, © three.js authors.
 
-**Made for this game:** all 3D models, the other textures, the remaining sound effects and the songs of Sakrand Folk 96. The other photos in the reference pack were studied, not shipped.
+**Made for this game:** all other 3D models, the other textures, the remaining sound effects and the songs of Sakrand Folk 96. The other photos in the reference pack were studied, not shipped.
 
 The people and events are invented. No Rockstar or GTA assets, names, music or code are used.

@@ -226,7 +226,7 @@ def build_shalwar(m, sp):
     """Baggy shalwar (or straight trousers) as two leg tubes that overlap under the kameez."""
     straight = sp.get('legs') == 'trousers'
     if straight:
-        prof = [(.865, .080, .092), (.74, .090, .098), (.62, .082, .088), (.50, .070, .078), (.38, .068, .076), (.055, .062, .080)]
+        prof = [(.865, .080, .092), (.74, .083, .096), (.62, .076, .086), (.50, .070, .078), (.38, .068, .076), (.055, .062, .080)]
     else:
         prof = [(.80, .100, .112), (.60, .102, .110), (.49, .099, .106), (.37, .097, .105), (.22, .085, .094), (.095, .053, .065)]
         if sp['cut'] == 'woman':
@@ -393,7 +393,7 @@ def build_waistcoat(m, sp, zs, P, sh):
 
 def ajrak_hem(sp):
     if sp['ajrak'] == 'both':
-        return lambda p: .96 if p[1] < .015 else 1.12
+        return lambda p: .86 if p[1] < .015 else 1.03
     return lambda p: .90 if p[1] < .015 else .97
 
 

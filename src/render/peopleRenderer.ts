@@ -12,6 +12,7 @@ import { Gear, GEAR_ROOM } from './gear';
 import { Held, HELD_ROOM } from './held';
 import { InstancePool } from './instancePool';
 import type { Materials } from './materials';
+import { hasStrands, splitStrands } from './strands';
 
 const CAP = 48, CROWD_CAP = 96, FADE = 0.18, CONTACT_REACH = 40;
 /** Shalwar kameez colours seen in the reference photos, sRGB. */
@@ -52,15 +53,16 @@ export class PeopleRenderer {
 
   private constructor(pack: AssetPack, materials: Materials, private readonly info: CharacterEntry, bones: THREE.DataTexture, table: Uint16Array, private readonly quality: Quality) {
     this.lodAt = QUALITY[quality].personLod; this.crowdAt = QUALITY[quality].personCrowd;
-    const extra = { uBones: { value: bones } }, mat = materials.uber(['ANIMATED'], extra), depth = materials.depth('ANIMATED', extra), live = QUALITY[quality].shadow.live;
+    const fine = QUALITY[quality].finePeople, crowd = QUALITY[quality].fineCrowd, extra = { uBones: { value: bones } }, mat = materials.uber(['ANIMATED'], extra), real = fine ? [materials.uber(['ANIMATED', 'INSIDE'], extra), materials.uber(['ANIMATED', 'STRANDS', 'INSIDE'], extra)] : [mat, materials.uber(['ANIMATED', 'STRANDS'], extra)], depth = materials.depth('ANIMATED', extra), live = QUALITY[quality].shadow.live;
     const known = CHARACTER_IDS.filter((id) => pack.has(`CHAR_${id}`)), shared = new FrameInstances(known.length * CAP * 2 + CROWD_CAP * 2 + HELD_ROOM + GEAR_ROOM);
     const make = (name: string, cast: boolean, cap = CAP): InstancePool => {
-      const p = new InstancePool(pack.geometry(name), mat, cap, shared);
+      const g = pack.geometry(name), strands = name.startsWith('CHAR_player') || (crowd && !/_LOD\d$/.test(name) && hasStrands(g)); // a second draw call for the hair: only where it shows
+      const p = strands ? new InstancePool(splitStrands(g), real, cap, shared) : new InstancePool(g, fine ? real[0]! : mat, cap, shared);
       p.mesh.castShadow = cast && live; p.mesh.receiveShadow = true; p.mesh.customDepthMaterial = depth; this.group.add(p.mesh); this.pools.push(p); return p;
     };
     for (const id of CHARACTER_IDS) {
       if (!known.includes(id)) { console.warn(`No model for character ${id}`); continue; }
-      this.models.set(id, { scale: pack.manifest.characters.scale?.[id] ?? 1, near: make(`CHAR_${id}`, true), far: make(`CHAR_${id}_LOD1`, false) });
+      this.models.set(id, { scale: pack.manifest.characters.scale?.[id] ?? 1, near: make(!(id === 'player' ? fine : crowd) && pack.has(`CHAR_${id}_LOD0`) ? `CHAR_${id}_LOD0` : `CHAR_${id}`, true), far: make(`CHAR_${id}_LOD1`, false) });
     }
     this.men = make(CROWD.man, false, CROWD_CAP); this.women = make(CROWD.woman, false, CROWD_CAP);
     this.held = new Held(pack, materials.uber([]), this.group, shared, info, table, live);

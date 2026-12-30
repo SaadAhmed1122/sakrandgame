@@ -39,6 +39,7 @@ async function loadArray(prefix: string, layers: number, size: number, srgb: boo
   ctx.imageSmoothingQuality = 'high';
   await Promise.all(Array.from({ length: layers }, async (_, i) => {
     const bmp = await loadBitmap(`${prefix}${String(i).padStart(2, '0')}.webp`);
+    ctx.clearRect(0, 0, size, size); // pictures with cut-out hair would show the one before
     ctx.drawImage(bmp, 0, 0, size, size);
     bmp.close();
     data.set(ctx.getImageData(0, 0, size, size).data, i * size * size * 4);

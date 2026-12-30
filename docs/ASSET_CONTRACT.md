@@ -98,7 +98,7 @@ Chimneys carry empties `FX_Smoke_01`, `FX_Smoke_02` at the top (SugarMill, Brick
 
 **Characters by G**, `CHAR_<id>.glb` for every `Contracts.CHARACTER_IDS`
 
-- Nodes: `Armature` (a `Skeleton3D` in Godot) > one skinned mesh `Body`. At most 6,000 triangles and 5 materials, 1.55 to 1.8 m tall. Faces are generic.
+- Nodes: `Armature` (a `Skeleton3D` in Godot) > one skinned mesh `Body` with `Body_LOD0` (phones) and `Body_LOD1` (far). At most 11,000, 4,600 and 800 triangles; the main character 18,000, 9,000 and 1,500 (D70, D72). 1.5 to 1.8 m tall. All faces are invented.
 - Bones: `Hips Spine Chest Neck Head`, then `Shoulder_L UpperArm_L LowerArm_L Hand_L UpperLeg_L LowerLeg_L Foot_L` and the `_R` mirrors. Use underscores exactly as written.
 - Every file has the same rig and every clip in `Contracts.ANIMATIONS`, in place, 30 fps. Cycles: idle 3 s, walk 1.0 s (1.4 m/s), run 0.7 s (3.6 m/s), sprint 0.55 s (6 m/s). First and last frames match in loops. `jump`, `knockdown` and `get_up` do not loop; loop flags are set in code.
 - `sit`, `sit_talk`, `drive`, `ride`: author with the hips at z = 0; the model is parented to the seat empty.
@@ -107,7 +107,7 @@ Chimneys carry empties `FX_Smoke_01`, `FX_Smoke_02` at the top (SugarMill, Brick
 
 
 ## Phone budgets (override the numbers above)
-- LOD0: shops 1,200; houses 1,180 (LOD1 110); Dargah 32,000; mill and university 24,000; other landmarks 14,000; vehicles 2,500 to 6,500; characters 4,200 (player 5,200, simple model 700, far crowd model 260); props 700; trees 450; crops 40.
+- LOD0: shops 1,200; houses 1,180 (LOD1 110); Dargah 32,000; mill and university 24,000; other landmarks 14,000; vehicles 2,500 to 6,500; characters 4,200 (player 18,000, on low `Body_LOD0` with 9,000, simple model 1,500, D70; others simple model 700, far crowd model 260); props 700; trees 450; crops 40.
 - Every kit asset, landmark and vehicle has `<id>_LOD1`; characters have `Body_LOD1`.
 - No `-colonly` meshes. Colliders are boxes in `scripts/blender/*/colliders.json`: `[cx, cy, half_w, half_d, height, vehicles_only]`.
 - Clips live once in `CHAR_anims.glb`.

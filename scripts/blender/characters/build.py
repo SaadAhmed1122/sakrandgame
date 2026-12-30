@@ -26,6 +26,7 @@ MAX0, MAX1 = 4200, 700
 CROWD = {'man_a', 'woman_b'}         # their third model stands in for every man or woman far away
 MAX2 = 260
 MAX_PLAYER = 5200                    # always the nearest person on screen
+REALISTIC = set(CAST)                # built by scripts/blender/people (D70); only made here when asked for by name
 FAST = {'carry_walk', 'bowl', 'bat_wait', 'bat_hit', 'listen', 'explain', 'walk', 'run', 'sprint', 'crouch_walk', 'jump', 'knockdown', 'get_up', 'wave', *(BATTLE.keys() - {'gun_idle', 'gun_aim', 'gun_crouch', 'chute'})}
 CLOSED = set(LOOPS) - {'wave'}         # last key = first key
 
@@ -39,7 +40,7 @@ def tri_count(ob):
 
 
 def decimate(ob, target, protect=None):
-    """Collapse to at most `target` triangles; protect: bone groups that keep more detail."""
+    """Collapse to at most `target` triangles; protect: bone groups that keep more detail, as do points with a value in the attribute `keep`."""
     bpy.context.view_layer.objects.active = ob
     tris = tri_count(ob)
     goal = target
@@ -50,8 +51,10 @@ def decimate(ob, target, protect=None):
         md.use_collapse_triangulate = True
         if protect:
             g = ob.vertex_groups.get('_keep') or ob.vertex_groups.new(name='_keep')
+            own = ob.data.attributes.get('keep')
             for v in ob.data.vertices:
-                k = max([e.weight for e in v.groups if ob.vertex_groups[e.group].name in protect], default=0)
+                k = max([e.weight * .85 if own else e.weight for e in v.groups if ob.vertex_groups[e.group].name in protect], default=0)
+                k = max(k, own.data[v.index].value) if own else k
                 g.add([v.index], 1 - .9 * k, 'REPLACE')
             md.vertex_group = '_keep'
         bpy.ops.object.modifier_apply(modifier=md.name)
@@ -159,7 +162,7 @@ def glb_json(path):
 
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    ids = [i for i in argv[0].split(',') if i != 'anims'] if argv else list(CAST)
+    ids = [i for i in argv[0].split(',') if i != 'anims'] if argv else [i for i in CAST if i not in REALISTIC]
     MODELS.mkdir(parents=True, exist_ok=True)
     print('id            LOD0  LOD1  verts(glb)  KB')
     for cid in ids:

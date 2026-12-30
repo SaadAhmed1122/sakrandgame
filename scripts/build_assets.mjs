@@ -24,7 +24,8 @@ async function buildLayer(name, size, dir) {
   const flat = (r, g, b) => sharp({ create: { width: size, height: size, channels: 3, background: { r, g, b } } });
   const alb = textureFile(name, 'albedo'), nrm = textureFile(name, 'normal'), orm = textureFile(name, 'orm');
   if (!alb && name !== 'Flat') warnings.add(`texture ${name} missing, using flat white`);
-  await (alb ? sharp(alb).resize(size, size).removeAlpha() : flat(255, 255, 255)).webp({ quality: 82 }).toFile(`${dir}/a${i}.webp`);
+  const cut = /^Skin/.test(name); // strands of hair are cut out
+  await (alb ? (cut ? sharp(alb).resize(size, size) : sharp(alb).resize(size, size).removeAlpha()) : flat(255, 255, 255)).webp({ quality: cut ? 88 : 82, alphaQuality: 90 }).toFile(`${dir}/a${i}.webp`);
   // Normal x, normal y and roughness share one image. The files have y up; texture coordinates run down, so y is turned round.
   const read = (file, r, g, b) => (file ? sharp(file).resize(size, size).removeAlpha().toColourspace('srgb') : flat(r, g, b)).raw().toBuffer();
   const [n, o] = await Promise.all([read(nrm, 128, 128, 255), read(orm, 255, 255, 0)]);

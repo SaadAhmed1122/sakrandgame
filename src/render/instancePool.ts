@@ -13,10 +13,10 @@ export class InstancePool {
   private ids: Int32Array | null = null; private from = Infinity;
 
   /** `shared`: for things that move every frame. Without it the pool has buffers of its own, for lists that seldom change. */
-  constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly capacity: number, private readonly shared: FrameInstances | null = null) {
+  constructor(geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], readonly capacity: number, private readonly shared: FrameInstances | null = null) {
     const g = new THREE.BufferGeometry();
     for (const [k, a] of Object.entries(geometry.attributes)) g.setAttribute(k, a);
-    g.setIndex(geometry.index);
+    g.setIndex(geometry.index); g.groups = geometry.groups;
     if (shared) {
       this.at = shared.take(capacity, g); this.instAt = this.at + 16; this.step = this.instStep = shared.stride;
       this.mat = this.inst = shared.data;

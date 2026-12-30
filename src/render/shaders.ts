@@ -73,7 +73,7 @@ vCol = aCol.rgb * aCol.rgb * 2.;
 	if (kind == 13) vTint = shutterTint(v * 7 + 3);
 	else if (kind == 14) vTint = wallTint(v * 5 + 1);
 	else if (kind == 15) vTint = mix(vec3(1.), wallTint(v * 5 + 1) * 1.25, .5);
-	else if (kind == 10 || kind == 11) { vec3 c = unpackRgb(aInst.z); vTint = c * c; }
+	else if (kind == 10 || kind == 11 || kind == 24) { vec3 c = unpackRgb(aInst.z); vTint = c * c; }
 	#ifdef USE_INSTANCING
 	if (kind == 16) { // animals: uv.x follows the head, uv.y the tail
 		float ph = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.23))) * 43758.5) * 6.28;
@@ -157,11 +157,15 @@ if (kKind >= 1 && kKind <= 3) {
 	kGlow = alb * (kKind == 1 ? .55 : kKind == 3 ? .7 : 0.) * uNight * uPower;
 	alb *= .86;
 } else {
-	alb = textureGrad(tAlb, vec3(vT, vMat.x), dx, dy).rgb * vCol * vTint;
+	vec4 pic = textureGrad(tAlb, vec3(vT, vMat.x), dx, dy);
+	#ifdef STRANDS
+	if (kKind == 18) { kLeaf = clamp((pic.a - .4) / max(fwidth(pic.a), .001) + .5, 0., 1.); if (kLeaf <= 0.) discard; pic.rgb = mix(vec3(.018, .013, .0105), pic.rgb, smoothstep(.55, .95, pic.a)); } // where a strand ends, its colour in the picture is lost
+	#endif
+	alb = pic.rgb * vCol * vTint;
 }
 float macro = texture2D(tMacro, vec2(vW.x + vW.z, vW.y + vW.z * .3) * .045).r;
 bool isCar = kKind >= 5 && kKind <= 10;
-if (!isCar && vMat.x > .5) alb *= mix(.8, 1.16, macro);
+if (!isCar && kKind < 17 && vMat.x > .5) alb *= mix(.8, 1.16, macro);
 if (kKind == 14 || kKind == 15) {
 	// Fallen plaster, denser near the ground; the pattern never lines up between walls.
 	vec2 q = vec2(vW.x * .83 + vW.z * .71, vW.y);
@@ -169,7 +173,9 @@ if (kKind == 14 || kKind == 15) {
 	alb = mix(alb, vec3(.34, .22, .13) * (.7 + macro * .5), smoothstep(.66, .7, hole + smoothstep(2.2, 0., vW.y) * .07) * .8);
 }
 #ifdef ANIMATED
-if (kKind == 11 || vMat.x > .5) {
+if (kKind >= 17) { // photographed skin and draped cloth: everything is in the picture
+	kSkinny = kKind == 17 ? 1. : 0.; kHair = kKind == 18 ? 1. : 0.;
+} else if (kKind == 11 || vMat.x > .5) {
 	// Folds hang down, closer together and deeper towards the hem.
 	float hang = smoothstep(1.45, .5, vRest.y);
 	kFold = texture2D(tMacro, vec2(vRest.x * 2.9 + vRest.z * 2.3, vRest.y * .5)).r * .65 + texture2D(tMacro, vec2(vRest.x * 5.3 - vRest.z * 4.7, vRest.y * .9 + .4)).r * .35;
@@ -209,7 +215,7 @@ kRough = clamp(kRough * kDet.z, .05, 1.);
 #endif
 kRough = mix(kRough, .3, uWet * .55);
 diffuseColor.rgb = alb * (1. - uWet * .35);
-#ifdef SOFT_LEAF
+#if defined(SOFT_LEAF) || defined(STRANDS)
 diffuseColor.a = kLeaf;
 #endif
 `;
@@ -244,7 +250,7 @@ export const FRAG_AO = /* glsl */ `
 	// Light travels a little way through skin and comes out warm; hair shines in a band across the strands.
 	reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.22, 1.03, .96), kSkinny);
 	float rim = 1. - max(dot(normal, normalize(vViewPosition)), 0.);
-	reflectedLight.indirectDiffuse += uSkyHorizon * (kHair * smoothstep(.2, .8, up) * .016 * (.4 + kFold * 4.) + (kKind == 11 ? .05 : .02) * rim * rim * rim) * ao;
+	reflectedLight.indirectDiffuse += uSkyHorizon * (kHair * smoothstep(.2, .8, up) * (kKind == 18 ? .004 : .016 * (.4 + kFold * 4.)) + (kKind == 11 || kKind == 24 ? .05 : .02) * rim * rim * rim) * ao;
 #endif
 }
 `;

@@ -12,7 +12,7 @@ export interface EnvUniforms {
   /** Photographed clouds, see scripts/tools/make_sky.py; how closed the sky is, how far the clouds have drifted, and how thick the air is. */
   tSky: THREE.IUniform<THREE.Texture | null>; uCloud: THREE.IUniform<number>; uDrift: THREE.IUniform<number>; uHaze: THREE.IUniform<number>;
 }
-export type UberFlag = 'FOLIAGE' | 'VEHICLE' | 'LITFRONT' | 'ANIMATED';
+export type UberFlag = 'FOLIAGE' | 'VEHICLE' | 'LITFRONT' | 'ANIMATED' | 'INSIDE' | 'STRANDS';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 
 /** Builds the few shared materials. Every world object uses one of them, so draw state rarely changes. */
@@ -32,6 +32,8 @@ export class Materials {
     mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])), ...this.tier() };
     if (flags.includes('VEHICLE')) mat.defines.REFLECT = ''; // paint and glass need the sky on every level
     if (flags.includes('FOLIAGE') && !flags.includes('LITFRONT')) { mat.side = THREE.DoubleSide; mat.alphaToCoverage = true; mat.defines.SOFT_LEAF = ''; }
+    if (flags.includes('INSIDE')) mat.side = THREE.DoubleSide; // the inside of a hem
+    if (flags.includes('STRANDS')) mat.alphaToCoverage = true;
     this.patch(mat, `uber-${flags.join('-')}`, (s) => {
       Object.assign(s.uniforms, this.env, extra, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, tSign: { value: this.tex.signs }, tBanner: { value: this.tex.banners }, tBill: { value: this.tex.billboards }, tLeaf: { value: this.tex.foliage } });
       s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.VERT_PARS}`, '#include <begin_vertex>': S.VERT_BEGIN, '#include <project_vertex>': S.VERT_WORLD });

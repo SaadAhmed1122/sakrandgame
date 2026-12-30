@@ -96,6 +96,34 @@ After D37 to D41, busiest scene with `--phone`. Traffic is random, so counts dif
 | Low | 120 | 205 k | 73 MB | 1266 x 585 |
 | Medium | 191 | 292 k | 114 MB | 1477 x 682 |
 
+### Realistic people (D70, D72)
+
+`scripts/blender/people` makes people by family: `player` (also `man_b`, `farmer`), `man`, `woman`, `shirt`. The player comes first, because the others use its measurements; the other three can run side by side. Each takes one to two minutes:
+
+```bash
+"$BLENDER" -b --python-exit-code 1 --python scripts/blender/people/build.py -- player
+.venv/bin/python scripts/blender/people/paint.py player     # the same for man, woman and shirt
+.venv/bin/python scripts/blender/people/paint.py sheets     # joins the faces of the crowd, four to a picture
+node scripts/build_assets.mjs --only=tex,geo
+```
+
+- Needed once: the extension MPFB 2 in Blender, and the pack `makehuman_system_assets` (CC0) unpacked in `build/makehuman`, which is not in git.
+- `person.py` holds face and family of each person, `characters/cast.py` height, colours and what they carry. `crowd.py` puts a person together, `wear.py` makes caps, turbans and scarves, `beard.py` says where a beard grows, `human.py` fits the free body to our skeleton, `drape.py` cuts the clothes and `cloth.py` lets them fall, `bake.py` and `paint.py` make the pictures `T_Skin*` and `T_Suit*`.
+- `T_Skin*` keeps its alpha channel: hair is cut out by it. Material kinds 17 to 19, 24 and 25 in `src/render/materials.json`.
+
+- The simpler models keep detail where the point attribute `keep` is high: collars, borders, caps. Cloth under other cloth is removed, so it cannot come through when somebody walks.
+- Look at everybody standing, walking and sitting, on low and on high, after a change.
+
+Measured on a computer with these people, the version before in brackets:
+
+| | Draw calls | Triangles | Texture memory | Graphics time |
+|---|---|---|---|---|
+| Low, phone size | 119 | 197 k | 87 MB (75) | 1.0 ms (1.0) |
+| Medium, phone size | 206 (204) | 353 k (320 k) | 137 MB (122) | 3.1 ms (3.1) |
+| High | 345 (351) | 1,010 k (765 k) | 403 MB (343) | up to 10.3 ms (10.6) |
+
+Not yet measured on a real phone.
+
 ### On a real phone
 
 One budget phone: vivo V2310, MediaTek MT6768, Mali-G52 MC2, 6 GB, Chrome 159, low level, over USB. Frames per second as played, with `PerformanceGuard` on:
