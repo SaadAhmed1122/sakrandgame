@@ -1,0 +1,55 @@
+# Checks every contribution. Needs no secrets, so it is safe for contributions from strangers.
+name: Check
+on:
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  rules:
+    name: Project rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: node scripts/tools/check_rules.mjs
+  tests:
+    name: Tests ${{ matrix.part }} of 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx vitest run --shard=${{ matrix.part }}/3 --testTimeout=30000 # whole battles take over 5 seconds on these slower computers
+  build:
+    name: Build and start in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: node tests/e2e/dist.mjs
+        env: { CHROME: /usr/bin/google-chrome }
+  ready:
+    name: Ready
+    if: always()
+    needs: [rules, tests, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All checks must have passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

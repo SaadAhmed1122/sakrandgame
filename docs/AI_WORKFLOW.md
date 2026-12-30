@@ -23,7 +23,7 @@ Trust the folder and allow the Context7 server when asked. Then describe what yo
 |---|---|
 | `AGENTS.md` | Rules for every assistant |
 | `CLAUDE.md` | Loads `AGENTS.md` and adds what only Claude Code needs |
-| `.claude/agents/` | Nine agents, each with its own files, skills and checks |
+| `.claude/agents/` | Ten agents, each with its own files, skills and checks |
 | `.claude/skills/` | `update-game` (process), `verify-game` (which tests), `code-map` (finding code) |
 | `.claude/settings.json`, `.mcp.json` | Plugins; the Context7 documentation server, without a key |
 | `docs/AGENT_BRIEF.md` | Common brief that every agent reads first |
@@ -64,6 +64,7 @@ Four rules make this work:
 | `sakrand-ui` | Interface, effects, sound | impeccable, ecc:accessibility, ecc:make-interfaces-feel-better |
 | `sakrand-buildings`, `sakrand-landmarks`, `sakrand-vehicles` | Blender models | ecc:python-patterns |
 | `sakrand-characters-props` | People, animation, props, plants | ecc:python-patterns, ecc:blender-motion-state-inspection |
+| `sakrand-github` | Issues, contributions, publishing, documents | superpowers:verification-before-completion |
 | `sakrand-qa` | Tests, performance | superpowers:verification-before-completion, superpowers:systematic-debugging |
 
 The lead used superpowers:dispatching-parallel-agents, ecc:contract-first and Claude in Chrome for looking at the game.

@@ -160,7 +160,7 @@ The browser tests use Google Chrome; set `CHROME=/path/to/chrome` if it is not i
 
 ## Contributing
 
-Everyone is welcome, also without programming: a Sindhi or Urdu speaker, or somebody who knows the town, can fix what we cannot. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and [how to extend the game](docs/EXTENDING.md).
+Everyone is welcome, also without programming: a Sindhi or Urdu speaker, or somebody who knows the town, can fix what we cannot. Start with the [first steps](docs/FIRST_STEPS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [how to extend the game](docs/EXTENDING.md).
 
 ## Licence
 
