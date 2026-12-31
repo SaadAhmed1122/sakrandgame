@@ -18,6 +18,7 @@ import { BattleCamera } from './render/battleCamera';
 import { BattleRenderer } from './render/battleRenderer';
 import { CameraRig } from './render/cameraRig';
 import { MarkerRenderer } from './render/markers';
+import { Faces } from './render/faces';
 import { PeopleRenderer } from './render/peopleRenderer';
 import { QUALITY } from './data/quality';
 import { PerformanceGuard } from './render/quality';
@@ -58,7 +59,7 @@ export class Game {
     this.ui = createUi({ root: uiRoot, city, settings, saves, input, sim: () => this.sim, collision, overHead: (id) => this.overHead(id) });
     this.markers = new MarkerRenderer(world.pack, world.materials);
     world.scene.add(this.markers.group, this.arena.group);
-    if (people) world.scene.add(people.group);
+    if (people) { world.scene.add(people.group); people.faces = this.faces; }
     for (const g of [this.markers.group, this.arena.group, people?.group]) if (g) g.matrixAutoUpdate = false; // the groups stay, only what is in them moves
     this.scaler = new PerformanceGuard(renderer, quality, (k) => { world.setDetail(k); people?.setDetail(k); });
     this.addSmoke();
@@ -70,6 +71,8 @@ export class Game {
 
   /** How good the others were in the last battle. */
   private rivals: Difficulty = 'normal';
+  /** Blinking and moving lips. */
+  private readonly faces = new Faces(events, 0);
   /** Last person who spoke in the conversation that is running. */
   private speaker: number | null = null;
 
@@ -93,7 +96,7 @@ export class Game {
     world.update(cam, at.x, at.z, view?.clock.minutes ?? MENU_TIME);
     if (view) {
       world.vehicles.update(view, a, cam, world.contact);
-      if (people) { people.hidePlayer = view.battle ? this.shoulder.scoped : this.rig.firstPerson && view.player.vehicleId !== null; people.update(view, a, playing ? dt : 0, cam, world.vehicles, world.contact); }
+      if (people) { people.hidePlayer = view.battle ? this.shoulder.scoped : this.rig.firstPerson && view.player.vehicleId !== null; this.faces.update(playing ? dt : 0, this.audio.mouths); people.update(view, a, playing ? dt : 0, cam, world.vehicles, world.contact); }
       this.markers.update(view.markers, this.time, at.x, at.z);
     }
     if (view) this.arena.update(view, a, cam.position, world.contact); else this.arena.hide();
@@ -209,7 +212,7 @@ export class Game {
     addEventListener('resize', resize); addEventListener('orientationchange', resize);
     document.addEventListener('visibilitychange', () => { if (document.hidden && state.state === 'PLAYING') { this.save(0); state.go('PAUSED'); } });
     const unlock = (): void => this.audio.unlock();
-    addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
+    for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, unlock); // a finger may start sound only when it lifts
     renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (this.sim) this.save(0); setTimeout(() => location.reload(), 400); });
   }
 

@@ -2,6 +2,7 @@ import { assetUrl } from '../core/asset';
 import type { Settings } from '../core/contracts';
 import { hasVoice } from '../data/voices';
 import type { Graph, Listener } from './graph';
+import { loudness, Mouth } from './loudness';
 
 const KEEP = 24;
 /** Highest frequency in Hz that is still heard from `d` metres away. */
@@ -15,6 +16,9 @@ export class Voices {
   private murmurTurn = 0;
   private turn = 0; private held = false;
   private readonly phoneIn: BiquadFilterNode;
+  private readonly curves = new WeakMap<AudioBuffer, Float32Array>();
+  /** Lips of the person who speaks to the player, and of the one overheard in the street. */
+  readonly mouth = new Mouth(); readonly streetMouth = new Mouth();
 
   constructor(private readonly g: Graph, private readonly ear: Listener, private readonly settings: () => Readonly<Settings>) {
     // A telephone carries only the middle of the voice.
@@ -36,8 +40,8 @@ export class Voices {
       src.buffer = buffer; src.playbackRate.value = this.held ? 0 : 1;
       src.connect(gain).connect(phone ? this.phoneIn : this.g.buses.voice);
       if (!phone) gain.connect(this.g.echo);
-      src.onended = () => { if (mine !== this.turn) return; this.current = null; onEnd(); };
-      src.start();
+      src.onended = () => { if (mine !== this.turn) return; this.current = null; this.mouth.stop(); onEnd(); };
+      src.start(); this.mouth.start(this.curve(buffer));
       this.current = { src, gain, ends: 0 };
     });
   }
@@ -45,7 +49,7 @@ export class Voices {
   prepare(id: string | null): void { if (id) void this.clip(id); }
 
   stop(): void {
-    this.turn++;
+    this.turn++; this.mouth.stop();
     const c = this.current;
     this.current = null;
     if (!c) return;
@@ -65,7 +69,7 @@ export class Voices {
   /** Other people's conversation, from where they stand. Null ends it. */
   overhear(e: { voice: string; next: string | null; x: number; z: number } | null): void {
     const mine = ++this.murmurTurn, old = this.murmur, { ctx } = this.g;
-    this.murmur = null;
+    this.murmur = null; this.streetMouth.stop();
     if (old) { old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.04); old.src.stop(ctx.currentTime + 0.25); }
     if (!e) return;
     this.prepare(e.next);
@@ -76,13 +80,14 @@ export class Voices {
       const air = this.air(8);
       src.connect(air).connect(gain).connect(pan).connect(this.g.buses.voice); pan.connect(this.g.echo);
       const m = this.murmur = { src, air, gain, pan, x: e.x, z: e.z };
-      src.onended = () => { if (this.murmur === m) this.murmur = null; };
-      this.follow(); src.start();
+      src.onended = () => { if (this.murmur === m) { this.murmur = null; this.streetMouth.stop(); } };
+      this.follow(0); src.start(); this.streetMouth.start(this.curve(buffer));
     });
   }
 
   /** Call every frame: the talk gets quieter as the player walks away. */
-  follow(): void {
+  follow(dt: number): void {
+    if (!this.held) { this.mouth.advance(dt); this.streetMouth.advance(dt); }
     const m = this.murmur, t = this.g.ctx.currentTime;
     if (!m) return;
     this.ear.hear(m.x, m.z, 8, 36);
@@ -98,6 +103,12 @@ export class Voices {
       src.connect(this.air(Math.hypot(x - this.ear.x, z - this.ear.z))).connect(gain).connect(pan).connect(this.g.buses.voice); pan.connect(this.g.echo);
       src.start();
     });
+  }
+
+  private curve(b: AudioBuffer): Float32Array {
+    let c = this.curves.get(b);
+    if (!c) this.curves.set(b, (c = loudness(b.getChannelData(0), b.sampleRate)));
+    return c;
   }
 
   /** Distance takes the sharp consonants away before it takes the voice. */

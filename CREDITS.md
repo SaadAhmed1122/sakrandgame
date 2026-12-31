@@ -78,7 +78,9 @@
 
 **Clouds:** [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Greg Zaal and Jarod Guest, [Kloofendal Overcast (Pure Sky)](https://polyhaven.com/a/kloofendal_overcast_puresky) by Greg Zaal, both Poly Haven, CC0 1.0. Reduced to cloud shapes by `scripts/tools/make_sky.py`.
 
-**People:** body, skin, eyes, brows, lashes and hair are made from the [MakeHuman](https://static.makehumancommunity.org/) system assets by the MakeHuman team, CC0 1.0, with the Blender extension MPFB (only the tool, not part of the game). All faces are invented. Clothes, headwear, shoes and movement are our own.
+**People:** body, skin, eyes, brows, lashes and hair are made from the [MakeHuman](https://static.makehumancommunity.org/) system assets by the MakeHuman team, CC0 1.0, with the Blender extension MPFB (only the tool, not part of the game). All faces are invented. Clothes, headwear and shoes are our own.
+
+**Movement of people:** walking, running and sprinting come from the [Open Motion Project by ACCAD / The Ohio State University](https://accad.osu.edu/research/motion-lab/mocap-system-and-data), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Standing, folded arms and gestures while talking use that project and the [100STYLE dataset](https://zenodo.org/records/8127870), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed by us: single steps and moments were cut out, fitted to our skeleton, smoothed and closed into loops. All other movements are our own.
 
 **Typefaces:** Anton, Noto Sans, Noto Sans Arabic, Noto Nastaliq Urdu, SIL Open Font Licence 1.1 (licence texts in `public/fonts`).
 

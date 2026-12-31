@@ -2,8 +2,9 @@
 
 `gun` places the weapon (see anim.gun_frame), `lh` the left hand on it; both arms follow by IK, so palms and weapon never drift apart."""
 import math
-from anim import P, UNDER, crouch_walk, keyed, run, sn, solve, sprint, walk
+from anim import P, UNDER, crouch_walk, keyed, sn, solve
 from meshkit import ss
+from recorded import SECONDS, run, sprint, walk
 
 STOCK = .25                                   # grip to butt of the longest weapon
 ELBOWS = dict(arm_l=(70, 14, 40, 0, 0, 0), arm_r=(48, 34, 40, 0, 0, 0))
@@ -48,11 +49,11 @@ def gun_walk(t):
 
 
 def gun_run(t):
-    return hold(calm(run(t), 10), (-.145, -.250, 1.120, 48, 6, 0), .888, 5 * sn(t, .7))
+    return hold(calm(run(t), 10), (-.145, -.250, 1.120, 48, 6, 0), .888, 5 * sn(t, SECONDS['run']))
 
 
 def gun_sprint(t):
-    return hold(calm(sprint(t), 6), (-.150, -.270, 1.085, 50, 22, 0), .876, 6 * sn(t, .55))
+    return hold(calm(sprint(t), 6), (-.150, -.270, 1.085, 50, 22, 0), .876, 6 * sn(t, SECONDS['sprint']))
 
 
 AIM = dict(hrot=(3, 0, -16), spine=(4, 0, -9), chest=(3, 0, -9), head=(15, -12, -4), neck=(6, -4, 0))
@@ -154,14 +155,14 @@ def chute(t):
 def out(t):
     """The knees give way, the person sits down and lies back. No hit, nothing violent."""
     soft = P(hips=(0, .05, .74), hrot=(10, 0, 0), spine=(12, 0, 0), chest=(8, 0, 0), look=.5, head=(26, 0, 0), arm_l=(6, 6, 16, 4, 0, 0), arm_r=(6, 6, 16, 4, 0, 0), foot_l=(.13, -.05, .085, 0, 8), foot_r=(-.13, -.02, .085, 0, -8), knee_l=14, knee_r=14)
-    seat = P(hips=(0, .16, .17), hrot=(-36, 0, 0), spine=(24, 0, 0), chest=(18, 0, 0), look=.3, head=(26, 0, 0), arm_l=(-14, 26, 20, 0, 0, 0), arm_r=(-14, 28, 20, 0, 0, 0), foot_l=(.12, -.34, .085, 0, 8), foot_r=(-.12, -.32, .085, 0, -8), knee_l=6, knee_r=6)
+    seat = P(hips=(0, .16, .17), hrot=(-36, 0, 0), spine=(24, 0, 0), chest=(18, 0, 0), look=.3, head=(26, 0, 0), arm_l=(-6, 28, 30, 0, 0, 0), arm_r=(-6, 30, 30, 0, 0, 0), foot_l=(.12, -.34, .085, 0, 8), foot_r=(-.12, -.32, .085, 0, -8), knee_l=6, knee_r=6)
     lie = P(hips=(0, .16, .125), hrot=(-86, 0, 0), spine=(-2, 0, 0), chest=(3, 0, 0), neck=(4, 0, 0), head=(4, 0, 10), look=0.0, arm_l=(4, 30, 20, 0, 0, 0), arm_r=(6, 34, 24, 0, 0, 0), foot_l=(.15, -.52, .085, 0, 14), foot_r=(-.14, -.60, .09, -20, -14), knee_l=10, knee_r=10)
     return keyed([(0, P(hips=(0, 0, .925))), (.26, soft), (.58, seat), (.92, lie), (1.0, lie)], t)
 
 
-BATTLE = {'gun_idle': (3.0, gun_idle), 'gun_walk': (1.0, gun_walk), 'gun_run': (.7, gun_run), 'gun_sprint': (.55, gun_sprint), 'gun_aim': (2.0, gun_aim), 'gun_aim_walk': (1.0, gun_aim_walk),
+BATTLE = {'gun_idle': (3.0, gun_idle), 'gun_walk': (1.0, gun_walk), 'gun_run': (SECONDS['run'], gun_run), 'gun_sprint': (SECONDS['sprint'], gun_sprint), 'gun_aim': (2.0, gun_aim), 'gun_aim_walk': (1.0, gun_aim_walk),
           'gun_crouch': (3.0, gun_crouch), 'gun_crouch_walk': (1.2, gun_crouch_walk), 'gun_reload': (2.0, gun_reload), 'gun_jump': (.8, gun_jump), 'throw': (.8, throw), 'swing': (.6, swing),
           'heal': (2.0, heal), 'skydive': (2.0, skydive), 'chute': (3.0, chute), 'out': (1.0, out)}
 BATTLE_ONCE = ('gun_reload', 'gun_jump', 'throw', 'swing', 'out')
 BATTLE_SPEED = {'gun_walk': 1.4, 'gun_run': 3.6, 'gun_sprint': 6.0, 'gun_aim_walk': 1.4, 'gun_crouch_walk': 1.0}
-BATTLE_FEET = {'gun_walk': .61, 'gun_run': .36, 'gun_sprint': .23, 'gun_aim_walk': .61, 'gun_crouch_walk': .64}
+BATTLE_FEET = {'gun_walk': .61, 'gun_run': .33, 'gun_sprint': .24, 'gun_aim_walk': .61, 'gun_crouch_walk': .64}

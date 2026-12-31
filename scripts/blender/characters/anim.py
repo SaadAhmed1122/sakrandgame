@@ -252,18 +252,6 @@ def gait(t, T, speed, duty, z, bob, bob_ph, sway, lean, lead, strike, push, lift
              arm_l=(la + 2, abd, fx(la), 8, 0, 4), arm_r=(-la + 2, abd, fx(-la), 8, 0, 4), foot_l=fl, foot_r=fr, knee_l=4.0, knee_r=4.0)
 
 
-def walk(t):
-    return gait(t, 1.0, 1.4, .61, .906, .016, 0, .018, 3, .02, 20, 46, .035, 6, 3.0, 24, 16, 15)
-
-
-def run(t):
-    return gait(t, .7, 3.6, .36, .888, .030, -.9, .010, 11, .10, 8, 50, .17, 9, 3.5, 38, 78, 18, width=.065, chest_yaw=1.6, abd=9, off=.40)
-
-
-def sprint(t):
-    return gait(t, .55, 6.0, .23, .876, .032, -.8, .006, 17, .11, -4, 44, .25, 11, 4, 58, 88, 14, width=.055, chest_yaw=1.7, abd=9, off=.35)
-
-
 def crouch_walk(t):
     p = gait(t, 1.2, 1.0, .64, .66, .010, 0, .018, 34, .03, 8, 34, .05, 7, 2.5, 16, 46, 10, width=.11, chest_yaw=1.2, abd=16, crouch=6)
     p['head'] = (6, 0, 0)
