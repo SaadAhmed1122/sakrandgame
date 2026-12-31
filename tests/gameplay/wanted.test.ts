@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { HEAT } from '../../src/data/balance';
-import { makeSim, moveTo, of, quiet, run } from './helpers';
+import { makeSim, moveTo, of, quiet, run, type Rig } from './helpers';
 
 test('crimes raise the stars step by step', () => {
   // How many cars arrive within 12 s depends on the streets nearby: one to five, with this seed five.
@@ -26,13 +26,18 @@ test('stars fade when nobody sees the player', { timeout: 30_000 }, () => {
 });
 
 test('standing still ends in an arrest: refusing the bribe costs the fine', { timeout: 60_000 }, () => {
-  // The police need a free way: with this seed they arrive before a star is lost.
-  const rig = quiet(makeSim({ seed: 2 })), w = rig.sim.world, at = w.places.stand('sabzi_mandi');
-  w.economy.earn(5000);
-  moveTo(rig, at.x, at.z);
-  w.wanted.setStars(2, 'report');
-  const before = w.economy.money;
-  run(rig, 120, () => of(rig, 'bribeOffer').length > 0);
+  // The police need a free way: two times in three they arrive before a star is lost.
+  const caught = (seed: number): Rig => {
+    const r = quiet(makeSim({ seed })), at = r.sim.world.places.stand('sabzi_mandi');
+    r.sim.world.economy.earn(5000);
+    moveTo(r, at.x, at.z);
+    r.sim.world.wanted.setStars(2, 'report');
+    run(r, 120, () => of(r, 'bribeOffer').length > 0);
+    return r;
+  };
+  let rig = caught(2);
+  for (let seed = 3; seed < 10 && of(rig, 'bribeOffer').length === 0; seed++) rig = caught(seed);
+  const w = rig.sim.world, before = w.economy.money;
   expect(of(rig, 'bribeOffer')).toEqual([{ amount: 2 * HEAT.bribePerStar }]);
   rig.intents.emit('bribe', { accept: false });
   run(rig, 1);

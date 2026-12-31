@@ -9,7 +9,7 @@ PY=.venv/bin/python
 "$PY" scripts/data/place_home.py
 "$PY" scripts/data/place_lane.py
 for t in make_textures make_shrine_textures make_truck_art make_leaf_textures make_signs; do "$PY" "scripts/tools/$t.py"; done
-for s in ground/build_ground buildings/build landmarks/build vehicles/build characters/build props/build; do
+for s in ground/build_ground goods/build buildings/build landmarks/build vehicles/build characters/build props/build; do
   f="scripts/blender/$s.py"
   [ -f "$f" ] || { echo "Missing $f" >&2; exit 1; }
   echo "== $f"; "$BLENDER" -b --python-exit-code 1 --python "$f" | grep -vE "INFO|Extracting" || [ "${PIPESTATUS[0]}" -eq 0 ]

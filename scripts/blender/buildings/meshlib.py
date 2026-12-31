@@ -18,6 +18,7 @@ FONT = ROOT / "game/assets/fonts/Anton-Regular.ttf"
 # fallback colour, roughness, metallic (Godot replaces every material by name)
 MATS = {
     "M_Sign": ("#d8d4c8", .6, 0), "M_Banner": ("#d8d4c8", .7, 0), "M_Billboard": ("#d8d4c8", .6, 0),
+    "M_Goods": ("#a08a70", .7, 0),
     "M_Shutter": ("#cfc8bd", .6, .2), "M_PaintTint": ("#e4dfd3", .8, 0),
     "M_Brick": ("#b08a5e", .95, 0), "M_BrickOchre": ("#c6933a", .95, 0), "M_BrickRed": ("#8d302a", .95, 0),
     "M_Plaster": ("#d9d2c3", .92, 0), "M_PlasterWhite": ("#eeeae0", .9, 0), "M_Concrete": ("#a8a295", .92, 0),
@@ -30,7 +31,7 @@ MATS = {
     "M_Emissive": ("#ffffff", .5, 0), "M_Lettering": ("#ffffff", .5, 0),
     "M_Ajrak": ("#5e2436", .95, 0), "M_Foliage": ("#6a8c3a", .85, 0), "M_Bark": ("#6d5a45", .95, 0),
 }
-CLEAN = {"M_Sign", "M_Banner", "M_Billboard", "M_Emissive", "M_Foliage"}
+CLEAN = {"M_Sign", "M_Banner", "M_Billboard", "M_Goods", "M_Emissive", "M_Foliage"}
 
 
 def lin(h):

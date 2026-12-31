@@ -1,11 +1,12 @@
-"""Twelve bazaar shops on 4.0 x 7.0 m lots. LOD0 at most 1,200 triangles, LOD1 at most 90."""
+"""Twelve bazaar shops on 4.0 x 7.0 m lots. LOD0 at most 1,200 triangles, LOD1 at most 90. Openings: src/data/shopHours.ts."""
 import math
 
 from meshlib import Builder, shade
-from parts import (CEMENT, GOODS, ac_unit, balusters, cable, chajja, cloth_awning, corrugated, counter, dish, drain,
-                   interior, jali, laundry, mast, patch, pipe, plinth, posters, railing, rebar, shelves, shutter,
+from parts import (GOODS, ac_unit, balusters, cable, chajja, cloth_awning, corrugated, dish, drain,
+                   interior, jali, laundry, mast, patch, pipe, plinth, posters, railing, rebar, shutter,
                    side_wall, snack_strips, steel_door, streaks, tank, window)
 from furnish import crate, drum, sack, tube_light, tyre
+from stock import display, drape, goods, stock
 
 W = 2.0
 F = .25          # shop floor above the street
@@ -92,7 +93,7 @@ def wires(b, z, y=-.05, n=2):
 
 # ---- one storey ------------------------------------------------------
 def shop_01():
-    """Police Line market unit: closed shutter, turquoise pillars, rusty tin awning on pipes."""
+    """Police Line market unit: turquoise pillars, rusty tin awning on pipes, goods hung beside the door."""
     b = Builder(101)
     k = "#e8dfc9"
     plinth(b, -W, W, .6, F, C)
@@ -100,7 +101,9 @@ def shop_01():
     pillars(b, P, TURQ, w=.4)
     lintel(b, P, k)
     b.wall(-W, W, 3.3, 3.55, 0, P, k, low=False)
-    shutter(b, -1.62, 1.62, F, 2.65, .42, band=.72)
+    shutter(b, -1.62, 1.62, F, 2.65, .42, .9)
+    stock(b, -1.62, 1.62, F, 2.65)
+    drape(b, -1.98, -1.66, 1.0, 2.2)
     corrugated(b, -1.98, 1.98, -1.12, 2.28, .0, 2.66)
     for x in (-1.9, 1.9):
         pipe(b, (x, -1.06, 0), (x, -1.06, 2.27), .028)
@@ -114,7 +117,7 @@ def shop_01():
     tank(b, .9, 4.6, 3.1, .5, .95, stand=.25)
     mast(b, -1.2, 3, 3.1, 1.9)
     wires(b, 2.72, -.06)
-    posters(b, [(-1.98, 1.35, .3, .4, "#d9c24a"), (1.72, 1.5, .24, .34, "#c94f7c")], 0)
+    posters(b, [(1.72, 1.5, .24, .34, "#c94f7c")], 0)
     drum(b, 1.62, -.34, 0, col="#e08a2c", r=.22, h=.72)
     b.solid(-W, -.05, W, 7, 3.55)
     b.solid(-W, -.62, -W + .1, 0, .95)
@@ -131,13 +134,8 @@ def shop_02():
     b.wall(-W, W, 3.3, 3.65, 0, T, low=False)
     coping(b, 3.65, C)
     shutter(b, -1.64, 1.64, F, 2.65, .42, .76)
-    interior(b, -1.64, 1.64, F, 2.65, .43, 3.6, front=.6, back=.2)
-    shelves(b, -1.55, 1.55, F + .1, 2.45, 3.2, rows=5, per=8, k=.5)
-    with b.at(-1.62, 2.3, 0, rz=90):
-        shelves(b, -1.4, .7, F + .1, 2.4, -.32, rows=4, per=5, k=.55)
-    counter(b, -1.5, .75, .55, 1.0, F, .95, k=.9)
-    snack_strips(b, -1.55, 1.5, 2.03, .36, n=9, drop=.7)
-    tube_light(b, .1, 1.4, 2.5, 1.2)
+    stock(b, -1.64, 1.64, F, 2.65, depth=2.4, left=True)
+    drape(b, 1.66, 1.98, .95, 2.1, u0=.6)
     cloth_awning(b, -1.95, 1.95, -1.05, 2.2, 0, 2.72)
     for x in (-1.9, 1.9):
         pipe(b, (x, -1.0, 0), (x, -1.0, 2.2), .022, n=3)
@@ -193,13 +191,10 @@ def shop_04():
     lintel(b, P, k, 2.6, 3.4)
     b.wall(-W, W, 3.4, 3.9, 0, P, k, [(-1.5, -1.0, 3.6, 3.8), (-.25, .25, 3.6, 3.8), (1.0, 1.5, 3.6, 3.8)], .12, back=True)
     coping(b, 3.9, C)
-    shutter(b, -1.66, -.08, F, 2.6, .42)
+    shutter(b, -1.66, -.08, F, 2.6, .42, .9)
     shutter(b, .28, 1.66, F, 2.6, .42, .86)
-    interior(b, .28, 1.66, F, 2.6, .43, 4.2, front=.5, back=.1)
-    shelves(b, .32, 1.62, F + .2, 2.3, 2.6, rows=4, per=5, k=.45)
-    for i in range(3):
-        for j in range(2):
-            sack(b, .75 + .3 * (i % 2), 1.0 + .5 * i, F + .19 * j, rz=10 * i + 5 * j)
+    stock(b, -1.66, -.08, F, 2.6, gap=0)
+    stock(b, .28, 1.66, F, 2.6, gap=.6, u0=.55)
     corrugated(b, -1.98, 1.98, -.75, 3.52, 0, 3.74)
     for x in (-1.8, 0, 1.8):
         b.tube([(x, -.7, 3.49), (x, 0, 3.3)], .018, "M_MetalRust")
@@ -228,7 +223,9 @@ def shop_05():
     pillars(b, T, 1.0, w=.34, z=3.0, dado=.4)
     with b.both():
         b.box(-W, 0, 2.85, W, .5, 3.9, T, .9, skip="blrt")
-    interior(b, -1.66, 1.66, f, 2.85, .4, 5.6, front=.45, back=.06, tint="#c9bfa8")
+    stock(b, -1.66, 1.66, f, 2.85, .4, 2.8, gap=0)
+    drape(b, 1.68, 1.98, .9, 2.3, u0=.3)
+    drape(b, -1.98, -1.68, .9, 2.3, u0=.75)
     b.box(-1.66, .3, 2.5, 1.66, .55, 2.85, "M_Shutter", .7, skip="tlrb")
     b.wall(-W, W, 3.9, 7.0, 0, B, pk, [(-1.35, -.65, 4.9, 5.6), (.65, 1.35, 4.9, 5.6)], .16)
     for x in (-1, 1):
@@ -245,11 +242,6 @@ def shop_05():
     streaks(b, -1.9, -1.45, 6.42, 0, B, pk, 1, 1.4)
     streaks(b, 1.45, 1.9, 6.42, 0, B, pk, 1, 1.4)
     streaks(b, -1.35, 1.35, 4.8, 0, B, pk, 3, .7)
-    shelves(b, -1.5, 1.5, .3, 2.2, 4.8, rows=3, per=7, k=.25)
-    for i in range(4):
-        tyre(b, -1.25, 1.3, f + .19 * i)
-    drum(b, 1.3, 1.5, f, col="#a8382f")
-    crate(b, .9, 2.4, f, w=.6, d=.4, h=.4)
     wires(b, 4.0, -.08)
     tank(b, 1, 5, 6.4, .55, 1.1, col="#e8e5da", stand=.4)
     rebar(b, -1.7, .3, 7.05, .7, .08)
@@ -260,14 +252,16 @@ def shop_05():
 
 
 def shop_06():
-    """Balcony house over a striped shutter, washing on the rail."""
+    """Balcony house over a shop, washing on the rail."""
     b = Builder(106)
     k = "#dccfb6"
     plinth(b, -W, W, .6, F, C)
     shell(b, 6.9, P, k, parapet=.55, floors=(3.5,))
     pillars(b, T, 1.0)
     lintel(b, T, .95, 2.6, 3.45)
-    shutter(b, -1.64, 1.64, F, 2.6, .42, band=.55)
+    shutter(b, -1.64, 1.64, F, 2.6, .42, .9)
+    stock(b, -1.64, 1.64, F, 2.6)
+    display(b, -1.5, .3, -.36, 0, .2, .6, 0)
     with b.both():
         b.box(-W, -.9, 3.72, W, .1, 3.86, C, skip="b")
     for x in (-1.5, 0, 1.5):
@@ -306,7 +300,8 @@ def shop_07():
     shell(b, 3.55, B, parapet=.0)
     pillars(b, C, 1.0)
     lintel(b, C, 1.0, 2.6, 3.35)
-    shutter(b, -1.64, .1, F, 2.6, .42)
+    shutter(b, -1.64, .1, F, 2.6, .42, .88)
+    stock(b, -1.64, .1, F, 2.6, gap=0, u0=.2)
     b.box(.1, .1, F, .4, .5, 2.6, C, skip="tdb")
     b.wall(.4, 1.64, F, 2.6, .3, B)
     with b.both():
@@ -354,10 +349,11 @@ def shop_08():
     shell(b, 6.6, P, k, parapet=.05, floors=(3.5,))
     pillars(b, T, 1.0, (-1.84, 0, 1.84), .32, dado=.5)
     lintel(b, P, k, 2.6, 3.5)
-    shutter(b, -1.66, -.17, F, 2.6, .42)
-    shutter(b, .17, 1.66, F, 2.6, .42, .45, .85)
-    interior(b, .17, 1.66, F, 2.6, .43, 3.4, front=.45, back=.1)
-    counter(b, .25, 1.58, .75, 1.15, F, .9, k=.65, per=5)
+    shutter(b, -1.66, -.17, F, 2.6, .42, .9)
+    shutter(b, .17, 1.66, F, 2.6, .42, .84)
+    stock(b, -1.66, -.17, F, 2.6, gap=.55, left=True)
+    stock(b, .17, 1.66, F, 2.6, gap=0, u0=.54)
+    drape(b, -.15, .15, .95, 2.2, u0=.4)
     H = [(x - .42, x + .42, 4.2, 5.75, "arch") for x in (-1.2, 0, 1.2)]
     b.wall(-W, W, 3.5, 6.2, 0, T, 1.0, H, .2, rcol=.8)
     for x0, x1, z0, z1, _ in H:
@@ -391,13 +387,7 @@ def shop_09():
     shell(b, 10.2, P, cr, parapet=.7, floors=(3.5, 6.6))
     pillars(b, T, 1.0, w=.3)
     lintel(b, T, 1.0, 2.7, 3.5)
-    interior(b, -1.7, 1.7, F, 2.7, .3, 4.2, front=.8, back=.35, tint="#efe6d2", floor="#c89a78")
-    shelves(b, -1.65, 1.65, F + .1, 2.55, 3.8, rows=5, per=8, k=.65)
-    for s in (-1, 1):
-        with b.at(s * 1.68, 2.2, 0, rz=-90 * s):
-            shelves(b, -1.5, 1.2, F + .1, 2.4, -.3, rows=3, per=5, k=.65)
-    counter(b, -1.1, .9, 1.5, 1.95, F, .95, k=.9)
-    tube_light(b, 0, 1.2, 2.6, 1.3)
+    stock(b, -1.7, 1.7, F, 2.7, .3, 2.6, gap=1.0, floor="#c89a78")
     b.box(-1.7, .12, 2.42, 1.7, .4, 2.7, "M_Metal", .7, skip="tlrb")
     for f, z in enumerate((3.5, 6.75)):
         m, k = (T, 1.0) if f == 0 else (P, cr)
@@ -433,7 +423,8 @@ def shop_10():
     shell(b, 9.6, C, "#f4ecdc", parapet=.55, floors=(3.4, 6.4))
     pillars(b, T, 1.0, (-1.86, .92, 1.86), .28)
     lintel(b, T, 1.0, 2.6, 3.45)
-    shutter(b, -1.72, .78, F, 2.6, .42)
+    shutter(b, -1.72, .78, F, 2.6, .42, .9)
+    stock(b, -1.72, .78, F, 2.6, gap=.7, left=True)
     interior(b, 1.06, 1.72, F, 2.6, .43, 3.0, front=.4, back=.08)
     for i in range(6):
         b.box(1.06, .7 + .26 * i, F + .2 * i, 1.72, .96 + .26 * i, F + .2 * (i + 1), C, .5 - .05 * i, skip="dblr")
@@ -497,10 +488,12 @@ def shop_11():
         for u in (x + .02, x + .86):
             b.bar((u, -.04, f + .06), (u, -.04, 1.14), .05, T, .65)
     b.box(-1.9, -.32, 1.2, 1.9, .5, 1.25, "M_Wood", "#f0c890")
-    counter(b, -1.6, .5, -.05, .4, 1.25, .5, k=1, per=7)
+    display(b, -1.7, .5, -.05, 1.25, .1, .5, .2)
+    with b.lod1():
+        goods(b, [(-1.86, .02, 1.25), (1.86, .02, 1.25), (1.86, .02, 2.45), (-1.86, .02, 2.45)], 0, 1, .62, 1)
     for i in range(5):
         drum(b, .72 + .22 * i, .12, 1.25, col=GOODS[(i * 3) % 7], r=.08, h=.26, n=6)
-    shelves(b, -1.8, 1.8, f + .3, 2.4, 2.4, rows=5, per=9, k=.85)
+    goods(b, [(-1.86, 1.7, f + .3), (1.86, 1.7, f + .3), (1.86, 1.7, 2.45), (-1.86, 1.7, 2.45)], 0, 1, 1 / 3, 1)
     snack_strips(b, -1.8, 1.8, 2.42, .0, n=13, k=1.0)
     with b.both():
         b.face([(-1.9, -1.0, 2.26), (1.9, -1.0, 2.26), (1.9, 0, 2.52), (-1.9, 0, 2.52)], T)
@@ -580,7 +573,7 @@ def shop_12():
     b.tube([(.05, 4.3, 2.6), (.05, 4.3, 1.2)], .014, "M_Metal", .3)
     b.box(-.2, 4.05, .7, .35, 4.55, 1.2, "M_Metal", .6)
     b.cyl((.08, 4.05, .85), (.08, 3.95, .85), .13, "M_Metal", 1.0, 8)
-    shelves(b, .3, 1.75, .3, 2.2, 6.45, rows=3, per=6, k=.4)
+    goods(b, [(.2, 6.7, .1), (1.78, 6.7, .1), (1.78, 6.7, 2.3), (.2, 6.7, 2.3)], 0, .48, 1 / 3, 1, .6)
     crate(b, -.3, .7, .04, "M_Plastic", "#b3262d", .5, .3, .24, rz=20)
     tube_light(b, 0, 2.23, 3.1, 1.2)
     cable(b, (-W, -.05, 2.86), (W, -.05, 2.84), .12, seg=6)

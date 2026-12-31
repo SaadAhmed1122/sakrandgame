@@ -41,7 +41,7 @@ def bazaar_roof(pattern, pal, tin, tin_cols, seed):
             jx, jy = (rng.uniform(-.13, .13) if inner and 0 < c < 8 else 0), (rng.uniform(-.17, .17) if inner and r != 3 else 0)
             P[r, c] = (x + jx, y + jy, lane_z(x) - sag + (rng.uniform(-.03, .03) if inner and r != 3 else 0))
     P[7] = P[6] + A([0, .09, -.03])                                                        # tucked under the next module
-    F = A([[lin(pal[k]) * rng.uniform(.86, 1.1) for k in row] for row in pattern + pattern[-1:]])
+    F = A([[lin(pal[k]) * rng.uniform(.96, 1.04) for k in row] for row in pattern + pattern[-1:]])
     r0, r1, c0, c1 = tin
     xa, xb = XS[c0] - (.22 if c0 else .04), XS[c1] + (.22 if c1 < 8 else .04)
     tin_z = lambda x: lane_z(xa) + (lane_z(xb) - lane_z(xa)) * (x - xa) / (xb - xa) + .035
@@ -77,20 +77,20 @@ def bazaar_roof(pattern, pal, tin, tin_cols, seed):
         octa(lo, (x, y, z), .06, '#ffe6b0', EM, 1.25)
     Q = P[[0, 1, 3, 5, 7]]                                                                 # far: same joins, fewer rows
     G = np.where(A(hole)[:, :, None], F, lin(tin_cols[0]))
-    sheet(lo, Q[:, ::2], [[G[a, c + (c // 2 + a) % 2] for c in range(0, 8, 2)] for a in (0, 2, 3, 5)], (0, 0, 1), gap=.03)
+    sheet(lo, Q[:, ::2], [[G[a, c] for c in range(0, 8, 2)] for a in (0, 2, 3, 5)], (0, 0, 1), gap=.03)
     for s in (-1, 1):
         lo.box((s * 3.4, -2.9, POST_TOP / 2), (.08, .08, POST_TOP), W, WOOD, skip='zZ')
     return m, lo, []
 
 
 def bazaar_roof_a():
-    pal = {'r': '#b5282c', 'o': '#e07c26', 'w': '#e8dfc8', 'b': '#7f9fba', 'd': '#8e1f2a'}
-    return bazaar_roof(['rrwwwoob', 'rrwwwoob', 'bbbwoorr', 'bbboodrr', 'wwboorrr', 'wwwbbroo'], pal, (2, 4, 6, 8), ('#b9b4aa', '#a8846a'), 21)
+    pal = {'r': '#8c4a40', 'o': '#b08458', 'w': '#cfc6b0', 'b': '#7b93a3'}               # sun and dust have bleached them
+    return bazaar_roof(['wwwwwbbb', 'wwwwwbbb', 'wwwwwbbb', 'bbbbbooo', 'bbbbbooo', 'bbbbbrrr'], pal, (2, 4, 6, 8), ('#b9b4aa', '#a8846a'), 21)
 
 
 def bazaar_roof_b():
-    pal = {'o': '#e58a2c', 'w': '#ece4d0', 'g': '#3f7d55', 'h': '#58946a', 'y': '#d9b24a', 'b': '#7f9fba'}
-    return bazaar_roof(['owowowow', 'owowowow', 'owowowhh', 'gggggghh', 'gggghggy', 'ggghhgbb'], pal, (3, 5, 0, 2), ('#a9a59c', '#b5b0a4'), 34)
+    pal = {'w': '#c9bfa6', 'g': '#5f7a62', 'h': '#6f8a70', 'y': '#b39a62'}
+    return bazaar_roof(['gggggggg', 'gggggghh', 'gggggghh', 'wwwwyyhh', 'wwwwyyyy', 'wwwwwwww'], pal, (3, 5, 0, 2), ('#a9a59c', '#b5b0a4'), 34)
 
 
 # ---- vegetable cart ----

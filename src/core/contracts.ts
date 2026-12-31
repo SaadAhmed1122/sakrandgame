@@ -60,7 +60,7 @@ export interface CityJson {
   instances: Record<string, InstanceRow[]>;
   places: PlaceData[];
   /** Real shops, offices, banks and schools at their real positions: scripts/data/shops.txt. Known to place() like all others. */
-  shops: PlaceData[];
+  shops: (PlaceData & { /** Cell of its board in the sign atlas. */ sign: number })[];
   districts: { id: string; name: string; x: number; y: number; r: number }[];
 }
 

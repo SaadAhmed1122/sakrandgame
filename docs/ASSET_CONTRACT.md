@@ -21,6 +21,7 @@ F and G: read `REFERENCE_NOTES.md` first, for shapes and colours. The instance i
 | `M_Sign` | mesh UV 0..1 over the whole board | cell of `sign_atlas.png` by variant: 8 columns x 24 rows, cell 512 x 128 (4096 x 3072 in all). **Every shop signboard is 3.9 x 0.98 m** |
 | `M_Banner` | 0..1 over the banner | `banner_atlas.png`: 1 x 8, cell 2048 x 256 (8:1) |
 | `M_Billboard` | 0..1 over the board | `billboard_atlas.png`: 2 x 4, cell 1024 x 512 (2:1) |
+| `M_Goods` | 0..1 over a cell | `goods_atlas.png`: 4 x 4, one cell per trade. The upper two thirds are the back wall of a shop (3.3 x 2.2 m), the lower third is its display at the street (3.3 x 1.1 m). The game chooses the cell by the signboard (`src/data/shopGoods.ts`); on `PROP_WallStall` the variant is the trade |
 | `M_Shutter`, `M_PaintTint` | metres | palette tint per variant; author near-white |
 | `M_Brick`, `M_BrickOchre`, `M_BrickRed`, `M_Plaster`, `M_PlasterWhite`, `M_Concrete`, `M_Roof`, `M_Marble`, `M_Paving`, `M_Asphalt`, `M_Dirt`, `M_Grass` | metres | world textures |
 | `M_TileBlueWhite`, `M_TileNavy`, `M_TileRed`, `M_DomePattern`, `M_FloralPanel` | metres | glazed tile and shrine patterns |

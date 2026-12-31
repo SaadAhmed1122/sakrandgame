@@ -13,6 +13,7 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely.strtree import STRtree
 from shapely import affinity
+import bazaar as roofed
 import real_town
 from animals import graze
 from boulevard import dress_bypass
@@ -130,44 +131,6 @@ def subdivide(roads):
     br = [r["line"] for r in roads if r["bridge"] and r["cls"] == "trunk"]
     for r in roads:
         if r["cls"] in ("trunk", "trunk_link") and not r["bridge"] and br and min(r["line"].distance(b) for b in br) < 5: r["line"] = r["line"].segmentize(14)
-
-
-def dress_bazaar(roads, shops, put, off_road):
-    """What the videos of the town show: lanes roofed with cloth, rows of Qingqis, vegetable carts, paving work, highway signs."""
-    def along(r, x0, x1, y0, y1, step):
-        ln = r["line"]; s = step / 2
-        while s < ln.length:
-            p, q = ln.interpolate(s), ln.interpolate(min(ln.length, s + .5))
-            if x0 <= p.x <= x1 and y0 <= p.y <= y1: yield p.x, p.y, math.atan2(q.y - p.y, q.x - p.x)
-            s += step
-    home = next(s for s in shops if s["id"] == "faqeer_grocery"); n = 0
-    for i in (76, 659, 653, 75, 73):  # Shahi Bazaar lane and the cloth and shoe lanes that cross it
-        area = (-60, 72, 40, 258) if i != 73 else (-60, 72, 76, 215)
-        for x, y, a in along(roads[i], *area, 6.0):
-            n += 1
-            if math.dist((x, y), (home["x"], home["y"])) < 9 or n % 9 == 0: continue  # light falls in here and there
-            put("PROP_BazaarRoof" if n % 2 else "PROP_BazaarRoofB", x, y, math.degrees(a) + 90)
-    def kerb(name, x, y, along_, half):
-        """At the kerb nearest to a point, front to the road, clear of every lane."""
-        r = min((r for r in roads if r["surface"] == "asphalt"), key=lambda r: r["line"].distance(Point(x, y))); ln = r["line"]; s0 = ln.project(Point(x, y))
-        for ds in (0, 6, -6, 12, -12, 20, -20, 30, -30):
-            s = s0 + along_ + ds
-            if not 1 < s < ln.length - 1: continue
-            p, q = ln.interpolate(s), ln.interpolate(s + .5); a = math.atan2(q.y - p.y, q.x - p.x)
-            side = 1 if (x - p.x) * -math.sin(a) + (y - p.y) * math.cos(a) >= 0 else -1
-            for sd in (side, -side):
-                o = (r["width"] / 2 + half + .25) * sd; kx, ky = p.x - math.sin(a) * o, p.y + math.cos(a) * o
-                if off_road(kx, ky, half - .1): put(name, kx, ky, math.degrees(a) + (0 if sd < 0 else 180)); return True
-        return False
-    done = [kerb("PROP_QingqiRow", *p, 0, 1.5) for p in [(-75, 25), (-32, 82), (60, 420), (70, 33), (336, 412), (8, -110), (-102, 150), (-150, 200), (83, 202), (-300, 300), (40, -170), (90, 262)]]
-    done += [kerb("PROP_VegCart", x, y, k * 3.2, .8) for x, y in [(-10, -40), (20, -200), (75, 100)] for k in range(-3, 4)]
-    done += [kerb("PROP_PavingWork", *p, 0, .9) for p in [(-60, 105), (-420, 400)]]
-    done += [kerb("PROP_ShoeWall", x, y, k * 3.4, .5) for x, y in [(62, 48), (72, 90)] for k in range(3)]
-    hw = [r for r in roads if r["cls"] == "trunk" and not r["bridge"] and max(r["z"]) < .05]
-    for x, y in [(-1500, 300), (-2300, 1800), (-1900, 1200)]:
-        r = min(hw, key=lambda r: r["line"].distance(Point(x, y))); ln = r["line"]; s = ln.project(Point(x, y)); p, q = ln.interpolate(s), ln.interpolate(s + .5 if s < ln.length - 1 else s - .5)
-        a = math.atan2(q.y - p.y, q.x - p.x) * (1 if s < ln.length - 1 else 1); put("PROP_HighwayGantry", p.x, p.y, math.degrees(a) - 90)
-    print("bazaar roofs", n, "kerb dressing", sum(done), "of", len(done))
 
 
 def main():
@@ -319,9 +282,9 @@ def main():
     real = dict(madina_center=0, harmain=1, bilal_books=2, bughio_market=6, khanzada_market=7, zulfiquare=13, abrar_market=21, sarafa_bazaar=23, shahi_bazaar=19)
     extra = [((26.14106, 68.27279), 14), ((26.1417, 68.2731), 3), ((26.1415, 68.27305), 4), ((26.1412, 68.2728), 5), ((26.1410, 68.27285), 15), ((26.1407, 68.2727), 16), ((26.1396, 68.2733), 20), ((26.1402, 68.2724), 22), ((26.1385, 68.2737), 17)]
     spots = [((p["x"], p["y"]), real[p["id"]]) for p in out_places if p["id"] in real] + [(ll(*c), v) for c, v in extra]
-    used = set()
+    used, early = set(), []
     for (x, y), v in spots:
-        row = min((r_ for k, rs in inst.items() if k.startswith("BLDG_Shop") for r_ in rs if id(r_) not in used), key=lambda r_: math.dist(r_[:2], (x, y))); used.add(id(row)); row[4] = v
+        row = min((r_ for k, rs in inst.items() if k.startswith("BLDG_Shop") for r_ in rs if id(r_) not in used), key=lambda r_: math.dist(r_[:2], (x, y))); used.add(id(row)); row[4] = v; early.append(row)
 
     named = sorted(set(real.values()) | {v for _, v in extra} | {8, 9, 14, 17, 19, 24, 27, 28}); invented = [v for v in range(64) if v not in named]
     for k, rs in inst.items():  # a real name hangs only where that shop is
@@ -334,6 +297,10 @@ def main():
     ghosts = [affinity.translate(affinity.rotate(box(-19, -2, 19, 30), p["rot"], origin=(0, 0)), p["x"], p["y"]) for p in out_places if p["id"] in MOVES]
     town_ = real_town.Town(inst, roads, solid_now, [b for b in blocked if not any(g.contains(b.centroid) for g in ghosts)] + courts, BOX, ll, used)
     shops_real = real_town.settle(town_, {k: (a, *ll(la, lo)) for k, (a, la, lo) in MOVES.items()}, out_places)
+    twice = {s["sign"] for s in shops_real}
+    for n, row in enumerate(r_ for r_ in early if r_[4] in twice): row[4] = invented[n * 7 % len(invented)]; used.discard(id(row))  # the surveyed list knows better where it stands
+    roofed.fill_lanes(town_, roads, invented)
+    roofed.vary(inst, roads, used, invented)
     for lot in town_.lots: add(lot)
     chowk = next(p for p in out_places if p["id"] == "sindhri_chowk"); q = Point(ll(*SINDHRI_CHOWK)); r = main_lines[mtree.nearest(q)]["line"]; q = r.interpolate(r.project(q))
     chowk.update(x=round(q.x, 1), y=round(q.y, 1), road=r1((q.x, q.y)))
@@ -385,7 +352,8 @@ def main():
             s += step; k += 1
         if len(chain) > 1: poles.append(chain)
 
-    dress_bazaar(roads, shops_real, put, off_road)
+    roofed.dress_bazaar(roads, shops_real, put, off_road)
+    roofed.wall_stalls(roads, inst, put, off_road)
 
     # --- fields: OSM polygons, then the green belt outside town -------------------------
     fields = []; free_u = prep(unary_union(solid + [b for b in blocked]).buffer(2))

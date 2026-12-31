@@ -77,6 +77,7 @@
     "M_Sign": { "layer": "Flat", "rough": 0.7, "kind": 1 },
     "M_Banner": { "layer": "Flat", "rough": 0.8, "kind": 2 },
     "M_Billboard": { "layer": "Flat", "rough": 0.7, "kind": 3 },
+    "M_Goods": { "layer": "Flat", "rough": 0.7, "kind": 26 },
     "M_Crop": { "layer": "Flat", "rough": 0.9 },
     "M_Foliage": { "layer": "Flat", "rough": 0.85, "kind": 12 }
   },

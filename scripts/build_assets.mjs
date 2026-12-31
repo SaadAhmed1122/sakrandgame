@@ -5,6 +5,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { packBlocks } from './blocks.mjs';
 
 const MODELS = 'game/assets/models/', TEX = 'game/assets/textures/', OUT = 'public/assets/';
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',') ?? ['tex', 'geo', 'city'];
@@ -40,7 +41,11 @@ async function buildTextures() {
     mkdirSync(dir, { recursive: true });
     for (const name of spec.layers) await buildLayer(name, size, dir);
   }
-  for (const [file, w] of [['sign_atlas', 4096], ['sign_atlas_low', 3072], ['sign_atlas_min', 2048], ['banner_atlas', 1024], ['billboard_atlas', 1024]]) await sharp(`${TEX}${file.replace(/_(low|min)$/, '')}.png`).resize({ width: w }).webp({ quality: 86 }).toFile(`${OUT}${file}.webp`);
+  for (const [file, w] of [['sign_atlas', 4096], ['sign_atlas_low', 3072], ['sign_atlas_min', 2048], ['banner_atlas', 1024], ['billboard_atlas', 1024], ['goods_atlas', 2048]]) await sharp(`${TEX}${file.replace(/_(low|min)$/, '')}.png`).resize({ width: w }).webp({ quality: 86 }).toFile(`${OUT}${file}.webp`);
+  // The same again in the packed form that graphics cards read directly; the .webp files stay for browsers that can read neither.
+  await Promise.all([['banner_atlas', 1024], ['billboard_atlas', 1024], ['goods_atlas', 2048]].map(async ([file, size]) => {
+    for (const [form, data] of Object.entries(await packBlocks(`${TEX}${file}.png`, size))) writeFileSync(`${OUT}${file}_${form}.bin`, data);
+  }));
   // Real clouds, see scripts/tools/make_sky.py.
   for (const [name, width] of [['sky', 2048], ['sky_low', 1280]]) await sharp(`${TEX}T_Sky.png`).removeAlpha().resize({ width }).webp({ lossless: true, effort: 6 }).toFile(`${OUT}${name}.webp`);
   const foliage = `${TEX}T_Foliage_albedo.png`;
