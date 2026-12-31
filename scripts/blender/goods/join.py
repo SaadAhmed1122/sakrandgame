@@ -29,4 +29,5 @@ def worn(path, front, seed):
 for i, n in enumerate(names):
     x, y = i % 4 * C, i // 4 * C
     sheet.paste(worn(folder / f"{n}_wall.png", False, i), (x, y)); sheet.paste(worn(folder / f"{n}_front.png", True, 50 + i), (x, y + WALL))
+sheet = sheet.resize((C * 2, C * 2), Image.LANCZOS)      # as large as the game uses it
 sheet.save(out); print("GOODS", out, sheet.size)
