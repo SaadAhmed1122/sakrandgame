@@ -84,9 +84,9 @@ function macroNoise(size: number): THREE.DataTexture {
   }
   let lo = Infinity, hi = -Infinity;
   for (const v of out) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-  const px = new Uint8Array(size * size * 4);
-  out.forEach((v, i) => { px.fill(Math.round(((v - lo) / (hi - lo)) * 255), i * 4, i * 4 + 4); });
-  const t = new THREE.DataTexture(px, size, size);
+  const px = new Uint8Array(size * size * 2); // the shaders read x and y only
+  out.forEach((v, i) => { px.fill(Math.round(((v - lo) / (hi - lo)) * 255), i * 2, i * 2 + 2); });
+  const t = new THREE.DataTexture(px, size, size, THREE.RGFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true; t.needsUpdate = true;
   return t;
