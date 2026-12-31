@@ -12,6 +12,7 @@ const FAMILY: Readonly<Record<VehicleId, Family | null>> = {
   chingchi: { idle: 'bike_idle', idleRate: [0.85, 1.7], run: 'bike_run', runRate: [0.8, 1.9], vol: 0.7, dull: 3400 },
   rickshaw: { idle: 'rickshaw_idle', idleRate: [1, 1.7], run: 'rickshaw_run', runRate: [0.7, 1.45], vol: 0.66, dull: 3600 },
   van: { ...CAR, idleRate: [0.94, 1.8] }, sedan: { ...CAR, idleRate: [1.06, 2], vol: 0.42 }, loader: { ...CAR, idleRate: [1.12, 2.1], runRate: [0.9, 1.9], vol: 0.54 },
+  hatchback: { ...CAR, idleRate: [1.1, 2.1], runRate: [0.9, 1.9], vol: 0.46 },
   truck: { idle: 'truck', idleRate: [1, 2.3], vol: 0.85, dull: 1500 }, bus: { idle: 'bus', idleRate: [1, 2.1], vol: 0.8, dull: 1500 },
   tractor_trolley: { idle: 'tractor', idleRate: [1, 2.2], vol: 0.9, dull: 2400 },
   police_pickup: { idle: 'truck', idleRate: [1.35, 2.7], vol: 0.55, dull: 2000 }, ambulance: { idle: 'truck', idleRate: [1.45, 2.8], vol: 0.5, dull: 1900 },

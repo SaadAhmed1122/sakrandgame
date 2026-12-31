@@ -8,9 +8,10 @@ How models, textures and interface art get from their source into the browser, w
 |---|---|---|
 | Model | Python scripts in `scripts/blender/<group>` run by Blender 5 | `game/assets/models/*.glb` |
 | Texture, sign | `scripts/tools/make_*.py` | `game/assets/textures/*.png` |
+| Young man of the story | `scripts/tools/make_young_skin.py`, then `node scripts/tools/make_young.mjs`; needs `CHAR_player.glb` and `CHAR_man_a.glb` | `T_SkinYoung_*.png`, `CHAR_player_young.glb` |
 | Clouds | `Blender -b --python scripts/tools/make_sky.py`; downloads to `build/skies` | `game/assets/textures/T_Sky.png` |
 | Photographed surface | `.venv/bin/python scripts/tools/make_scans.py [layer]`; downloads to `build/scans` | `game/assets/textures/T_<Layer>_*.png` |
-| Map | `scripts/data/compile_city.py` | `game/data/city.json` |
+| Map | `scripts/data/compile_city.py`, then `scripts/data/place_home.py` for the family home and `place_lane.py` for its lane | `game/data/city.json` |
 | Pack | `node scripts/build_assets.mjs [--only=tex,geo,city]` | `public/assets` |
 | Load | `src/render/assetPack.ts`, `textures.ts` | geometry and one texture array |
 
@@ -149,6 +150,20 @@ With recorded movement, blinking and speaking (D73) nothing measurable changed: 
 
 Runs of the same version differ by up to 5, so this means: no difference. The mouth followed the voice there with a correlation of 0.91.
 
+**Ground cover, road edges and night lights (D78)** against the version before, by turns on a computer, not on a phone (typical draw calls / triangles / graphics time):
+
+| | Before | With D78 |
+|---|---|---|
+| Low, walking in the bazaar | 118 / 202 k / 1.11 ms | 120 / 209 k / 1.14 ms |
+| Low, night | 102 / 161 k / 0.98 ms | 103 / 163 k / 1.03 ms |
+| Medium, walking in the bazaar | 193 / 332 k / 2.93 ms | 194 / 337 k / 2.87 ms |
+| Medium, night | 163 / 260 k / 3.00 ms | 162 / 264 k / 3.12 ms |
+| High, walking in the bazaar | 289 / 1,163 k / 6.43 ms | 290 / 1,179 k / 6.58 ms |
+| High, rain | 366 / 763 k / 11.36 ms | 368 / 797 k / 12.41 ms |
+| High, night after rain | 370 / 746 k / 10.19 ms | 371 / 779 k / 10.84 ms |
+
+Texture memory did not change. Low is now at the edge of its budget: whatever is added next must replace something.
+
 ### On a real phone
 
 One budget phone: vivo V2310, MediaTek MT6768, Mali-G52 MC2, 6 GB, Chrome 159, low level, over USB. Frames per second as played, with `PerformanceGuard` on:
@@ -181,6 +196,15 @@ The bottleneck was the processor preparing draw calls, not triangles or pixels.
 - Something that only throws a shadow goes on `SHADOW_LAYER`. Never add a second render pass for it.
 - No new material for a new object: add a layer to `src/render/materials.json`.
 - Free what you create. `node tests/e2e/leak.mjs` restarts the game 14 times and must show constant numbers.
+
+**D78 and D79 on the real budget phone** (vivo V2310, low level, sharpness fixed, no power cuts, against the published version by turns, average frames per second of three runs):
+
+| | Published | New |
+|---|---|---|
+| Bypass by day, 1.6 times as sharp as usual | 39.0 | 33.1 |
+| Market at night, walking | 50.7 | 48.9 |
+
+Bypass at night at normal sharpness, measured before the last saving in the ground shader: 59.1 published, 54.1 new. What cost most, in ms a frame: leaf cards of the new trees 5.1, near 0 after `thinTrees`. The ground is the most expensive surface, about 8 of 27 ms. The rest of the gap on the bypass is not explained yet.
 
 ## If something looks wrong
 

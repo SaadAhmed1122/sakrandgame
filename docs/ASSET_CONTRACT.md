@@ -57,7 +57,9 @@ Shops stand side by side at 4.0 m pitch, so side walls are flush and plain. Ther
 | `LANDMARK_CivilHospital` | 60 x 40 | `LANDMARK_BrickKiln` | 60 x 50 |
 | `LANDMARK_Mosque` (3 placed) | 28 x 26 | `LANDMARK_PoliceStation` | 26 x 22 |
 | `LANDMARK_TownCommitteeGate` | 14 x 8 | `LANDMARK_Garage` | 22 x 18 |
-| `LANDMARK_MallahHouse` | 16 x 14 | `LANDMARK_FamilyHouse` | 16 x 16 |
+| `LANDMARK_MallahHouse` | 16 x 14 | `LANDMARK_FamilyHouse` | 8 x 17 |
+| `LANDMARK_LaneNorth` | 42.5 x 8 | `LANDMARK_LaneSouth` | 63 x 7 |
+| `LANDMARK_LaneCorner` | 14 x 9 | | |
 | `LANDMARK_AlSafe` | 22 x 18 | `LANDMARK_GridStation` | 40 x 34 |
 | `LANDMARK_WhiteRose` | 26 x 24 | `LANDMARK_CricketGround` | 76 x 76 |
 
@@ -95,6 +97,7 @@ Chimneys carry empties `FX_Smoke_01`, `FX_Smoke_02` at the top (SugarMill, Brick
 | chingchi | 2.95 x 1.3 x 2.02 | 4,800 |
 | loader | 3.3 x 1.65 x 1.87 | 5,000 |
 | donkey_cart | 3.7 x 1.25 x 1.47 | 3,200 |
+| hatchback | 3.3 x 1.40 x 1.42 | 4,500 |
 
 **Characters by G**, `CHAR_<id>.glb` for every `Contracts.CHARACTER_IDS`
 

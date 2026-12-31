@@ -8,7 +8,7 @@ from meshkit import A, Mesh, lin
 from rig import w_trunk
 
 BASE_PARTS = {'M_Skin', 'M_Hair', 'M_ClothTrim'}        # folded into M_CharBase: all colour in `Col`
-MATERIALS = {'M_CharBase': ('#ffffff', .74, 0), 'M_Cloth': ('#ffffff', .88, 0), 'M_Ajrak': ('#ffffff', .85, 0)}
+MATERIALS = {'M_CharBase': ('#ffffff', .74, 0), 'M_Cloth': ('#ffffff', .88, 0), 'M_Ajrak': ('#ffffff', .85, 0), 'M_Topi': ('#ffffff', .85, 0)}
 
 
 def apron_field(p):

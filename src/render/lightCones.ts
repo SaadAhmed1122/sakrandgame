@@ -7,18 +7,19 @@ export function coneMaterial(env: EnvUniforms, lamp: boolean): THREE.ShaderMater
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     uniforms: { uNight: env.uNight, uWet: env.uWet, uHaze: env.uHaze, uPower: lamp ? env.uPower : { value: 1 }, uColor: { value: lamp ? new THREE.Color(1, 0.72, 0.4) : new THREE.Color(1, 0.92, 0.76) }, uStrength: { value: lamp ? 0.2 : 0.15 } },
     vertexShader: /* glsl */ `
-attribute float aHalo; varying vec2 vU; varying float vEdge, vFar; flat varying float vHalo;
+attribute float aHalo; ${lamp ? '' : 'attribute vec4 aInst; '}uniform float uWet; flat varying float vTail; varying vec2 vU; varying float vEdge, vFar; flat varying float vHalo;
 void main() {
-	vU = uv; vHalo = aHalo; mat4 mv = viewMatrix * instanceMatrix; vec4 p = mv * vec4(position, 1.);
-	if (aHalo > .5) { p.xy += (uv * 2. - 1.) * aHalo; vEdge = 1.; p.z += .3; }
+	vU = uv; vHalo = abs(aHalo); vTail = 0.; mat4 mv = viewMatrix * instanceMatrix; vec3 at = position;
+${lamp ? '' : '\tif (aHalo < 0.) { at.z -= aInst.x; vTail = 1. + aInst.y; } // red lamps at the back, brighter while braking\n'}	vec4 p = mv * vec4(at, 1.);
+	if (vHalo > .3) { p.xy += (uv * 2. - 1.) * vHalo; if (vTail > 0. && uv.y < .5) p.y -= uWet * .9; vEdge = 1.; p.z += .3; } // on a wet road the red light runs down in a streak
 	else vEdge = abs(dot(normalize(mat3(mv) * normal), normalize(-p.xyz)));
 	vFar = exp(p.z * .012) * smoothstep(1., 4., -p.z); gl_Position = projectionMatrix * p;
 }`,
     fragmentShader: /* glsl */ `
-varying vec2 vU; varying float vEdge, vFar; flat varying float vHalo; uniform float uNight, uWet, uHaze, uPower, uStrength; uniform vec3 uColor;
+varying vec2 vU; varying float vEdge, vFar; flat varying float vHalo, vTail; uniform float uNight, uWet, uHaze, uPower, uStrength; uniform vec3 uColor;
 void main() {
-	float a = vHalo > .5 ? pow(max(0., 1. - length(vU * 2. - 1.)), 2.6) * 3. : pow(vEdge, 1.6) * pow(vU.y, 1.7);
-	gl_FragColor = vec4(uColor * a * vFar * uStrength * (.55 + uWet * .7 + uHaze * .9) * uNight * uPower, 1.);
+	float a = vHalo > .3 ? pow(max(0., 1. - length(vU * 2. - 1.)), 2.6) * 3. : pow(vEdge, 1.6) * pow(vU.y, 1.7);
+	gl_FragColor = vec4((vTail > 0. ? vec3(1., .06, .03) * vTail * 1.6 : uColor) * a * vFar * uStrength * (.55 + uWet * .7 + uHaze * .9) * uNight * uPower, 1.);
 }`,
   });
 }
@@ -29,11 +30,11 @@ export const lampCone = (): THREE.BufferGeometry => withHalos(new THREE.Cylinder
 /** Two beams from the front of a vehicle, which looks along +Z. */
 export function headCone(): THREE.BufferGeometry {
   const one = (x: number): THREE.BufferGeometry => new THREE.CylinderGeometry(0.1, 1.15, 9, 12, 1, true).translate(0, -4.5, 0).rotateX(-Math.PI / 2 + 0.05).translate(x, 0, 0);
-  return withHalos(join([one(-0.5), one(0.5)]), [[-0.5, 0, 0.05], [0.5, 0, 0.05]], 0.55);
+  return withHalos(withHalos(join([one(-0.5), one(0.5)]), [[-0.5, 0, 0.05], [0.5, 0, 0.05]], 0.55), [[-0.62, 0.05, -0.05], [0.62, 0.05, -0.05]], -0.42);
 }
 
 function withHalos(g: THREE.BufferGeometry, at: [number, number, number][], size: number): THREE.BufferGeometry {
-  g.setAttribute('aHalo', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count), 1));
+  if (!g.getAttribute('aHalo')) g.setAttribute('aHalo', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count), 1));
   return join([g, ...at.map((p) => {
     const q = new THREE.PlaneGeometry(0, 0).translate(...p); q.setAttribute('aHalo', new THREE.BufferAttribute(new Float32Array(4).fill(size), 1)); return q;
   })]);

@@ -21,6 +21,9 @@ export const VERT_PARS = /* glsl */ `
 attribute vec4 aCol; attribute vec4 aMat; attribute vec4 aInst;
 varying vec3 vCol; flat varying vec4 vMat; varying vec2 vT; varying vec3 vW; flat varying vec3 vTint; flat varying vec4 vI;
 ${COMMON_UNIFORMS}
+#ifdef COVER
+uniform float uReach;
+#endif
 #ifdef ANIMATED
 attribute vec4 aJoint; attribute vec4 aWeight; attribute vec4 aAnim;
 varying vec3 vRest;
@@ -97,6 +100,19 @@ vCol = aCol.rgb * aCol.rgb * 2.;
 		transformed.x += sin(uTime * 1.7 + o.x * .6 + o.z * .4) * .014 * h * (.35 + uWind * 1.6);
 		transformed.z += cos(uTime * 1.3 + o.z * .7) * .01 * h * (.35 + uWind * 1.6);
 		vTint = mix(vec3(.8,.86,.78), vec3(1.14,1.05,.86), fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.23))) * 43758.5));
+	}
+	#endif
+	#ifdef COVER
+	{ // coverRenderer.ts: every instance holds a plant, a stone and a piece of litter; all but one shrink to a point
+		vec2 root = instanceMatrix[3].xz; float r = fract(sin(dot(root, vec2(39.3, 11.1))) * 43758.5);
+		int want = int(aInst.y + .5), part = int(aMat.w + .5); vMat.w = 0.;
+		if (want == 1) { vT.x -= .25; transformed.xz *= 1.1; transformed.y *= .72; }
+		else if (want == 0) { transformed.xz *= .8; transformed.y *= .85 + r * .5; }
+		if (part != max(0, want - 1)) transformed = vec3(0.);
+		transformed *= smoothstep(uReach, uReach * .72, distance(root, cameraPosition.xz));
+		if (part == 0) vTint *= want == 1 ? mix(vec3(1.1, 1.05, .9), vec3(1.5, 1.35, 1.), r) : mix(vec3(.8, .74, .62), vec3(1.02, .98, .88), r);
+		else if (part == 1) vTint = mix(vec3(.62, .5, .36), vec3(.95, .84, .68), r);
+		else vTint = r < .4 ? vec3(.82, .8, .74) : r < .6 ? vec3(.55, .42, .26) : r < .75 ? vec3(.12, .25, .5) : r < .9 ? vec3(.55, .1, .07) : vec3(.1, .34, .16);
 	}
 	#endif
 	if (kind == 2) transformed.z += sin(uTime * 2.3 + position.x * 1.4 + aInst.x) * .12 * (.3 + uWind);
@@ -184,6 +200,14 @@ if (kKind == 14 || kKind == 15) {
 #ifdef ANIMATED
 if (kKind >= 17) { // photographed skin and draped cloth: everything is in the picture
 	kSkinny = kKind == 17 ? 1. : 0.; kHair = kKind == 18 ? 1. : 0.;
+	if (kKind > 19) { // worn cloth: folds that hang from the shoulders, dyes that sun and washing have dulled, dust of the street at the hem
+		float hang = smoothstep(1.5, .6, vRest.y);
+		float fold = texture2D(tMacro, vec2(vRest.x * 3.1 + vRest.z * 2.3, vRest.y * .42)).r * .6 + texture2D(tMacro, vec2(vRest.x * 6.7 - vRest.z * 5.3, vRest.y * 1.1 + .4)).r * .4;
+		kFold = fold * .8;
+		alb *= mix(1., .58 + .8 * smoothstep(.28, .72, fold), .3 + .45 * hang);
+		alb = mix(vec3(dot(alb, vec3(.3, .59, .11))), alb, .8) * .95;
+		alb = mix(alb, vec3(.36, .27, .17), smoothstep(.75, .05, vRest.y + fold * .25) * .34);
+	}
 } else if (kKind == 11 || vMat.x > .5) {
 	// Folds hang down, closer together and deeper towards the hem.
 	float hang = smoothstep(1.45, .5, vRest.y);
@@ -199,6 +223,11 @@ if (kKind >= 17) { // photographed skin and draped cloth: everything is in the p
 	float trim = (1. - kHair) * (1. - kSkinny) * smoothstep(1.46, 1.4, vRest.y) * smoothstep(.12, .3, vRest.y); // waistcoats and trousers: a few soft creases
 	float crease = texture2D(tMacro, vec2(vRest.x * 1.7 + vRest.z * 1.3, vRest.y * .8)).r;
 	alb *= mix(1., .74 + .5 * crease, trim); kFold += crease * trim * .8;
+	float wrap = (1. - kHair) * (1. - kSkinny) * smoothstep(1.2, 1.4, vRest.y); // scarves, turbans and caps: soft folds, washed colours
+	if (wrap > 0.) {
+		float turn = texture2D(tMacro, vec2(vRest.x * 4.3 + vRest.z * 3.1, vRest.y * 2.7 - vRest.x * 1.9)).r;
+		alb = mix(alb, mix(vec3(dot(alb, vec3(.3, .59, .11))), alb, .76) * (.55 + .6 * smoothstep(.25, .75, turn)), wrap); kFold += turn * wrap * .7;
+	}
 	alb *= mix(vec3(1.), mix(vec3(.9, .86, .84), vec3(1.07, 1.05, 1.04), texture2D(tMacro, vRest.xy * 5. + vRest.z).r), kSkinny);
 }
 #endif
@@ -212,7 +241,14 @@ else if (kKind == 5) kGlow = (flags & 1) != 0 ? vec3(3.4, 3.1, 2.6) : vec3(0.);
 else if (kKind == 6) kGlow = vec3(1., .05, .02) * ((flags & 2) != 0 ? 2.6 : (flags & 1) != 0 ? .8 : 0.);
 else if (kKind == 7) kGlow = (flags & 4) != 0 && fract(uTime * 2.2) < .5 ? vec3(5., .1, .05) : vec3(0.);
 else if (kKind == 8) kGlow = (flags & 4) != 0 && fract(uTime * 2.2) >= .5 ? vec3(.1, .5, 5.) : vec3(0.);
+#ifdef ANIMATED // vI.w: light of lamps and shops on this person, see lightOn in nightLights.ts
+kGlow += alb * vec3(1., .74, .46) * vI.w * uNight * uPower * mix(.3, .62, smoothstep(.2, 1.7, vRest.y));
+#endif
 #ifdef LITFRONT
+if (kKind == 9) { // a lamp is on behind the windows of some floors; curtains and furniture make it uneven
+	float home = fract(sin(vI.x * 91.7 + floor(vW.y / 3.) * 37.3) * 4375.85);
+	kGlow += step(home, .3 + vI.w * .4) * (fract(home * 57.) < .3 ? vec3(.3, .36, .38) : vec3(.62, .32, .11)) * (.25 + 1.1 * macro) * uNight * uPower;
+}
 // Bulbs and tube lights under the awnings: warm fill on street fronts after dark.
 kGlow += alb * vec3(1., .72, .42) * vI.w * uNight * uPower * smoothstep(5., .5, vW.y) * (.45 + .75 * macro);
 #endif
@@ -284,104 +320,5 @@ outgoingLight += uSkyHorizon * .012; // what rough surfaces throw back from the 
 	outgoingLight += sky * (base + (1. - base) * f) * gloss * (1. - kDust);
 }
 #endif
-#include <opaque_fragment>
-`;
-
-export const GROUND_VERT_BEGIN = /* glsl */ `
-vec3 transformed = vec3(position);
-vMat = aMat; vT = uv; vCol = aCol.rgb * aCol.rgb * 2.; vW = (modelMatrix * vec4(position, 1.)).xyz;
-`;
-/** Layers lie 1 to 4 cm apart, too little for the depth buffer far away, so each order is pulled towards the camera. */
-export const GROUND_VERT_PROJECT = /* glsl */ `
-#include <project_vertex>
-gl_Position.z -= aCol.a * 16. * .00002 * gl_Position.w;
-`;
-export const GROUND_VERT_PARS = /* glsl */ `
-attribute vec4 aCol; attribute vec4 aMat;
-varying vec3 vCol; flat varying vec4 vMat; varying vec2 vT; varying vec3 vW;
-${COMMON_UNIFORMS}
-`;
-export const GROUND_FRAG_PARS = /* glsl */ `
-precision highp sampler2DArray;
-varying vec3 vCol; flat varying vec4 vMat; varying vec2 vT; varying vec3 vW;
-${COMMON_UNIFORMS}
-uniform sampler2DArray tAlb; uniform sampler2D tMacro; uniform float uDirt;
-${SKY_PHOTO}
-#ifdef MIRROR
-uniform sampler2D tMirror; uniform float uMirror; uniform vec2 uScreen;
-#endif
-#ifdef DETAIL
-uniform sampler2DArray tDet;
-#endif
-int kKind; float kRough; vec2 kN;
-vec3 perturb(vec3 n, vec3 viewPos, vec2 uv, vec2 d) {
-	vec3 q0 = dFdx(viewPos), q1 = dFdy(viewPos); vec2 s0 = dFdx(uv), s1 = dFdy(uv);
-	vec3 a = cross(q1, n), b = cross(n, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y;
-	float m = max(dot(T, T), dot(B, B)); float k = m == 0. ? 0. : inversesqrt(m);
-	return normalize(n + (T * d.x + B * d.y) * k);
-}
-`;
-export const GROUND_FRAG_ALBEDO = /* glsl */ `
-kKind = int(vMat.y + .5); kN = vec2(0.); kRough = 1.;
-vec2 p = vW.xz; float dist = length(vViewPosition);
-#ifdef DETAIL
-float m1 = texture2D(tMacro, p * .0042).r, m2 = texture2D(tMacro, p * .021 + .5).r, m3 = texture2D(tMacro, p * .0291).r * .5 + texture2D(tMacro, vec2(p.y * .8 - p.x * .6, p.x * .8 + p.y * .6) * .0173).r * .3 + texture2D(tMacro, vec2(p.x * .28 + p.y * .96, p.y * .28 - p.x * .96) * .127).r * .2;
-vec3 dirt = texture(tAlb, vec3(p * .37, uDirt)).rgb, dirtFar = mix(texture(tAlb, vec3(p * .061 + .3, uDirt)).rgb, texture(tAlb, vec3(vec2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8) * .0233, uDirt)).rgb, smoothstep(.35, .65, m2));
-#else
-float m1 = texture2D(tMacro, p * .0042).r, m2 = texture2D(tMacro, p * .021 + .5).r, m3 = texture2D(tMacro, p * .0373).r * .7 + m2 * .3;
-vec3 dirt = texture(tAlb, vec3(p * .37, uDirt)).rgb, dirtFar = texture(tAlb, vec3(p * .061 + .3, uDirt)).rgb;
-#endif
-dirtFar = mix(dirtFar, vec3(.47, .35, .2), smoothstep(60., 320., dist) * .55);
-dirt = mix(dirt, dirtFar, .35 + .45 * smoothstep(20., 120., dist)) * mix(.66, 1.14, m1) * mix(vec3(.8, .79, .76), vec3(1.06), smoothstep(.3, .62, m2 * .6 + m3 * .4)); // trodden and washed-out places
-vec3 surf = texture(tAlb, vec3(vT, vMat.x)).rgb;
-#ifdef DETAIL
-vec3 det = texture(tDet, vec3(vT, vMat.x)).xyz, detD = texture(tDet, vec3(p * .37, uDirt)).xyz;
-#else
-vec3 det = vec3(.5, .5, .85), detD = vec3(.5, .5, .97);
-#endif
-vec3 alb; float puddle = 0.;
-if (kKind == 20) {
-	float grass = smoothstep(.5, .74, m2 * .6 + (1. - m1) * .45);
-	alb = mix(dirt, dirt * vec3(.6, .72, .4), grass * .6);
-	kN = (detD.xy * 2. - 1.) * mix(1., .1, smoothstep(10., 70., dist)); kRough = .97;
-	puddle = uWet * smoothstep(.62, .74, 1. - m2);
-} else if (kKind == 21) {
-	float fine = texture2D(tMacro, p * .9).r, edge = clamp(vCol.r + (m3 - .5) * .9 + (fine - .5) * .35, 0., 1.);
-	float k = smoothstep(.3, .62, edge) * (1. - vMat.w / 255. * smoothstep(.52, .74, m3 + (fine - .5) * .25));
-	surf *= mix(.78, 1.2, m1);
-	alb = mix(dirt * mix(.85, 1.1, m3), surf, k);
-	kN = mix(detD.xy * 2. - 1., det.xy * 2. - 1., k) * mix(1., .1, smoothstep(12., 60., dist)); kRough = mix(.96, det.z, k);
-	puddle = uWet * smoothstep(.52, .62, m3);
-} else if (kKind == 22) {
-	alb = mix(vec3(.028, .024, .01), vec3(.06, .054, .022), texture2D(tMacro, p * .03 + uTime * .004).r);
-	kN = (texture2D(tMacro, p * .22 + vec2(uTime * .05, 0.)).xy + texture2D(tMacro, p.yx * .17 - vec2(0., uTime * .04)).xy - 1.) * .16; kRough = .08;
-} else {
-	alb = surf * vCol * mix(.8, 1.15, m1); kN = (det.xy * 2. - 1.) * smoothstep(60., 10., dist); kRough = det.z;
-}
-float film = kKind == 20 ? puddle : kKind == 22 ? 0. : uWet * mix(.5, 1., puddle); // water on the ground: a thin film on roads, more where it collects
-kRough = mix(mix(kRough, .32, film * .8), .06, puddle); kN *= 1. - max(puddle, film * .6);
-diffuseColor.rgb = alb * (1. - (kKind == 22 ? 0. : uWet * .45));
-`;
-export const GROUND_FRAG_NORMAL = /* glsl */ `
-normal = perturb(normal, -vViewPosition, vW.xz, vec2(kN.x, kN.y));
-`;
-export const GROUND_FRAG_OUT = /* glsl */ `
-{
-	vec3 V = normalize(vViewPosition), R = reflect(-V, normal);
-	float f = pow(1. - max(dot(normal, V), 0.), 5.), g = 1. - kRough;
-	vec3 r = inverseTransformDirection(R, viewMatrix); r.y = max(r.y, 0.);
-	vec3 sky = uWet > .02 || kKind == 22 ? skySeen(r) : mix(uSkyHorizon, uSkyTop, smoothstep(0., .7, r.y));
-#ifdef MIRROR
-	if (uMirror > 0. && film > .01) {
-		vec2 at = gl_FragCoord.xy / uScreen; at.x = 1. - at.x;
-		float drop = texture2D(tMacro, p * 1.9 + vec2(uTime * .13, 0.)).r - texture2D(tMacro, p.yx * 1.7 - vec2(0., uTime * .11)).r;
-		at += (kN * .05 + drop * vec2(.012, .02) * (1. - puddle * .6)) * uMirror;
-		vec4 m = texture2D(tMirror, clamp(at, .002, .998));
-		outgoingLight = mix(outgoingLight, mix(sky, m.rgb, m.a), film * uMirror * (.26 + .7 * f));
-		sky *= 1. - film * uMirror;
-	}
-#endif
-	outgoingLight += sky * (.03 + .9 * f) * g * g;
-}
 #include <opaque_fragment>
 `;

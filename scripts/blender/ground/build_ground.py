@@ -2,7 +2,7 @@
 
 Run: Blender -b --python scripts/blender/ground/build_ground.py
 Materials (textures are assigned by name in Godot; UV unit = 1 m):
- M_Dirt M_FieldSoil M_RoadAsphalt M_RoadBrick M_RoadDirt M_Paint M_Water M_Concrete M_Ballast M_Rail M_Pavement
+ M_Dirt M_FieldSoil M_RoadAsphalt M_RoadBrick M_RoadDirt M_Paint M_Water M_Concrete M_Ballast M_Rail M_Pavement M_Kerb
 Road vertex colour red: 1 at the centre, 0 at the frayed edge (shader blends to dust there).
 """
 import bpy, json, math, sys
@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from clean_save import save_blend  # noqa: E402
 R = Path(__file__).resolve().parents[3]; D = json.loads((R / "game/data/city.json").read_text())
 TILE = 1024.0
-COL = dict(M_Dirt=(.68,.56,.38), M_FieldSoil=(.42,.31,.2), M_RoadAsphalt=(.16,.16,.16), M_RoadBrick=(.5,.4,.3), M_RoadDirt=(.62,.5,.34), M_Paint=(.9,.88,.8), M_Water=(.2,.33,.3), M_Concrete=(.55,.52,.47), M_Ballast=(.35,.31,.27), M_Rail=(.3,.2,.15), M_Pavement=(.55,.45,.36))
+COL = dict(M_Dirt=(.68,.56,.38), M_FieldSoil=(.42,.31,.2), M_RoadAsphalt=(.16,.16,.16), M_RoadBrick=(.5,.4,.3), M_RoadDirt=(.62,.5,.34), M_Paint=(.9,.88,.8), M_Water=(.2,.33,.3), M_Concrete=(.55,.52,.47), M_Ballast=(.35,.31,.27), M_Rail=(.3,.2,.15), M_Pavement=(.55,.45,.36), M_Kerb=(.6,.5,.2))
 buf = defaultdict(lambda: ([], [], [], []))   # (tile, mat) -> verts, faces, uvs, colours
 
 
@@ -37,8 +37,8 @@ def normals(P):
     return out
 
 
-def ribbon(mat, P, offs, z, edge=None, uvlen=True):
-    """Strip through P. offs: lateral offsets, left positive, descending; edge: red value per offset."""
+def ribbon(mat, P, offs, z, edge=None, uvlen=True, paved=None):
+    """Strip through P. offs: lateral offsets, left positive, descending; edge: red value per offset. paved(x, y): another asphalt road is there, so nothing frays."""
     N = normals(P); s = 0.0
     rows = []
     for i, p in enumerate(P):
@@ -47,7 +47,52 @@ def ribbon(mat, P, offs, z, edge=None, uvlen=True):
     for (s0, a), (s1, b) in zip(rows, rows[1:]):
         for k in range(len(offs) - 1):
             e = edge or [1] * len(offs)
-            quad(mat, [a[k], a[k + 1], b[k + 1], b[k]], [(offs[k], s0), (offs[k + 1], s0), (offs[k + 1], s1), (offs[k], s1)], (e[k], e[k + 1], e[k + 1], e[k]))
+            c = [v or (1 if paved and paved(q[0], q[1]) else 0) for v, q in ((e[k], a[k]), (e[k + 1], a[k + 1]), (e[k + 1], b[k + 1]), (e[k], b[k]))]
+            quad(mat, [a[k], a[k + 1], b[k + 1], b[k]], [(offs[k], s0), (offs[k + 1], s0), (offs[k + 1], s1), (offs[k], s1)], c)
+
+
+def split(P, step):
+    """The same line with points at most `step` metres apart."""
+    out = [P[0]]
+    for a, b in zip(P, P[1:]):
+        n = max(1, math.ceil(math.dist(a[:2], b[:2]) / step)); out += [[a[k] + (b[k] - a[k]) * i / n for k in range(3)] for i in range(1, n + 1)]
+    return out
+
+
+def kerb(P, off, z, clear, w=.24, high=.17):
+    """Raised kerb at `off` with gaps where clear(x, y) says no. The shader paints the black and yellow blocks along v."""
+    fine = split(P, 4); N = normals(fine); run, s = [], 0.0
+    def flush():
+        if len(run) > 2:
+            keep = [q for i, q in enumerate(run) if i in (0, len(run) - 1) or q[2]]             # straight stretches need no points in between
+            for (a, n, _, sa), (b, m, _, sb) in zip(keep, keep[1:]):
+                at = lambda p, k, o, h: (p[0] + k[0] * o, p[1] + k[1] * o, p[2] + h)
+                for (o0, h0), (o1, h1) in (((off + w / 2, 0), (off + w / 2, z + high)), ((off + w / 2, z + high), (off - w / 2, z + high)), ((off - w / 2, z + high), (off - w / 2, 0))):
+                    quad("M_Kerb", [at(a, n, o0, h0), at(a, n, o1, h1), at(b, m, o1, h1), at(b, m, o0, h0)], [(o0 + h0, sa), (o1 + h1, sa), (o1 + h1, sb), (o0 + h0, sb)])
+        run.clear()
+    corners = {tuple(p) for p in P}
+    for i, (p, n) in enumerate(zip(fine, N)):
+        if i: s += math.dist(fine[i - 1][:2], p[:2])
+        if clear(p[0] + n[0] * off, p[1] + n[1] * off): run.append((p, n, tuple(p) in corners, s))
+        else: flush()
+    flush()
+
+
+def road_near(only=None, pad=-.2):
+    """paved(x, y, me): is the point on another road than `me`? only: surface; pad: metres added to each side."""
+    grid = defaultdict(list)
+    for r in D["roads"]:
+        if only and r["surface"] != only: continue
+        for a, b in zip(r["pts"], r["pts"][1:]):
+            for i in range(int(min(a[0], b[0]) // 60) - 1, int(max(a[0], b[0]) // 60) + 2):
+                for j in range(int(min(a[1], b[1]) // 60) - 1, int(max(a[1], b[1]) // 60) + 2): grid[i, j].append((a, b, r["width"] / 2 + pad, r))
+    def paved(x, y, me):
+        for a, b, w, r in grid[int(x // 60), int(y // 60)]:
+            if r is me: continue
+            dx, dy = b[0] - a[0], b[1] - a[1]; t = max(0, min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
+            if math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < w: return True
+        return False
+    return paved
 
 
 def dashes(P, off, z, w=.14, on=3.0, gap=5.0, skip=8.0):
@@ -75,18 +120,28 @@ def main():
     for f in D["fields"]:
         if f["crop"] != "forest": quad("M_FieldSoil", [(p[0], p[1], .012) for p in f["poly"]] if area(f["poly"]) > 0 else [(p[0], p[1], .012) for p in reversed(f["poly"])])
     Z = dict(track=.014, service=.016, residential=.018, living_street=.019, unclassified=.017, tertiary=.030, secondary=.034, primary=.038, primary_link=.036, trunk=.042, trunk_link=.040)
-    deg = defaultdict(list)
+    deg = defaultdict(list); paved = road_near("asphalt"); crossed = road_near(pad=1.6); lane = road_near("asphalt", .25)
     for r in D["roads"]:
         P, w, c = r["pts"], r["width"], r["cls"]; h = w / 2; z = Z[c]; asp = r["surface"] == "asphalt"
         if len(P) < 2: continue
         mat = "M_RoadAsphalt" if asp else "M_RoadBrick" if r["surface"] == "brick" else "M_RoadDirt"
         e = .9 if asp else .5
-        ribbon(mat, P, [h + e, h - .3, 0, -h + .3, -h - e], z, [0, 1, 1, 1, 0])
+        offs, mine = [h + e, h - .3, 0, -h + .3, -h - e], lambda x, y, r=r: paved(x, y, r)
+        fine = split(P, 6) if asp else P
+        near = [tuple(mine(p[0] + n[0] * o, p[1] + n[1] * o) for o in (offs[0], offs[-1])) for p, n in zip(fine, normals(fine))] if asp else []
+        beside = any(map(any, near)); corners = {tuple(p) for p in P}
+        if beside:                                                                   # extra points only where a crossing begins or ends
+            P = [p for i, p in enumerate(fine) if tuple(p) in corners or near[i] != near[i - 1] or near[i] != near[i + 1]]
+        ribbon(mat, P, offs, z, [0, 1, 1, 1, 0], paved=mine if beside else None)
         for p in P: deg[(p[0], p[1])].append((h, z, mat, p[2]))
         raised = any(p[2] > .15 for p in P)
-        if asp and not raised and c in ("tertiary", "secondary", "primary") and all(math.hypot(p[0], p[1] - 100) < 1100 for p in P):
+        town = asp and not raised and all(math.hypot(p[0], p[1] - 100) < 1100 for p in P)
+        if town and c in ("tertiary", "secondary", "primary"):
             for sg in (1, -1):
                 o = [h + 2.5, h + .75] if sg > 0 else [-h - .75, -h - 2.5]; ribbon("M_Pavement", P, o, .02, [0, 1] if sg > 0 else [1, 0])
+        if c == "trunk" and not raised: kerb(P, -h - .3, z, lambda x, y, r=r: not lane(x, y, r))                       # the strip between the carriageways
+        if town and c in ("secondary", "primary"):
+            for sg in (1, -1): kerb(P, sg * (h + .55), z, lambda x, y, r=r: not crossed(x, y, r))
         if c in ("trunk", "trunk_link", "primary"):
             for o in (h - .45, -h + .45): ribbon("M_Paint", P, [o + .07, o - .07], z + .012)
         if c == "trunk": dashes(P, 1.75, z + .012); dashes(P, -1.75, z + .012)

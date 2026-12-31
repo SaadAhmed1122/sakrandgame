@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 OUT = Path(__file__).resolve().parents[2] / 'game/assets/textures'
-N, C, SS = 1024, 256, 3
+N, C, SS = 1024, 256, 4
 CELLS = {  # name: (column, row from the top, columns, rows)
     'neem': (0, 0, 1, 1), 'acacia': (1, 0, 1, 1), 'shrub': (2, 0, 1, 1), 'drygrass': (3, 0, 1, 1),
     'palm': (0, 1, 1, 2), 'banana': (1, 1, 1, 2), 'sugarcane': (2, 1, 1, 2), 'wheat': (3, 1, 1, 1), 'cotton': (3, 2, 1, 1)}
@@ -67,57 +67,59 @@ def jit(rng, base, amt=.16):
 def neem(c):
     """Pinnate sprays: curved serrated leaflets on arching stalks."""
     rng = c.rng
-    for lay in range(2):
-        for k in range(8):
-            ang = math.radians([100, 60, 140, 25, 160, 80, 120, 45][k] + rng.uniform(-10, 10)) if lay else math.radians(rng.uniform(10, 170))
+    for lay in range(3):
+        for k in range(11):
+            ang = math.radians(8 + 164 * ((k * 4 % 11) + .5) / 11 + rng.uniform(-9, 9))
             x, y = .5 + rng.uniform(-.08, .08), .12 + rng.uniform(0, .20)
             L = rng.uniform(.46, .66) * (1 - .48 * abs(math.cos(ang)))
             bend = rng.uniform(-.7, .7) - math.cos(ang) * .8
-            base = (74, 108, 38) if lay else (44, 72, 26)
+            base = [(36, 58, 24), (60, 90, 34), (88, 118, 46)][lay]
             pts = []
             a = ang
-            for i in range(9):
+            for i in range(14):
                 pts.append((x, y))
-                x += math.cos(a) * L / 8
-                y += math.sin(a) * L / 8
-                a += bend / 8
-            c.line(pts, .008, (96, 92, 52))
-            for i in range(1, 9):
+                x += math.cos(a) * L / 13
+                y += math.sin(a) * L / 13
+                a += bend / 13
+            c.line(pts, .005, (96, 92, 52))
+            for i in range(1, 14):
                 a = math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0])
                 for s in (1, -1):
-                    c.leaf(pts[i], a + s * rng.uniform(.75, 1.05), .135 * (1.1 - .05 * i), .021, jit(rng, base), -s * .55, rib=lay == 1)
-            c.leaf(pts[-1], a, .14, .02, jit(rng, base))
+                    c.leaf(pts[i], a + s * rng.uniform(.65, 1.15), .112 * (1.12 - .04 * i) * rng.uniform(.85, 1.12), .0115, jit(rng, base, .2), -s * rng.uniform(.3, .9), rib=False)
+            c.leaf(pts[-1], a, .10, .011, jit(rng, base), rib=False)
 
 
 def acacia(c):
     """Bipinnate feathers: fine leaflets, airy."""
     rng = c.rng
     for lay in range(2):
-        for k in range(15):
+        for k in range(21):
             ang = math.radians(rng.uniform(5, 175))
             x, y = .5 + rng.uniform(-.15, .15), .10 + rng.uniform(0, .35)
             L = rng.uniform(.34, .52)
             base = (106, 122, 58) if lay else (70, 86, 40)
             tip = (x + math.cos(ang) * L, y + math.sin(ang) * L)
             c.line([(x, y), tip], .008, (108, 92, 66))
-            for i in range(1, 14):
-                q = (x + math.cos(ang) * L * i / 13, y + math.sin(ang) * L * i / 13)
+            for i in range(1, 21):
+                q = (x + math.cos(ang) * L * i / 20, y + math.sin(ang) * L * i / 20)
                 for s in (1, -1):
                     a2 = ang + s * 1.05
-                    m = .085 * (1.15 - .05 * i)
-                    c.line([q, (q[0] + math.cos(a2) * m, q[1] + math.sin(a2) * m)], .0145, jit(rng, base, .22))
+                    m = .074 * (1.15 - .033 * i)
+                    c.line([q, (q[0] + math.cos(a2) * m, q[1] + math.sin(a2) * m)], .0085, jit(rng, base, .24))
 
 
 def shrub(c):
     rng = c.rng
     for lay in range(3):
-        for k in range(26):
+        for k in range(44):
             a = rng.uniform(0, 2 * math.pi)
-            r = rng.uniform(0, .33)
+            r = .37 * math.sqrt(rng.uniform(0, 1))
             p = (.5 + r * math.cos(a), .46 + r * math.sin(a) * 1.05)
-            c.line([(.5, .02), p], .006, (92, 78, 54))
-            for _ in range(3):
-                c.leaf(p, rng.uniform(0, 6.28), rng.uniform(.10, .16), .030, jit(rng, [(52, 66, 34), (86, 100, 52), (122, 128, 74)][lay]))
+            if k % 5 == 0:
+                c.line([(.5, .02), (.5 + (p[0] - .5) * .35, p[1] * .55), p], .005, (92, 78, 54))
+            for _ in range(9):
+                q = p + rng.normal(0, .035, 2)
+                c.leaf(q, rng.uniform(0, 6.28), rng.uniform(.05, .09), .0145, jit(rng, [(48, 62, 32), (80, 96, 48), (112, 122, 66)][lay], .2), rng.uniform(-.8, .8), rib=False)
 
 
 def drygrass(c):

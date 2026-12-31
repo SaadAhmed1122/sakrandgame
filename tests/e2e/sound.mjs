@@ -48,7 +48,7 @@ try {
   const before = await song(); if (touch) await page.locator('.radio').tap(); else await page.keyboard.press('n'); await wait(1200); check('next song', (await song()) !== before, `${before} -> ${await song()}`);
   // Engines, hooves, steps, horns and the sounds of the town.
   await page.evaluate(() => { window.game.sim.world.player.driving.radio = 0; });
-  for (const type of ['motorbike', 'chingchi', 'rickshaw', 'sedan', 'loader', 'truck', 'bus', 'tractor_trolley', 'donkey_cart']) {
+  for (const type of ['motorbike', 'chingchi', 'rickshaw', 'sedan', 'hatchback', 'loader', 'truck', 'bus', 'tractor_trolley', 'donkey_cart']) {
     await page.evaluate((type) => { const g = window.game.sim.world, p = g.player.pos, n = g.roads.nearestOnRoad(p.x, p.z, 0); g.player.driving.leaveNow(); for (const v of [...g.vehicles.list]) g.vehicles.remove(v); g.player.driving.takeSeat(g.vehicles.spawn(type, n.x, n.y, n.z, n.yaw, 'owned')); }, type);
     await page.keyboard.down('w'); await wait(900); await heard(`${type} under way`, 'sfx', 2500); await page.keyboard.up('w');
   }

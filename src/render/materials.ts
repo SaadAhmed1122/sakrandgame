@@ -3,6 +3,9 @@ import type { Quality } from '../core/contracts';
 import { QUALITY } from '../data/quality';
 import spec from './materials.json';
 import { mirrorUniforms } from './mirror';
+import * as G from './groundShader';
+import * as L from './leafShader';
+import { NEAR_LIGHTS } from './nightLights';
 import * as S from './shaders';
 import type { TextureSet } from './textures';
 
@@ -11,8 +14,10 @@ export interface EnvUniforms {
   uSkyTop: THREE.IUniform<THREE.Color>; uSkyHorizon: THREE.IUniform<THREE.Color>;
   /** Photographed clouds, see scripts/tools/make_sky.py; how closed the sky is, how far the clouds have drifted, and how thick the air is. */
   tSky: THREE.IUniform<THREE.Texture | null>; uCloud: THREE.IUniform<number>; uDrift: THREE.IUniform<number>; uHaze: THREE.IUniform<number>;
+  /** The nearest lights after dark, see nightLights.ts: x, z, radius, power. */
+  uLights: THREE.IUniform<THREE.Vector4[]>;
 }
-export type UberFlag = 'FOLIAGE' | 'VEHICLE' | 'LITFRONT' | 'ANIMATED' | 'INSIDE' | 'STRANDS';
+export type UberFlag = 'FOLIAGE' | 'VEHICLE' | 'LITFRONT' | 'ANIMATED' | 'INSIDE' | 'STRANDS' | 'COVER';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 
 /** Builds the few shared materials. Every world object uses one of them, so draw state rarely changes. */
@@ -21,6 +26,7 @@ export class Materials {
     uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 0.3 }, uPower: { value: 1 },
     uSkyTop: { value: new THREE.Color(0.2, 0.42, 0.75) }, uSkyHorizon: { value: new THREE.Color(0.75, 0.7, 0.6) },
     tSky: { value: null }, uCloud: { value: 0.3 }, uDrift: { value: 0 }, uHaze: { value: 0 },
+    uLights: { value: Array.from({ length: NEAR_LIGHTS }, () => new THREE.Vector4(0, 0, 1, 0)) },
   };
   readonly mirror = mirrorUniforms();
   private readonly made: THREE.Material[] = [];
@@ -46,13 +52,25 @@ export class Materials {
     return mat;
   }
 
+  /** Trees and shrubs: phones get a material of their own, see leafShader.ts. */
+  leaves(): THREE.Material {
+    if (this.quality !== 'low') return this.uber(['FOLIAGE']);
+    const mat = new THREE.ShaderMaterial({
+      name: 'leaves', vertexShader: L.LEAF_VERT, fragmentShader: L.LEAF_FRAG, defines: { FOLIAGE: '' }, lights: true, fog: true, side: THREE.DoubleSide, alphaToCoverage: true,
+      uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
+    });
+    Object.assign(mat.uniforms, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), this.env, { tLeaf: { value: this.tex.foliage } });
+    this.made.push(mat);
+    return mat;
+  }
+
   ground(): THREE.Material {
     const mat = this.create();
     mat.defines = { ...mat.defines, ...this.tier(), ...(QUALITY[this.quality].screen.mirror > 0 ? { MIRROR: '' } : {}) };
     this.patch(mat, 'ground', (s) => {
       Object.assign(s.uniforms, this.env, this.mirror, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, uDirt: { value: spec.layers.indexOf('Dirt') } });
-      s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.GROUND_VERT_PARS}`, '#include <begin_vertex>': S.GROUND_VERT_BEGIN, '#include <project_vertex>': S.GROUND_VERT_PROJECT });
-      s.fragmentShader = this.fragment(s.fragmentShader, S.GROUND_FRAG_PARS, S.GROUND_FRAG_ALBEDO, S.GROUND_FRAG_NORMAL, S.GROUND_FRAG_OUT);
+      s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${G.GROUND_VERT_PARS}`, '#include <begin_vertex>': G.GROUND_VERT_BEGIN, '#include <project_vertex>': G.GROUND_VERT_PROJECT });
+      s.fragmentShader = this.fragment(s.fragmentShader, G.GROUND_FRAG_PARS, G.GROUND_FRAG_ALBEDO, G.GROUND_FRAG_NORMAL, G.GROUND_FRAG_OUT);
     });
     return mat;
   }

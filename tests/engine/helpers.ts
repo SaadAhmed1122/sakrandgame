@@ -9,7 +9,7 @@ export function fakeCity(height: (x: number, z: number, yHint?: number) => numbe
   return {
     get json(): CityJson { return unused(); },
     place: (): PlaceData => unused(), placePosition: unused, placeYaw: unused, placeRoadside: unused, placeName: unused,
-    districtAt: unused, isWater: unused, surfaceAt: unused, groundHeight: height,
+    districtAt: unused, roadEdge: () => Infinity, isWater: unused, surfaceAt: unused, groundHeight: height,
   };
 }
 

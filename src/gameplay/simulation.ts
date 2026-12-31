@@ -26,7 +26,8 @@ import { Vehicles } from './vehicles';
 import { Wanted } from './wanted';
 import { World } from './world';
 
-const START = 'bus_stop';
+/** The game begins in the lane before the family home, looking at its gate. */
+const START = 'safehouse';
 
 /** The whole game without a screen: input in, view and events out. */
 export class Simulation implements SimulationApi {
@@ -65,7 +66,7 @@ export class Simulation implements SimulationApi {
     this.collisions = new VehicleCollisions(w);
     this.hud = new Hud(w);
     const at = w.places.stand(START);
-    w.player.teleport(at.x, at.z, w.city.placeYaw(START), at.y);
+    w.player.teleport(at.x, at.z, w.city.placeYaw(START) + Math.PI, at.y);
     w.input.camYaw = w.player.pos.yaw;
     this.populate();
     this.view = { player: w.player.view, vehicles: w.vehicles.view, npcs: w.people.view, loose: w.life.loose, markers: this.hud.markers, hud: this.hud.view, clock: w.clock.view };

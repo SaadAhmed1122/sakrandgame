@@ -102,6 +102,11 @@ class City implements CityService {
     return 'dirt';
   }
 
+  roadEdge(x: number, z: number): number {
+    const h = this.roads.nearest(x, z);
+    return h.index < 0 ? Infinity : h.dist - this.roadSegs[h.index]!.road.width / 2;
+  }
+
   private onRoad(x: number, z: number, pad: number): boolean {
     const h = this.roads.nearest(x, z);
     return h.index >= 0 && h.dist <= this.roadSegs[h.index]!.road.width / 2 + pad;

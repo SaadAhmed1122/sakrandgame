@@ -26,6 +26,7 @@ export const VEHICLES: Readonly<Record<VehicleId, VehicleSpec>> = {
   rickshaw: { length: 2.7, width: 1.3, height: 1.8, mass: 520, topSpeed: 50 / KMH, accel: 2.0, brake: 5, cruise: 8.5, seats: 3, price: 90_000, repairFull: 900, open: true, door: 0.5, trailer: 0 },
   van: { length: 3.3, width: 1.45, height: 1.9, mass: 950, topSpeed: 100 / KMH, accel: 2.4, brake: 6, cruise: 11, seats: 6, price: 220_000, repairFull: 1_500, open: false, door: 0.7, trailer: 0 },
   sedan: { length: 4.6, width: 1.75, height: 1.45, mass: 1250, topSpeed: 150 / KMH, accel: 3.0, brake: 7, cruise: 13, seats: 3, price: 480_000, repairFull: 2_000, open: false, door: 0.3, trailer: 0 },
+  hatchback: { length: 3.3, width: 1.4, height: 1.41, mass: 650, topSpeed: 125 / KMH, accel: 2.7, brake: 6.5, cruise: 12, seats: 3, price: 320_000, repairFull: 1_400, open: false, door: 0.25, trailer: 0 },
   truck: { length: 8.5, width: 2.5, height: 3.8, mass: 9000, topSpeed: 85 / KMH, accel: 1.2, brake: 4, cruise: 14, seats: 2, price: 900_000, repairFull: 4_000, open: false, door: 2.9, trailer: 0 },
   tractor_trolley: { length: 3.6, width: 1.9, height: 2.4, mass: 2600, topSpeed: 38 / KMH, accel: 1.1, brake: 4, cruise: 7, seats: 6, price: 600_000, repairFull: 2_500, open: true, door: -0.4, trailer: 5.5 },
   bus: { length: 11, width: 2.5, height: 3.3, mass: 11000, topSpeed: 95 / KMH, accel: 1.2, brake: 4, cruise: 14, seats: 30, price: 1_200_000, repairFull: 4_000, open: false, door: 4.3, trailer: 0 },
@@ -90,10 +91,13 @@ export const TRAFFIC_HOURS: readonly number[] = [
 /** `bazaarCrowd`: how many times more people the roofed bazaar lanes hold. */
 export const CAPS = { vehicles: 32, people: 60, parkedShare: 0.3, peopleCurve: 0.62, bazaarCrowd: 1.6 } as const;
 
+/** Motorbikes often ride together: how often, how many follow the first one at most, and the metres between them. */
+export const BIKE_GROUP = { chance: 0.45, followers: 3, gap: [4.5, 8] } as const;
+
 export type TrafficMix = readonly (readonly [VehicleId, number])[];
-const TOWN: TrafficMix = [['motorbike', 38], ['rickshaw', 19], ['chingchi', 11], ['van', 13], ['sedan', 11], ['loader', 9], ['donkey_cart', 4]];
-const HIGHWAY: TrafficMix = [['truck', 24], ['bus', 12], ['sedan', 20], ['van', 14], ['tractor_trolley', 12], ['motorbike', 14], ['loader', 8], ['police_pickup', 2], ['ambulance', 1]];
-const MAIN: TrafficMix = [['motorbike', 31], ['rickshaw', 15], ['chingchi', 9], ['van', 13], ['sedan', 12], ['loader', 9], ['truck', 5], ['bus', 5], ['tractor_trolley', 4], ['police_pickup', 2], ['ambulance', 1]];
+const TOWN: TrafficMix = [['motorbike', 38], ['rickshaw', 19], ['chingchi', 11], ['van', 12], ['hatchback', 12], ['sedan', 6], ['loader', 8], ['donkey_cart', 4]];
+const HIGHWAY: TrafficMix = [['truck', 24], ['bus', 12], ['sedan', 13], ['hatchback', 13], ['van', 13], ['tractor_trolley', 12], ['motorbike', 14], ['loader', 8], ['police_pickup', 2], ['ambulance', 1]];
+const MAIN: TrafficMix = [['motorbike', 31], ['rickshaw', 15], ['chingchi', 9], ['van', 12], ['hatchback', 13], ['sedan', 7], ['loader', 8], ['truck', 5], ['bus', 5], ['tractor_trolley', 4], ['police_pickup', 2], ['ambulance', 1]];
 export const TRAFFIC_MIX: Readonly<Record<RoadClass, TrafficMix>> = {
   trunk: HIGHWAY, trunk_link: HIGHWAY, primary: MAIN, primary_link: MAIN, secondary: MAIN, tertiary: MAIN,
   unclassified: [['motorbike', 45], ['tractor_trolley', 12], ['rickshaw', 11], ['chingchi', 12], ['loader', 8], ['donkey_cart', 9], ['van', 8]],

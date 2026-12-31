@@ -28,7 +28,7 @@ export type Quality = 'low' | 'medium' | 'high';
 export type Language = 'en' | 'ur' | 'sd';
 export type CameraMode = 'chase' | 'close' | 'hood';
 
-export const VEHICLE_IDS = ['motorbike', 'rickshaw', 'van', 'sedan', 'truck', 'tractor_trolley', 'bus', 'police_pickup', 'ambulance', 'chingchi', 'loader', 'donkey_cart'] as const;
+export const VEHICLE_IDS = ['motorbike', 'rickshaw', 'van', 'sedan', 'truck', 'tractor_trolley', 'bus', 'police_pickup', 'ambulance', 'chingchi', 'loader', 'donkey_cart', 'hatchback'] as const;
 export type VehicleId = (typeof VEHICLE_IDS)[number];
 export const CHARACTER_IDS = ['player', 'man_a', 'man_b', 'man_cap', 'man_ajrak', 'elder', 'woman_a', 'woman_b', 'vendor', 'farmer', 'student_m', 'student_f', 'police', 'man_young', 'labourer', 'woman_abaya', 'woman_elder'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
@@ -79,6 +79,8 @@ export interface CityService {
   /** Flyover deck only when yHint is within 3 m below it; canal banks included. */
   groundHeight(x: number, z: number, yHint?: number): number;
   isWater(x: number, z: number): boolean;
+  /** Metres from the edge of the nearest road, negative on it. Infinity when no road is near. */
+  roadEdge(x: number, z: number): number;
   surfaceAt(x: number, z: number): 'asphalt' | 'brick' | 'dirt' | 'field' | 'water';
 }
 

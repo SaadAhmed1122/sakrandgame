@@ -3,18 +3,18 @@ import { say, t } from './make';
 
 export const CHAPTER_1: readonly MissionDef[] = [
   {
-    id: 'c1_m1', chapter: 1, title: t('Home by Bus', 'بس سے گھر', 'بس ۾ گهر'), giver: 'bilawal', place: 'bus_stop', reward: 200,
+    id: 'c1_m1', chapter: 1, title: t('Home by Bus', 'بس سے گھر', 'بس ۾ گهر'), giver: 'bilawal', place: 'safehouse', reward: 200,
     intro: [say('you', 'Sakrand. The air still smells of cane and diesel.', 'سکرنڈ۔ ہوا میں اب بھی گنے اور ڈیزل کی خوشبو ہے۔')],
     objectives: [
       {
-        type: 'talk', actor: 'bilawal', place: 'bus_stop', text: t('Find cousin Bilawal at the bus terminal', 'بس ٹرمینل پر کزن بلاول کو ڈھونڈیں', 'بس ٽرمينل تي سوٽ بلاول کي ڳوليو'),
+        type: 'talk', actor: 'bilawal', place: 'safehouse', text: t('Meet cousin Bilawal in front of the house', 'گھر کے سامنے کزن بلاول سے ملیں', 'گهر جي سامهون سوٽ بلاول سان ملو'),
         dialogue: [
           say('bilawal', 'Look who the bus brought back! One bag? You left with two.', 'دیکھو بس کسے واپس لائی! ایک ہی بیگ؟ گئے تو دو لے کر تھے۔'),
           say('you', 'Karachi kept the other one.', 'دوسرا کراچی نے رکھ لیا۔'),
           say('bilawal', 'Good, less to carry. I borrowed a van. You drive, I want to see if you remember the roads.', 'اچھا ہے، بوجھ کم ہوا۔ میں وین مانگ لایا ہوں۔ تم چلاؤ، دیکھوں راستے یاد ہیں یا نہیں۔'),
         ],
       },
-      { type: 'enter_vehicle', vehicle: 'van', place: 'bus_stop', text: t('Get in the van', 'وین میں بیٹھیں', 'وين ۾ ويهو') },
+      { type: 'enter_vehicle', vehicle: 'van', place: 'safehouse', text: t('Get in the van', 'وین میں بیٹھیں', 'وين ۾ ويهو') },
       {
         type: 'drive_to', place: 'madina_center', text: t('Drive to Madina Shopping Center', 'مدینہ شاپنگ سینٹر جائیں', 'مدينه شاپنگ سينٽر هلو'),
         lines: [say('bilawal', 'Keep left, and mind the rickshaws. They all think the road is theirs.', 'بائیں رہنا، اور رکشوں سے بچنا۔ سب سمجھتے ہیں سڑک انہی کی ہے۔')],

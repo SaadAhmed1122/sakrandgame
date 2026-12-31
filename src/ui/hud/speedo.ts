@@ -5,7 +5,7 @@ import { VEHICLES } from '../../data/balance';
 import { h, ratio, textCell, toggleCell, varCell } from '../core/dom';
 import { icon, type IconName } from '../core/icons';
 
-const TOP: Readonly<Record<VehicleId, number>> = { motorbike: 110, rickshaw: 60, van: 120, sedan: 160, truck: 100, tractor_trolley: 45, bus: 110, police_pickup: 160, ambulance: 140, chingchi: 50, loader: 110, donkey_cart: 25 };
+const TOP: Readonly<Record<VehicleId, number>> = { motorbike: 110, rickshaw: 60, van: 120, sedan: 160, hatchback: 140, truck: 100, tractor_trolley: 45, bus: 110, police_pickup: 160, ambulance: 140, chingchi: 50, loader: 110, donkey_cart: 25 };
 const NS = 'http://www.w3.org/2000/svg';
 
 function dial(): SVGSVGElement {

@@ -11,7 +11,7 @@ from vlib import MATERIALS, hexc
 SHOTS = os.path.join(ROOT, "screenshots", "assets")
 ART_PNG = os.path.join(ROOT, "game", "assets", "textures", "T_Veh_TruckArt.png")
 # livery used for M_VehPaint in previews only: the game tints the same material
-LIVERY = {"motorbike": "B01418", "rickshaw": "1E7A3C", "van": "F2F1EC", "sedan": "E9E9E6", "truck": "D8342A",
+LIVERY = {"motorbike": "B01418", "rickshaw": "1E7A3C", "van": "F2F1EC", "sedan": "E9E9E6", "hatchback": "F1F0EA", "truck": "D8342A",
           "tractor_trolley": "C3201C", "trolley": "2C6FA8", "bus": "F0EBDD", "police_pickup": "F3F3F1",
           "ambulance": "F6F6F3", "chingchi": "1B5F8C", "loader": "E9E6DC", "donkey_cart": "2C6FA8"}
 DIRS = {"front": (.80, -1, .36), "rear": (-.80, 1, .40), "side": (1, 0, .10), "frontR": (-.8, -1, .36), "nose": (0, -1, .12),

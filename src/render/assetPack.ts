@@ -1,10 +1,11 @@
+import { assetUrl } from '../core/asset';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** One mesh inside a .bin: meshopt streams plus the ranges needed to undo quantisation. */
 interface MeshEntry { bin: string; v: [number, number]; i: [number, number]; nv: number; ni: number; min: number[]; size: number[]; uvMin: number[]; uvSize: number[]; skin?: 1 }
-/** Collider box in asset space: cx, cy (backwards positive), half width, half depth, height, vehicles only. */
-export type ColliderRow = [number, number, number, number, number, number?];
+/** Collider box in asset space: cx, cy (backwards positive), half width, half depth, top, vehicles only, bottom. */
+export type ColliderRow = [number, number, number, number, number, number?, number?];
 export interface CharacterEntry { clips: Record<string, { row: number; frames: number; fps: number; seconds: number; loop: boolean }>; bones: number; rows: number; boneNames: string[] }
 export interface Manifest {
   meshes: Record<string, MeshEntry>;
@@ -86,7 +87,7 @@ export class AssetPack {
 }
 
 export async function fetchOk(url: string): Promise<Response> {
-  const r = await fetch(url);
+  const r = await fetch(assetUrl(url));
   if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`);
   return r;
 }

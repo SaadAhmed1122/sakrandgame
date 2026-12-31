@@ -3,7 +3,8 @@ import { HEAT } from '../../src/data/balance';
 import { makeSim, moveTo, of, quiet, run } from './helpers';
 
 test('crimes raise the stars step by step', () => {
-  const rig = quiet(makeSim()), w = rig.sim.world;
+  // How many cars arrive within 12 s depends on the streets nearby: one to five, with this seed five.
+  const rig = quiet(makeSim({ seed: 3 })), w = rig.sim.world;
   w.wanted.crime(HEAT.crash, 'crash');
   expect(w.wanted.stars).toBe(0);
   const seen: number[] = [];
@@ -26,7 +27,7 @@ test('stars fade when nobody sees the player', { timeout: 30_000 }, () => {
 
 test('standing still ends in an arrest: refusing the bribe costs the fine', { timeout: 60_000 }, () => {
   // The police need a free way: with this seed they arrive before a star is lost.
-  const rig = quiet(makeSim({ seed: 10 })), w = rig.sim.world, at = w.places.stand('sabzi_mandi');
+  const rig = quiet(makeSim({ seed: 2 })), w = rig.sim.world, at = w.places.stand('sabzi_mandi');
   w.economy.earn(5000);
   moveTo(rig, at.x, at.z);
   w.wanted.setStars(2, 'report');

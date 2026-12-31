@@ -7,7 +7,7 @@ interface Tone { f: number; to?: number; at?: number; len: number; type?: Oscill
 
 /** How high the horn of a vehicle sounds against the recording. Lorries, buses and donkeys have a voice of their own. */
 export const HELD_HORN: Readonly<Partial<Record<VehicleId, number>>> = {
-  motorbike: 1.36, chingchi: 1.3, rickshaw: 1.2, van: 1.05, sedan: 1, loader: 1.12, tractor_trolley: 0.84, police_pickup: 0.94, ambulance: 1.08,
+  motorbike: 1.36, chingchi: 1.3, rickshaw: 1.2, van: 1.05, sedan: 1, hatchback: 1.16, loader: 1.12, tractor_trolley: 0.84, police_pickup: 0.94, ambulance: 1.08,
 };
 /** The air horn tune painted trucks and buses play: an original eight-note call. */
 const TRUCK_TUNE = [0, 4, 7, 4, 9, 7, 4, 0] as const;

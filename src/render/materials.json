@@ -1,6 +1,6 @@
 {
   "$comment": "Blender material name -> texture layer and look. kind: 0 surface, 1 sign, 2 banner, 3 billboard, 4 lamp on the grid, 5 head, 6 tail, 7 beacon red, 8 beacon blue, 9 glass, 16 animal (its uv says how far a point follows the head and the tail), 10 vehicle paint, 11 cloth, 12 foliage atlas, 13 shutter tint, 14 wall paint tint, 15 slight wall tint, 17 skin, 18 hair cut out by its picture, 19 eye, 24 cloth with folds in its picture that takes the tint of the person, 25 the same without tint. Ground kinds: 20 dirt, 21 road, 22 water, 23 plain.",
-  "layers": ["Flat", "Brick", "BrickOchre", "BrickRed", "Plaster", "Concrete", "RoofDust", "Marble", "BrickPaver", "Asphalt", "Dirt", "FieldSoil", "TileBlueWhite", "TileNavy", "TileRed", "DomePattern", "FloralPanel", "Jali", "Shutter", "Metal", "MetalRust", "Corrugated", "Wood", "Fabric", "Ajrak", "Veh_TruckArt", "PlasterWhite", "SkinPlayer", "SuitMan", "SkinCrowdA", "SkinCrowdB", "SkinCrowdC", "SkinCrowdD", "SuitKameez", "SuitWoman", "SuitShirt"],
+  "layers": ["Flat", "Brick", "BrickOchre", "BrickRed", "Plaster", "Concrete", "RoofDust", "Marble", "BrickPaver", "Asphalt", "Dirt", "FieldSoil", "TileBlueWhite", "TileNavy", "TileRed", "DomePattern", "FloralPanel", "Jali", "Shutter", "Metal", "MetalRust", "Corrugated", "Wood", "Fabric", "Ajrak", "Veh_TruckArt", "PlasterWhite", "SkinPlayer", "SuitMan", "SkinCrowdA", "SkinCrowdB", "SkinCrowdC", "SkinCrowdD", "SuitKameez", "SuitWoman", "SuitShirt", "SkinYoung"],
   "materials": {
     "M_Brick": { "layer": "Brick", "uv": 0.5, "base": [1.02, 0.98, 0.94] },
     "M_BrickOchre": { "layer": "BrickOchre", "uv": 0.5 },
@@ -39,9 +39,13 @@
     "M_CharBase": { "layer": "Flat", "rough": 0.8 },
     "M_Cloth": { "layer": "Fabric", "uv": 2.0, "kind": 11 },
     "M_Ajrak": { "layer": "Ajrak", "uv": 1.6 },
+    "M_Topi": { "layer": "Veh_TruckArt" },
     "M_PersonSkin": { "layer": "SkinPlayer", "kind": 17 },
     "M_PersonHair": { "layer": "SkinPlayer", "kind": 18 },
     "M_PersonEye": { "layer": "SkinPlayer", "kind": 19 },
+    "M_YoungSkin": { "layer": "SkinYoung", "kind": 17 },
+    "M_YoungHair": { "layer": "SkinYoung", "kind": 18 },
+    "M_YoungEye": { "layer": "SkinYoung", "kind": 19 },
     "M_Suit": { "layer": "SuitMan", "kind": 24 },
     "M_SuitPlain": { "layer": "SuitMan", "kind": 25 },
     "M_SuitKameez": { "layer": "SuitKameez", "kind": 24 },
@@ -87,6 +91,7 @@
     "M_RoadAsphalt": { "layer": "Asphalt", "uv": 0.5, "order": 7, "kind": 21, "dust": 0.2 },
     "M_Concrete": { "layer": "Concrete", "uv": 0.5, "order": 8, "kind": 23 },
     "M_Paint": { "layer": "Plaster", "uv": 0.5, "order": 9, "kind": 23, "base": [1.0, 0.97, 0.86] },
-    "M_Rail": { "layer": "MetalRust", "uv": 0.5, "order": 10, "kind": 23, "base": [0.8, 0.7, 0.65] }
+    "M_Rail": { "layer": "MetalRust", "uv": 0.5, "order": 10, "kind": 23, "base": [0.8, 0.7, 0.65] },
+    "M_Kerb": { "layer": "Concrete", "uv": 1, "order": 8, "kind": 24 }
   }
 }

@@ -1,3 +1,4 @@
+import { assetUrl } from '../core/asset';
 import type { Settings } from '../core/contracts';
 import { hasVoice } from '../data/voices';
 import type { Graph, Listener } from './graph';
@@ -134,7 +135,7 @@ export class Voices {
 
   private async fetch(url: string): Promise<AudioBuffer | null> {
     try {
-      const res = await fetch(url);
+      const res = await fetch(assetUrl(url));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await this.g.ctx.decodeAudioData(await res.arrayBuffer());
     } catch (err) {

@@ -8,7 +8,7 @@ const SOFTNESS: Readonly<Record<string, number>> = { dirt: 1, field: 1, brick: 0
 const NEAR = 85, SMOKE_FAR = 2600;
 const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
 /** Half the axle track and distance from the middle to the rear axle, for wheel dust. */
-const REAR: Readonly<Record<VehicleView['type'], readonly [number, number]>> = { motorbike: [0, 0.6], rickshaw: [0.55, 0.8], van: [0.75, 1.3], sedan: [0.75, 1.35], truck: [1, 2.6], tractor_trolley: [0.8, 0.9], bus: [1, 3], police_pickup: [0.8, 1.6], ambulance: [0.8, 1.6], chingchi: [0.55, 0.7], loader: [0.75, 1.1], donkey_cart: [0.55, 0.95] };
+const REAR: Readonly<Record<VehicleView['type'], readonly [number, number]>> = { motorbike: [0, 0.6], rickshaw: [0.55, 0.8], van: [0.75, 1.3], sedan: [0.75, 1.35], hatchback: [0.6, 1.1], truck: [1, 2.6], tractor_trolley: [0.8, 0.9], bus: [1, 3], police_pickup: [0.8, 1.6], ambulance: [0.8, 1.6], chingchi: [0.55, 0.7], loader: [0.75, 1.1], donkey_cart: [0.55, 0.95] };
 
 interface Shell { x: number; y: number; z: number; delay: number; rise: number }
 export type SurfaceLookup = (x: number, z: number) => string;
