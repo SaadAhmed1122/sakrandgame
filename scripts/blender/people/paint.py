@@ -114,14 +114,17 @@ def whiskers(col, pos, p, seed):
     """Stubble, or the colour of a beard and a moustache whose volume the model already has."""
     dots = ss(noise(seed, (.6, 1.0)), -.5, 1.6)
     strands = noise(seed + 1, (.7, 1.0)) * .5 + nd.gaussian_filter(np.random.default_rng(seed).normal(size=(N, N)), (.6, 3.0)) * 1.6
-    ink = np.array([.020, .014, .011])
+    ink = np.array([.026, .0185, .0145])
     gray = np.array([.42, .39, .35]) * p.get('grey', 0) + ink * (1 - p.get('grey', 0))
-    full, lip = beard.beard(pos), beard.moustache(pos)
+    full, lip = beard.colour(pos)
+    hairs = nd.gaussian_filter(np.random.default_rng(seed + 2).normal(size=(N, N)), (2.2, .55))
+    hairs /= hairs.std()
     k = (np.maximum(full, lip) * p.get('stubble', 0) * (.62 + .38 * dots))[..., None]
     col = col * (1 - k) + ink * k
     for mask, on in ((full, 1 if p.get('beard') else 0), (lip, min(1, p.get('moustache', 0)))):
-        k = np.clip(ss(mask + .22 * strands * (mask > .01), .18, .62) * on * .97, 0, 1)[..., None]
-        col = col * (1 - k) + gray * (1 + .38 * strands)[..., None].clip(.35, 1.9) * k
+        edge = 4 * mask * (1 - mask)                                     # single hairs at the edge, skin that shines through inside
+        k = np.clip(ss(mask + .20 * hairs * edge, .12, .88) * on * (.90 + .05 * hairs), 0, .97)[..., None]
+        col = col * (1 - k) + gray * (1 + .30 * strands + .28 * hairs)[..., None].clip(.35, 2.2) * k
     return col
 
 

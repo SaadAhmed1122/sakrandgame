@@ -52,7 +52,7 @@ export const SUPPLY_PILES = 3;
 export const LANDMARK_LOOT: Readonly<Record<string, { half: number; depth: number; groups: number }>> = {
   LANDMARK_AlSafe: { half: 12, depth: 18, groups: 5 }, LANDMARK_Bank: { half: 9, depth: 15, groups: 3 }, LANDMARK_BrickKiln: { half: 28, depth: 49, groups: 14 },
   LANDMARK_BusTerminal: { half: 17, depth: 28, groups: 9 }, LANDMARK_CivilHospital: { half: 30, depth: 40, groups: 14 }, LANDMARK_CricketGround: { half: 38, depth: 76, groups: 12 },
-  LANDMARK_FamilyHouse: { half: 8, depth: 16, groups: 4 }, LANDMARK_FlourMill: { half: 33, depth: 60, groups: 14 }, LANDMARK_FruitMarket: { half: 23, depth: 32, groups: 10 },
+  LANDMARK_FamilyHouse: { half: 4, depth: 17, groups: 2 }, LANDMARK_FlourMill: { half: 33, depth: 60, groups: 14 }, LANDMARK_FruitMarket: { half: 23, depth: 32, groups: 10 },
   LANDMARK_FuelStation: { half: 17, depth: 28, groups: 5 }, LANDMARK_Garage: { half: 11, depth: 18, groups: 5 }, LANDMARK_GridStation: { half: 20, depth: 34, groups: 7 },
   LANDMARK_MallahHouse: { half: 8, depth: 14, groups: 4 }, LANDMARK_Office: { half: 11, depth: 18, groups: 4 }, LANDMARK_PoliceStation: { half: 13, depth: 22, groups: 7 },
   LANDMARK_SabziMandi: { half: 15, depth: 22, groups: 7 }, LANDMARK_SakrandJunction: { half: 22, depth: 26, groups: 9 }, LANDMARK_School: { half: 18, depth: 30, groups: 7 },

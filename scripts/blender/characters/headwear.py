@@ -20,25 +20,36 @@ def ring(z, grow, n, dz=None, p=.92):
     return out
 
 
+#: Pictures on the sheet T_Veh_TruckArt that a cap can wear: x, y, width, height of 2048 (scripts/blender/vehicles/art_cells.py).
+BANDS = {'diamonds': (0, 1024, 1024, 128), 'flowers': (0, 1152, 1024, 128)}
+STAR = (768, 1536, 256, 256)
+
+
+def art_uv(cell, s, t):
+    x, y, w, h = cell
+    return (x + s * w) / 2048, 1 - (y + (1 - t) * h) / 2048
+
+
 def topi(m, sp):
-    """Round cap, flat crown, arched notch over the forehead, mirror-work mosaic in face colours."""
-    n = 24
-    base, acc, light, dark = sp['topi']
+    """Round Sindhi cap: an embroidered band with an arched opening over the forehead, a star with little mirrors on the flat top."""
+    n = 32
+    band = BANDS[sp['topi']]
 
     def notch(a):
         k = abs(math.atan2(math.sin(a), math.cos(a)))
         return .030 * float(ss(k, .66, .10)) - .004 * float(ss(k, 1.2, 3.1))
-    levels = [(.156, .0130, 1.0), (.174, .0155, .75), (.200, .0225, .25), (.2150, .0370, 0)]
-    rows = [ring(z, g, n, lambda a, q=q: notch(a) * q) for z, g, q in levels]
+    levels = [(.156, .0120, 1.0, .04), (.176, .0130, .72, .34), (.202, .0145, .25, .72), (.2260, .0165, 0, .96)]
+    # a stiff straight band: every row has the outline of the head at one height
+    rows = [[(x, y, z + CHIN + notch(2 * math.pi * c / n) * q) for c, (x, y, _) in enumerate(ring(.170, g, n))] for z, g, q, _ in levels]
+    side = [[art_uv(band, c / n, t) for c in range(n + 1)] for *_, t in levels]
     ctr = A([0, OFF, CHIN + .236])
-    rows = rows[:3] + [[(x, y, z + .010) for x, y, z in rows[3]]]
-    rows.append([tuple(ctr + (A(p) - ctr) * A([.55, .55, .10])) for p in rows[-1]])
-    pat = []
-    for r in range(4):
-        pick = {0: lambda c: dark if c % 2 else acc, 1: lambda c: (light, acc, base)[c % 3], 2: lambda c: (base, base, acc, light)[c % 4], 3: lambda c: acc if c % 3 == 0 else base}[r]
-        pat.append([lin(pick(c)) for c in range(n)])
-    m.grid(A(rows), 'M_ClothTrim', True, None, fcol=pat, w=[[H] * n] * len(rows))
-    m.ngon(rows[-1], 'M_ClothTrim', base, (0, 0, 1), True, w=H)
+    top = [tuple(ctr + (A(p) - ctr) * A([.55, .55, .10])) for p in rows[-1]]
+    m.grid(A(rows), 'M_Topi', True, side, w=[[H] * n] * len(rows))
+
+    def star(r):
+        return [art_uv(STAR, .5 + r * math.sin(2 * math.pi * c / n), .5 + r * math.cos(2 * math.pi * c / n)) for c in range(n + 1)]
+    m.grid(A([rows[-1], top]), 'M_Topi', True, [star(.47), star(.26)], w=[[H] * n] * 2, out=(0, OFF, CHIN + .1))
+    m.ngon(top, 'M_Topi', (1, 1, 1), (0, 0, 1), True, uv=star(.26)[:n], w=H)
 
 
 def skullcap(m, sp):

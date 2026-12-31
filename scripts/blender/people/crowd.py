@@ -244,7 +244,7 @@ def straps(ob, below):
     drape.set_verts(ob, set_)
 
 
-GAP = {'ajrak': .010, 'apron': .024, 'tie': .010, 'uniform': .005, 'belt': .006}
+GAP = {'ajrak': .019, 'apron': .024, 'tie': .010, 'uniform': .005, 'belt': .006}
 
 
 def shoes(sp):

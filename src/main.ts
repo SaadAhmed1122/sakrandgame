@@ -39,7 +39,9 @@ async function main(): Promise<void> {
   const { world, json } = await WorldRenderer.load(`${import.meta.env.BASE_URL}assets/`, quality, anisotropy, (r) => { if (bootBar) bootBar.style.transform = `scaleX(${r})`; });
   const people = await PeopleRenderer.load(world.pack, world.materials, quality);
   const input = new InputManager(renderer.domElement, settings);
-  const game = new Game({ renderer, quality, world, people, ...buildStatics(world, json), settings, saves, input, state }, document.querySelector<HTMLElement>('#ui')!);
+  const statics = buildStatics(world, json);
+  world.addCover(json, statics.city, statics.collision);
+  const game = new Game({ renderer, quality, world, people, ...statics, settings, saves, input, state }, document.querySelector<HTMLElement>('#ui')!);
   game.start();
   boot?.remove();
   if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { game, events });

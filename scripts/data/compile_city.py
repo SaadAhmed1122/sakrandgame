@@ -15,6 +15,7 @@ from shapely.strtree import STRtree
 from shapely import affinity
 import real_town
 from animals import graze
+from boulevard import dress_bypass
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "reference/map-data/sakrand-osm.json"
@@ -408,6 +409,7 @@ def main():
             if free(Point(x, y).buffer(.8)): put(rng.choice(["TREE_Neem", "TREE_Neem", "TREE_Acacia", "TREE_Palm"]), x, y, rng.uniform(0, 360), rng.uniform(.8, 1.3)); n += 1
             s += step * rng.uniform(.7, 1.3)
 
+    print("bypass lamps %d trees %d" % dress_bypass(roads, inst, put, free, off_road, town))
     quiet = [Point(p["x"], p["y"]) for p in out_places if p["kind"] in ("mosque", "bazaar", "chowk", "market") or p["id"] in ("dargah", "tower", "station", "hospital")]
     animals = graze(roads, inst, put, free, off_road, lambda p: bz(p) > 120 and all(p.distance(o) > 75 for o in quiet) and all(math.dist((p.x, p.y), (o["x"], o["y"])) > 16 for o in out_places), town)
 

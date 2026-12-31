@@ -9,8 +9,8 @@ interface Spot { x: number; y: number; z: number; yaw: number; type: VehicleId; 
 const SHOW = 170, HIDE = 230, CHECK_EVERY = 20;
 const KINDS: Readonly<Record<string, readonly VehicleId[]>> = {
   bus: ['bus', 'van', 'chingchi', 'rickshaw'], fuel: ['truck', 'motorbike'], hospital: ['ambulance', 'motorbike'], police: ['police_pickup', 'motorbike'],
-  garage: ['sedan', 'motorbike', 'rickshaw'], industry: ['truck', 'loader', 'motorbike'], market: ['van', 'loader', 'donkey_cart', 'rickshaw', 'motorbike'],
-  bazaar: ['motorbike', 'chingchi', 'donkey_cart'], shop: ['motorbike', 'van'], food: ['sedan', 'motorbike'], campus: ['van', 'motorbike', 'sedan'],
+  garage: ['hatchback', 'sedan', 'motorbike', 'rickshaw'], industry: ['truck', 'loader', 'motorbike'], market: ['van', 'loader', 'donkey_cart', 'rickshaw', 'motorbike'],
+  bazaar: ['motorbike', 'chingchi', 'donkey_cart'], shop: ['motorbike', 'hatchback', 'van'], food: ['hatchback', 'sedan', 'motorbike'], campus: ['van', 'motorbike', 'hatchback', 'sedan'],
   chowk: ['rickshaw', 'chingchi'], village: ['tractor_trolley', 'donkey_cart', 'motorbike'], field: ['tractor_trolley'], home: ['motorbike'], landmark: ['rickshaw', 'van'], sport: ['motorbike'], gate: ['motorbike'],
 };
 const QUEUE_LENGTH = 6, QUEUE_PITCH = 13.5;

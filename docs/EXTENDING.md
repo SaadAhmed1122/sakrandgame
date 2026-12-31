@@ -37,6 +37,8 @@
 
 **Street life.** Hours, distances and numbers are in `src/data/streetLife.ts`. A new scene is a class with `step(dt)` and `reset()` that `StreetLife` calls. Give the people the state and home `busy`, and let them go when the player is far away. Test it in `tests/gameplay/streetLife.test.ts`.
 
+**Plants and stones on the ground.** How much grows where is decided in `src/world/groundCover.ts`, distance and number per level are `cover` in `src/data/quality.ts`, colours and shapes the `COVER` block in `src/render/shaders.ts`. **Lights after dark** are listed in `lightsOf` in `src/render/nightLights.ts`; `lamps` in `quality.ts` limits how many are drawn.
+
 **A carried thing.** Add the id to `CarryId` in `contracts.ts`, the model to `scripts/blender/props/living.py` and its place in the hand to `src/render/held.ts`.
 
 **An animal beside the road.** `scripts/data/animals.py`, then as for a prop.

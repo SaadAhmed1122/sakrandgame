@@ -47,7 +47,7 @@ void main() {
     vec3 p = skyPhoto(d); float closed = smoothstep(.45, 1., uCloud), dim = 1. - uNight * .55;
     vec3 lit = mix(uHorizon * vec3(.6, .63, .7), uHorizon * 1.08 + vec3(.07), p.g) + uGlow * pow(s, 6.) * .5 * p.g;
     col = mix(col, lit, p.r * smoothstep(.015, .14, d.y) * smoothstep(.0, .3, uCloud) * (1. - closed) * .9 * dim);
-    col = mix(col, uHorizon * mix(.66, 1.2, p.b), closed * smoothstep(.0, .2, d.y) * .85 * dim);
+    col = mix(col, uHorizon * mix(.5, 1.3, p.b), closed * smoothstep(.0, mix(.2, .42, low * uSunUp), d.y) * .88 * dim); // a low sun shines in under the clouds
   }
 #endif
   float disc = smoothstep(.99986, .99994, s) + smoothstep(.9994, .99988, s) * .55;

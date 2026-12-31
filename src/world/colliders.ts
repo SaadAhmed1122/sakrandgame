@@ -1,7 +1,8 @@
 import type { CityJson, CollisionService } from '../core/contracts';
 import { degToYaw } from '../core/contracts';
 
-export type ColliderTable = Record<string, readonly (readonly [number, number, number, number, number, number?])[]>;
+/** x, y, half width, half depth, top, 1 for vehicles only, bottom (the ground when left out). */
+export type ColliderTable = Record<string, readonly (readonly [number, number, number, number, number, number?, number?])[]>;
 
 /** Used only when an asset has no authored colliders: the lot behind its front line. */
 const FALLBACK: readonly [RegExp, readonly [number, number, number, number, number]][] = [
@@ -24,7 +25,7 @@ export function addCityColliders(json: CityJson, table: ColliderTable, out: Coll
       for (const b of boxes) {
         // Asset space: x right, y backwards. World: local +Z is the front, so local z = -y.
         const lx = b[0] * scale, lz = -b[1] * scale;
-        out.addBox({ x: x + lx * c + lz * s, z: -y - lx * s + lz * c, hw: b[2] * scale, hd: b[3] * scale, yaw, y0: 0, y1: b[4] * scale, vehiclesOnly: b[5] === 1 });
+        out.addBox({ x: x + lx * c + lz * s, z: -y - lx * s + lz * c, hw: b[2] * scale, hd: b[3] * scale, yaw, y0: (b[6] ?? 0) * scale, y1: b[4] * scale, vehiclesOnly: b[5] === 1 });
         count++;
       }
     }

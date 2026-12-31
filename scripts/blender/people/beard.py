@@ -26,6 +26,17 @@ def moustache(P):
     return areas(P)[1]
 
 
+def colour(P):
+    """Beard and moustache for the painter: wide thin edges, and a moustache that is parted under the nose and tapers to its ends."""
+    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
+    top = np.interp(x, [0, .020, .030, .042, .058, .070, .080], [1.5525, 1.5535, 1.574, 1.583, 1.597, 1.625, 1.660])
+    full = ss(z, top + .010, top - .009) * ss(z, 1.490, 1.522) * ss(y, .034, .006)
+    high = np.interp(x, [0, .005, .012, .024, .036], [1.5815, 1.5860, 1.5865, 1.5800, 1.5700])
+    low = np.interp(x, [0, .012, .024, .036], [1.5735, 1.5725, 1.5690, 1.5640])
+    lip = ss(z, high + .0025, high - .0035) * ss(z, low - .0015, low + .002) * ss(x, .037, .025) * ss(y, -.028, -.040)
+    return np.clip(full - areas(P)[2], 0, 1), lip
+
+
 def grow(V, N, C, sp):
     """Real volume. V: points, N: their normals, C: the same points on the main character."""
     V = V.copy()

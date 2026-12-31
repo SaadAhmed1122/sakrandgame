@@ -81,6 +81,27 @@ def turban(m, sp):
     m.grid(A(tail), 'M_ClothTrim', False, None, A([[.72, 1.0, .78, .95]] * 5)[..., None] * base, w=W, out=(-.03, 0, 1.5))
 
 
+def fit(ob, bvh, gap, z0, z1):
+    """A stiff cap takes the outline of this head between two heights, with the same gap all round."""
+    P, c, n = drape.verts(ob), A([0, hw.OFF]), 48
+    want, have = np.zeros(n), np.zeros(n)
+    low = (P[:, 2] < z1)
+    around = np.arctan2(P[:, 0], P[:, 1] - c[1])
+    for i in range(n):
+        a = 2 * math.pi * i / n - math.pi
+        d = A([math.sin(a), math.cos(a)])
+        for z in np.linspace(z0, z1, 6):
+            hit = bvh.ray_cast(Vector((*(c + d * .3), z)), Vector((*(-d), 0)), .3)
+            if hit[0] is not None:
+                want[i] = max(want[i], .3 - hit[3] + gap)
+        near = low & (np.cos(around - a) > .97)
+        have[i] = np.linalg.norm(P[near, :2] - c, axis=1).min()
+    want = (np.roll(want, 1) + 2 * want + np.roll(want, -1)) / 4
+    k = np.interp(around, 2 * math.pi * np.arange(n) / n - math.pi, want / have, period=2 * math.pi)
+    P[:, :2] = c + (P[:, :2] - c) * k[:, None]
+    drape.set_verts(ob, P)
+
+
 def headwear(sp, head_bvh):
     out = []
     for key, fn in (('topi', hw.topi), ('skullcap', hw.skullcap), ('turban', turban), ('cap', hw.police_cap)):
@@ -88,8 +109,11 @@ def headwear(sp, head_bvh):
             ob = old_part('wear', lambda m, fn=fn: fn(m, sp))
             if key != 'turban':
                 drape.apply(ob, 'SUBSURF', levels=1, subdivision_type='SIMPLE')
-            widen(ob, head_bvh, .004, 1.655)
-            clear(ob, head_bvh, .005, rounds=2)
+            if key == 'topi':
+                fit(ob, head_bvh, .009, 1.690, 1.722)
+            else:
+                widen(ob, head_bvh, .004, 1.655)
+                clear(ob, head_bvh, .005, rounds=2)
             a = ob.data.attributes.new('keep', 'FLOAT', 'POINT')
             a.data.foreach_set('value', [.35 if key == 'turban' else .6] * len(a.data))
             out.append(ob)

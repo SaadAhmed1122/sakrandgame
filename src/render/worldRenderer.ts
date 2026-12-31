@@ -1,15 +1,18 @@
 import * as THREE from 'three';
-import type { CityJson, Quality } from '../core/contracts';
+import type { CityJson, CityService, CollisionService, Quality } from '../core/contracts';
 import { QUALITY } from '../data/quality';
+import { GroundCover } from '../world/groundCover';
 import { AssetPack, fetchOk } from './assetPack';
 import { CityRenderer } from './cityRenderer';
 import type { ContactShadows } from './contactShadows';
-import { createWires, cullByDistance, LightPools } from './dressing';
+import { CoverRenderer, landmarkLots } from './coverRenderer';
+import { createWires, cullByDistance } from './dressing';
 import { VehicleRenderer } from './entityRenderer';
 import { createFarCity, updateFarCity } from './farCity';
 import { Fields } from './fields';
 import { Materials } from './materials';
 import { Mirror } from './mirror';
+import { NightLights } from './nightLights';
 import { Post, type Moment } from './post';
 import { Shutters } from './shutters';
 import { loadTextures } from './textures';
@@ -25,8 +28,9 @@ export class WorldRenderer {
   readonly scene = new THREE.Scene();
   readonly city: CityRenderer; readonly vehicles: VehicleRenderer; readonly contact: ContactShadows;
   private readonly shutters: Shutters;
-  private readonly far: THREE.Group; private readonly wires: THREE.Group; private readonly fields: Fields; private readonly pools: LightPools;
+  private readonly far: THREE.Group; private readonly wires: THREE.Group; private readonly fields: Fields; private readonly pools: NightLights;
   private readonly tiles: THREE.Group; private detail = 1; private frame = 0; private readonly shadowAt = new THREE.Vector2(1e9, 0);
+  private cover: CoverRenderer | null = null;
   private readonly mirror: Mirror | null; private readonly post: Post | null;
   /** Set by the game every frame. `effects`: the device has room for them. */
   readonly moment: Moment & { effects: boolean } = { sun: new THREE.Vector3(0, 1, 0), night: 0, haze: 0, motion: false, effects: true };
@@ -39,7 +43,7 @@ export class WorldRenderer {
     this.far = createFarCity(json, materials.env, this.city.farRange, QUALITY[quality].city.far);
     this.wires = createWires(json);
     this.fields = new Fields(pack, materials, json, quality);
-    this.pools = new LightPools(json, materials.env, quality);
+    this.pools = new NightLights(json, materials.env, quality);
     this.tiles = this.ground();
     this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh, this.pools.cones, this.contact.mesh, this.shutters.mesh);
     // Nothing here has a place of its own: instances carry theirs. A scene that updates itself makes three.js recompute every object in it, every frame.
@@ -60,6 +64,12 @@ export class WorldRenderer {
     return { world: new WorldRenderer(pack, new Materials(tex, quality), json, quality), json };
   }
 
+  /** Plants, stones and litter need to know roads and walls, which are ready only after the world has loaded. */
+  addCover(json: CityJson, city: CityService, walls: CollisionService): void {
+    this.cover = new CoverRenderer(new GroundCover(city, walls, landmarkLots(json, this.pack)), this.materials, this.quality);
+    this.scene.add(this.cover.mesh);
+  }
+
   /** What differs between the story and a battle. */
   setBattle(on: boolean): void { this.fields.setCut(on); }
 
@@ -71,6 +81,7 @@ export class WorldRenderer {
     updateFarCity(this.far, camera.position);
     cullByDistance(this.wires, camera.position, QUALITY[this.quality].city.wires);
     this.fields.update(camera.position.x, camera.position.z);
+    this.cover?.update(camera.position.x, camera.position.y, camera.position.z);
     this.pools.update(focusX, focusZ);
     this.shutters.update(camera.position.x, camera.position.z, minutes);
   }

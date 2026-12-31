@@ -1,3 +1,4 @@
+import { assetUrl } from '../core/asset';
 import table from '../data/sfx.json';
 
 export type SoundName = keyof typeof table;
@@ -51,7 +52,7 @@ export class Samples {
 
   private async load(name: SoundName): Promise<void> {
     try {
-      const res = await fetch(`assets/sfx/${name}.mp3`);
+      const res = await fetch(assetUrl(`assets/sfx/${name}.mp3`));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       this.got.set(name, await this.ctx.decodeAudioData(await res.arrayBuffer()));
     } catch (err) {

@@ -28,7 +28,8 @@ PLATES = {"motorbike": "NWB 2093", "rickshaw": "SRK 505", "van": "SKC 772", "sed
           "truck": "TKS 786", "tractor_trolley": "SKT 164", "bus": "BSK 340", "police_pickup": "SPX 115"}
 for _i, _k in enumerate(PLATES):
     CELLS["plate_" + _k] = (1536 + 256 * (_i % 2), 1792 + 64 * (_i // 2), 256, 64)
-PLATES["ambulance"], CELLS["plate_ambulance"] = PLATES["van"], CELLS["plate_van"]
+for _k, _same in (("ambulance", "van"), ("hatchback", "sedan")):
+    PLATES[_k], CELLS["plate_" + _k] = PLATES[_same], CELLS["plate_" + _same]
 INSET = 2.0     # units kept clear of the neighbour cell
 
 

@@ -6,7 +6,7 @@ import { QUALITY } from '../data/quality';
 import { TUNINGS } from '../engine/tunings';
 import type { AssetPack } from './assetPack';
 import { CONTACT_ROOM, ContactShadows } from './contactShadows';
-import { poolMaterial } from './dressing';
+import { poolMaterial } from './nightLights';
 import { FrameInstances } from './frameInstances';
 import { InstancePool } from './instancePool';
 import { coneMaterial, headCone } from './lightCones';
@@ -18,7 +18,8 @@ const EXTRA = 10;
 const STRIDE = 0.42, STEPS = 1;
 /** Body colours typical of Sindhi traffic, sRGB. */
 const PAINT: Record<VehicleId, readonly number[]> = {
-  motorbike: [0xa01818, 0x151515, 0x1c2f66], rickshaw: [0x1f7a3a, 0xc8a01c, 0x1b5f8c], van: [0xe4e2da, 0xb9bcc0, 0x5f86a8],
+  motorbike: [0xa01818, 0x151515, 0x1c2f66], rickshaw: [0x1f7a3a, 0xc8a01c, 0x1b5f8c], van: [0xe4e2da, 0x2f7a45, 0xb9bcc0, 0x2f7a45, 0x5f86a8],
+  hatchback: [0xf0eee6, 0xf0eee6, 0xb4b7b8, 0xf0eee6, 0x7a1f1f, 0x35557a],
   sedan: [0xe8e6e0, 0xa7abae, 0x1b1c1f, 0x7a1f1f, 0x2d4468], truck: [0xb3541e, 0x1f5f86, 0x8c1f2a], tractor_trolley: [0xa3221c, 0x1c4d8a],
   bus: [0xd8d2c0, 0x2f6f9c, 0xc77a1f], police_pickup: [0xf3f3f1], ambulance: [0xf6f6f3],
   chingchi: [0x1b5f8c, 0xa3221c, 0x1f7a3a, 0xc8a01c], loader: [0xe9e6dc, 0x5f86a8, 0xb9bcc0], donkey_cart: [0x2c6fa8, 0xa3221c, 0x1f7a3a],
@@ -98,7 +99,7 @@ export class VehicleRenderer {
     const tint = id === 'trolley' ? this.packed(0x8a3a1c) : this.packed(PAINT[v.type][v.paint % PAINT[v.type].length]!);
     if (v.lights && id !== 'trolley' && this.materials.env.uNight.value > 0.1) {
       this.p.makeTranslation(0, 0.12, 1.6); this.p.premultiply(this.m); this.beams.push(this.p.elements, 0, 0, 0, 0, 0);
-      const t = TUNINGS[v.type]; this.p.makeScale(t.leans ? 0.12 : t.width / 1.7, 1, 1).setPosition(0, t.leans ? 0.85 : 0.75, t.length * 0.48); this.p.premultiply(this.m); this.cones.push(this.p.elements, 0, 0, 0, 0, 0);
+      const t = TUNINGS[v.type]; this.p.makeScale(t.leans ? 0.12 : t.width / 1.7, 1, 1).setPosition(0, t.leans ? 0.85 : 0.75, t.length * 0.48); this.p.premultiply(this.m); this.cones.push(this.p.elements, 0, t.length * 0.97, v.braking ? 1 : 0, 0, 0);
     }
     if (model.lod && d > this.lodAt) { model.lod.push(this.m.elements, 0, v.variant, flags, tint, y); return; }
     model.body.push(this.m.elements, 0, v.variant, flags, tint, y);

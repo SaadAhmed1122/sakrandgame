@@ -6,6 +6,8 @@ import type { AssetPack } from './assetPack';
 import { ContactShadows } from './contactShadows';
 import { InstancePool, writeMatrix } from './instancePool';
 import type { Materials } from './materials';
+import { thinLeaves } from './thinLeaves';
+import { frontLight } from './nightLights';
 
 const CELL = 64, CONTACT = 34;
 /** The lists are refilled after this much movement (metres) or turning (cosine of 2.5 degrees); they reach that much beyond the picture. */
@@ -37,7 +39,7 @@ export class CityRenderer {
   constructor(pack: AssetPack, materials: Materials, json: CityJson, private readonly quality: Quality) {
     const r = QUALITY[quality].city;
     this.farRange = r.lod1;
-    const solid = materials.uber([]), lit = materials.uber(['LITFRONT']), grand = materials.uber(['LITFRONT', 'FOLIAGE']), leaf = materials.uber(['FOLIAGE']), leafDepth = materials.depth('FOLIAGE');
+    const solid = materials.uber([]), lit = materials.uber(['LITFRONT']), grand = materials.uber(['LITFRONT', 'FOLIAGE']), leaf = materials.leaves(), leafDepth = materials.depth('FOLIAGE');
     for (const [name, rows] of Object.entries(json.instances)) {
       if (!pack.has(name)) { console.warn(`No model for ${name}`); continue; }
       const tree = /^(TREE|FLORA)_/.test(name), building = name.startsWith('BLDG_'), landmark = name.startsWith('LANDMARK_');
@@ -100,8 +102,9 @@ export class CityRenderer {
   dispose(): void { for (const k of this.kinds) { k.near.dispose(); k.far?.dispose(); k.shadow?.dispose(); } }
 
   private makeKind(pack: AssetPack, name: string, rows: number[][], material: THREE.Material, depth: THREE.Material | null): Kind {
-    const { city: r, shadow } = QUALITY[this.quality], landmark = name.startsWith('LANDMARK_'), geo = pack.geometry(name), lodName = `${name}_LOD1`;
-    const lod = pack.has(lodName) ? pack.geometry(lodName) : null, box = geo.boundingBox!, n = rows.length;
+    const { city: r, shadow, thinTrees } = QUALITY[this.quality], landmark = name.startsWith('LANDMARK_'), lodName = `${name}_LOD1`;
+    const shape = (id: string, far: boolean): THREE.BufferGeometry => thinTrees && name.startsWith('TREE_') ? thinLeaves(pack.geometry(id), far) : pack.geometry(id);
+    const geo = shape(name, false), lod = pack.has(lodName) ? shape(lodName, true) : null, box = geo.boundingBox!, n = rows.length;
     const size = box.getSize(new THREE.Vector3()), radius = Math.hypot(Math.max(Math.abs(box.min.x), Math.abs(box.max.x)), Math.max(Math.abs(box.min.z), Math.abs(box.max.z)));
     const small = name.startsWith('PROP_') ? THREE.MathUtils.clamp(Math.max(size.y, size.x) / 6, 0.45, 1) : 1;
     const cap = (d: number): number => Math.min(n, landmark ? n : Math.ceil(Math.max(24, n * Math.min(1, (d * d) / 90000))) + 60);
@@ -120,13 +123,12 @@ export class CityRenderer {
   }
 
   private fillStatic(k: Kind, rows: number[][], name: string): void {
-    const lists = new Map<number, number[]>(), shop = name.startsWith('BLDG_Shop'), house = name.startsWith('BLDG_House');
+    const lists = new Map<number, number[]>();
     rows.forEach((r, i) => {
       const x = r[0]!, z = -r[1]!;
       writeMatrix(k.mats, i * 16, x, 0, z, degToYaw(r[2]!), r[3]!);
       k.inst[i * 2] = r[4]!;
-      // Share of fronts with lights on: most shops, some homes.
-      k.inst[i * 2 + 1] = shop ? ((i * 7) % 10 < 7 ? 1 : 0.12) : house ? ((i * 5) % 9 < 3 ? 0.35 : 0.05) : 0.55;
+      k.inst[i * 2 + 1] = frontLight(name, i);
       const key = cellKey(Math.floor(x / CELL), Math.floor(z / CELL)), list = lists.get(key);
       if (list) list.push(i); else lists.set(key, [i]);
     });

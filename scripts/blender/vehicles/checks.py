@@ -10,7 +10,7 @@ SPEC = {"motorbike": (2.0, .75, 1.1, 3500), "rickshaw": (2.7, 1.3, 1.8, 4000), "
         "sedan": (4.6, 1.75, 1.45, 5000), "truck": (8.5, 2.5, 3.8, 6500), "tractor_trolley": (3.6, 1.9, 2.4, 4500),
         "trolley": (5.5, 2.3, 3.2, 2500), "bus": (11.0, 2.5, 3.3, 5000), "police_pickup": (5.2, 1.85, 1.9, 5500),
         "ambulance": (4.8, 1.9, 2.3, 4500), "chingchi": (2.95, 1.3, 2.0, 4800), "loader": (3.3, 1.42, 1.87, 5000),
-        "donkey_cart": (3.7, 1.25, 1.47, 3200)}
+        "donkey_cart": (3.7, 1.25, 1.47, 3200), "hatchback": (3.3, 1.40, 1.42, 4500)}
 LOD1 = 500
 FOUR = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
 WHEELS = {"motorbike": ["Wheel_F", "Wheel_R"], "rickshaw": ["Wheel_F", "Wheel_RL", "Wheel_RR"], "chingchi": ["Wheel_F", "Wheel_RL", "Wheel_RR"],

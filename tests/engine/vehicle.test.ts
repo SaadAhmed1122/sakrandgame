@@ -19,7 +19,7 @@ const wall = (over: Partial<StaticBox> = {}): CollisionService => {
   return c;
 };
 const allFinite = (v: VehicleBody): boolean => [...Object.values(v.pose), ...Object.values(v.trailer ?? {}), v.speed, v.rpm, v.steer, v.wheelSpin].every(Number.isFinite);
-const kmh = { motorbike: 100, rickshaw: 55, van: 95, sedan: 150, truck: 85, tractor_trolley: 38, bus: 95, police_pickup: 150, ambulance: 130, chingchi: 48, loader: 90, donkey_cart: 22 };
+const kmh = { motorbike: 100, rickshaw: 55, van: 95, sedan: 150, hatchback: 125, truck: 85, tractor_trolley: 38, bus: 95, police_pickup: 150, ambulance: 130, chingchi: 48, loader: 90, donkey_cart: 22 };
 
 describe.each(VEHICLE_IDS)('%s', (id) => {
   const t = TUNINGS[id];

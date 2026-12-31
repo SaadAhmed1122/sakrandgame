@@ -53,8 +53,9 @@ def visibility(tree, q, n, t, w, reach):
     return s / len(RAYS)
 
 
-def bake(b, reach=1.6, ao=.8, splash=1.0):
-    """Multiply corner colours by ambient occlusion, ground splash, roof dust and mottle; average shared corners."""
+def bake(b, reach=1.6, ao=.8, splash=1.0, indoor=None):
+    """Multiply corner colours by ambient occlusion, ground splash, roof dust and mottle; average shared corners.
+    Inside the box `indoor` there is only a light occlusion: rooms are swept and painted."""
     tree = BVHTree.FromPolygons(b.v, [f[0] for f in b.faces])
     out, groups = [], {}
     for idx, mat, uv, cols, smooth in b.faces:
@@ -65,15 +66,18 @@ def bake(b, reach=1.6, ao=.8, splash=1.0):
             out.append(cols)
             continue
         n.normalize()
+        room = indoor is not None and indoor[0] < c.x < indoor[2] and indoor[1] < c.y < indoor[3] and c.z < indoor[4]
         t = n.orthogonal().normalized()
         w = n.cross(t)
         res = []
         for i, p, col in zip(idx, P, cols):
             d = c - p
             q = p + d * min(.35, .07 / max(d.length, 1e-4)) + n * .012
-            k = (1 - ao * (1 - visibility(tree, q, n, t, w, reach))) * (.86 + .14 * ml.nz(p, .9))
+            k = (1 - (ao * .4 if room else ao) * (1 - visibility(tree, q, n, t, w, reach))) * (.86 + .14 * ml.nz(p, .9))
             g = [k, k, k]
-            if abs(n.z) < .6 and p.z < 1.0:
+            if room:
+                pass
+            elif abs(n.z) < .6 and p.z < 1.0:
                 s = splash * (1 - max(0, p.z)) ** 1.6 * (.5 + .5 * ml.nz(p, 2.1, 9))
                 g = [k * (1 - s * (1 - v)) for v in DUST]
             elif n.z > .7:
@@ -199,7 +203,7 @@ def build_kit(name, makers, width, depth, heights, limits):
 def build_landmark(name, fn, lot, limits=(14000, 900)):
     reset()
     b = fn()
-    bake(b.hi, 2.2)
+    bake(b.hi, 2.2, indoor=b.indoor)
     bake(b.low, 2.2, splash=.3)
     main = mesh_object(name, b.hi)
     low = mesh_object(f"{name}_LOD1", b.low)

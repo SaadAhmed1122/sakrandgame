@@ -1,6 +1,6 @@
 import { clamp, wrapAngle } from '../core/contracts';
 import type { CharacterId, RoadEdge, VehicleId } from '../core/contracts';
-import { CAPS, CLASS_SPEED, TRAFFIC, TRAFFIC_HOURS, TRAFFIC_MIX } from '../data/balance';
+import { BIKE_GROUP, CAPS, CLASS_SPEED, TRAFFIC, TRAFFIC_HOURS, TRAFFIC_MIX } from '../data/balance';
 import type { Vehicle } from './entities';
 import { dist2 } from './geometry';
 import { LaneFollower } from './laneFollower';
@@ -122,6 +122,22 @@ export class Traffic {
     this.lanes.start(v, edge, t);
     v.speed = Math.min(v.lane.cruise, CLASS_SPEED[edge.cls]) * 0.7;
     this.dress(v);
+    if (type === 'motorbike' && this.w.rng.chance(BIKE_GROUP.chance)) this.follow(v, edge, t);
+  }
+
+  /** Friends ride behind the first motorbike at its speed, as far as this stretch of road and the traffic limit allow. */
+  private follow(first: Vehicle, edge: RoadEdge, t: number): void {
+    const rng = this.w.rng, vehicles = this.w.vehicles;
+    let along = t * edge.length;
+    for (let n = 1 + rng.int(BIKE_GROUP.followers); n > 0; n--) {
+      along -= rng.range(BIKE_GROUP.gap[0], BIKE_GROUP.gap[1]);
+      if (along < 0 || vehicles.list.length >= vehicles.cap || vehicles.count('traffic') >= this.goal) return;
+      const v = vehicles.spawn('motorbike', first.pose.x, first.pose.y, first.pose.z, first.pose.yaw, 'traffic');
+      this.lanes.start(v, edge, along / edge.length);
+      v.lane.cruise = first.lane.cruise * rng.range(0.98, 1.04);
+      v.speed = first.speed;
+      this.dress(v);
+    }
   }
 
   private pickType(edge: RoadEdge): VehicleId {

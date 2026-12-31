@@ -20,7 +20,7 @@ test('shop shutters go up in the morning and down at night, one after another', 
 });
 
 test('young men play cricket in a lane and clear it for a vehicle', { timeout: 120_000 }, () => {
-  const rig = quiet(makeSim({ seed: 4 })), w = rig.sim.world, c = w.life.cricket, i = inside(c);
+  const rig = quiet(makeSim({ seed: 5 })), w = rig.sim.world, c = w.life.cricket, i = inside(c);
   process.stdout.write(`cricket: ${i.pitches.length} lanes\n`);
   expect(i.pitches.length).toBeGreaterThan(12);
   w.clock.advance(at(16 * 60, w.clock.view.minutes));

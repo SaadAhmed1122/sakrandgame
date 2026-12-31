@@ -51,6 +51,11 @@ const CAR: VehicleTuning = {
 
 export const TUNINGS: Readonly<Record<VehicleId, VehicleTuning>> = {
   sedan: CAR,
+  hatchback: {
+    ...CAR, mass: 650, length: 3.3, width: 1.4, height: 1.41, wheelbase: 2.15, wheelRadius: 0.265,
+    topSpeed: kmh(125), launch: 3.6, power: 52, brake: 7.8, gripFront: 0.84, gripRear: 0.94, maxSteer: 0.64,
+    maxRpm: 6000, gears: [0.26, 0.48, 0.74, 1.02], rollGain: 0.009, pitchGain: 0.008,
+  },
   motorbike: {
     ...CAR, mass: 190, length: 2.0, width: 0.75, height: 1.1, wheelbase: 1.3, wheelRadius: 0.29,
     topSpeed: kmh(100), reverseSpeed: 1.6, launch: 4.6, power: 54, brake: 7.6, rolling: 0.18, engineBraking: 0.9,
