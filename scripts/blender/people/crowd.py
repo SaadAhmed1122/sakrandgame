@@ -129,8 +129,8 @@ def keep_features(face, eyes, canon):
             a[i].value = 1.08
 
 
-def hide_under(ob, over):
-    """Cloth below other cloth goes, but for two rows at the edge: nothing can come through."""
+def hide_under(ob, over, press=0.0):
+    """Cloth below other cloth goes, but for two rows at the edge: nothing can come through. press: metres those rows are pushed inwards."""
     bvh, P = drape.tree(over), drape.verts(ob)
     ob.data.update()
     N = A([v.normal for v in ob.data.vertices])
@@ -138,6 +138,11 @@ def hide_under(ob, over):
     for _ in range(2):
         rim = {i for f in drape.faces(ob) if not all(k in gone for k in f) for i in f}
         gone -= rim
+    if press:
+        for i, p in enumerate(P):
+            if .70 < p[2] and i not in gone and bvh.ray_cast(Vector(p), Vector(N[i]), .05)[0] is not None:
+                P[i] = p - N[i] * press
+        drape.set_verts(ob, P)
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bm.verts.ensure_lookup_table()
@@ -354,7 +359,7 @@ def person(pid, base, low, b):
         follow(ob, at, b, (lambda p: p[1] < .105) if name == 'bag' else lambda p: True)
         keep(ob, 0 if name in ('ajrak', 'apron') else .95, .6)
         if name in ('ajrak', 'apron'):
-            hide_under(cloth['shirt'], ob)
+            hide_under(cloth['shirt'], ob, .022 if name == 'ajrak' else 0)
         extra.append(ob)
     if sp.get('dupatta'):
         ob = wear.scarf(sp, below, [face, *cloth.values()], (h.V, [f for f, _ in b.source_faces(h.ob) if all(h.body[i] for i in f)]))

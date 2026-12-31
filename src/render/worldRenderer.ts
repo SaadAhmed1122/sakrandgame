@@ -40,7 +40,7 @@ export class WorldRenderer {
     this.vehicles = new VehicleRenderer(pack, materials, quality);
     this.contact = this.vehicles.contact;
     this.shutters = new Shutters(pack, materials, json, quality);
-    this.far = createFarCity(json, materials.env, this.city.farRange, QUALITY[quality].city.far);
+    this.far = createFarCity(json, materials.env, this.city.farRange, QUALITY[quality].city);
     this.wires = createWires(json);
     this.fields = new Fields(pack, materials, json, quality);
     this.pools = new NightLights(json, materials.env, quality);

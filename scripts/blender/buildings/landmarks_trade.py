@@ -309,6 +309,9 @@ def bus_terminal():
     mass(b, -7.6, 13.2, 5.3, 7.6, 13.35, 6.9, "M_Plastic", "#f0ead8")
     b.text("SAKRAND BUS TERMINAL", 0, 13.17, 5.78, .95, blue, .05)
     b.sign_quad(-11.4, 13.0, 5.55, 4.4)
+    # yard lamps; their light on the ground is in src/render/nightLights.ts (YARD)
+    for x, rz in ((-16.2, 90), (16.2, -90)):
+        lamp_post(b, x, 8, .05, 6.5, 2.2, rz)
     # gate piers and yard furniture
     for x in (-16.6, 16.6):
         mass(b, x - .35, .05, 0, x + .35, .75, 3.2, B, 1.0, skip="d")

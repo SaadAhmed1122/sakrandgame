@@ -10,10 +10,16 @@ export const NEAR_LIGHTS = 6;
 /** Metres: how far lights are drawn, how far the player walks before the list is made again, and how close a building must be for a pole to carry a bulb. */
 const REACH = 170, MOVE = 6, HOME = 28;
 
+/** Lamps that stand inside the lot of a landmark: metres to the right and forward of its front line, width, power. The posts are part of the model. */
+const YARD: Readonly<Record<string, readonly (readonly [number, number, number, number])[]>> = {
+  LANDMARK_BusTerminal: [[-9.5, -8, 21, 1], [9.5, -8, 21, 1], [0, -9, 16, 0.6]],
+};
+
 interface Light { x: number; z: number; /** Width of the bright place on the ground. */ size: number; power: number; cone: boolean; d: number }
 
 /** Share of fronts with lights on: most shops, some homes. Used for the walls and for the light in front of them. */
 export function frontLight(name: string, i: number): number {
+  if (name === 'LANDMARK_BusTerminal') return 1.1; // open all night
   if (name.startsWith('BLDG_Shop')) return (i * 7) % 10 < 7 ? 1 : 0.12;
   return name.startsWith('BLDG_House') ? ((i * 5) % 9 < 3 ? 0.35 : 0.05) : 0.55;
 }
@@ -74,6 +80,10 @@ function lightsOf(json: CityJson): Light[] {
   for (const r of json.instances.PROP_StreetLight ?? []) put(r, 1.8, 22, 1, true);
   for (const [name, rows] of Object.entries(json.instances)) {
     if (name.startsWith('LANDMARK_') && !/Kiln|Cricket|Bridge/.test(name)) for (const r of rows) put(r, 3, 20, 0.7, false); // the lit gate or front
+    for (const [right, ahead, size, power] of YARD[name] ?? []) for (const r of rows) {
+      const yaw = degToYaw(r[2]!), s = Math.sin(yaw), c = Math.cos(yaw);
+      out.push({ x: r[0]! + right * c + ahead * s, z: -r[1]! - right * s + ahead * c, size, power, cone: false, d: 0 });
+    }
     if (!name.startsWith('BLDG_')) continue;
     // Every second open shop is enough: the pools overlap.
     rows.forEach((r, i) => { homes.add(key(r[0], -r[1])); if (name.startsWith('BLDG_Shop') && i % 2 === 0 && frontLight(name, i) === 1) put(r, 2.4, 11, 0.62, false); });
