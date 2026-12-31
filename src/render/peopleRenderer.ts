@@ -19,6 +19,8 @@ const CAP = 48, CROWD_CAP = 96, FADE = 0.18, CONTACT_REACH = 40;
 const CLOTH = [0xe9e4d8, 0xcfc6b2, 0x9fb3c4, 0x6f7f8c, 0xb7a487, 0x8a9a86, 0x4c5563, 0xd9d3c6, 0x7b6a58, 0xa9b8a0, 0x2f3a4c, 0xc7b8a6];
 /** The player's own suits, indexed by PlayerView.cloth: starting suit, white, sky, bottle green, festival maroon (data/shops.ts). */
 const OUTFIT = [0x9fb3c4, 0xf1eee6, 0x7fb4dc, 0x1f5a42, 0x7a2036];
+/** The boy of the story starts in a charcoal suit with a touch of plum; suits that he buys are the same as above. */
+const BOY_SUIT = 0x4b4549, BOY = 'CHAR_player_boy';
 const CLOTH_W = [0xa62b3c, 0x2f5f8f, 0xc28a2a, 0x3b7a5a, 0x7a3f7a, 0xd0d0c8, 0xb5533c, 0x1f3f5f];
 
 /** Two very simple bodies stand in for everybody far away: one draw call for all men, one for all women. */
@@ -34,6 +36,9 @@ const RIDERS_BACK: readonly CharacterId[] = ['woman_abaya', 'woman_a', 'woman_el
 const HEIGHT = 0.045;
 
 interface AnimState { clip: AnimId; time: number; prevRow: number; fade: number; seen: number }
+/** The story is played by a boy. A battle has guns, so there the player is the grown man (docs/DECISIONS.md, D77). */
+export const isBoy = (char: CharacterId, battle: boolean): boolean => char === 'player' && !battle;
+
 interface Model { scale: number; near: InstancePool; far: InstancePool }
 
 /** Crowd rendering: bone matrices live in a texture, every body type is one instanced draw. */
@@ -49,12 +54,12 @@ export class PeopleRenderer {
   private readonly one = new THREE.Vector3(1, 1, 1); private readonly up = new THREE.Vector3(0, 1, 0);
   private readonly frustum = new THREE.Frustum(); private readonly pv = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere();
   private readonly turned = new THREE.Matrix4().makeRotationY(Math.PI);
-  private frame = 0;
+  private frame = 0; private battle = false; private readonly boy: Model | null;
 
   private constructor(pack: AssetPack, materials: Materials, private readonly info: CharacterEntry, bones: THREE.DataTexture, table: Uint16Array, private readonly quality: Quality) {
     this.lodAt = QUALITY[quality].personLod; this.crowdAt = QUALITY[quality].personCrowd;
     const fine = QUALITY[quality].finePeople, crowd = QUALITY[quality].fineCrowd, extra = { uBones: { value: bones } }, mat = materials.uber(['ANIMATED'], extra), real = fine ? [materials.uber(['ANIMATED', 'INSIDE'], extra), materials.uber(['ANIMATED', 'STRANDS', 'INSIDE'], extra)] : [mat, materials.uber(['ANIMATED', 'STRANDS'], extra)], depth = materials.depth('ANIMATED', extra), live = QUALITY[quality].shadow.live;
-    const known = CHARACTER_IDS.filter((id) => pack.has(`CHAR_${id}`)), shared = new FrameInstances(known.length * CAP * 2 + CROWD_CAP * 2 + HELD_ROOM + GEAR_ROOM);
+    const known = CHARACTER_IDS.filter((id) => pack.has(`CHAR_${id}`)), shared = new FrameInstances((known.length + 1) * CAP * 2 + CROWD_CAP * 2 + HELD_ROOM + GEAR_ROOM);
     const make = (name: string, cast: boolean, cap = CAP): InstancePool => {
       const g = pack.geometry(name), strands = name.startsWith('CHAR_player') || (crowd && !/_LOD\d$/.test(name) && hasStrands(g)); // a second draw call for the hair: only where it shows
       const p = strands ? new InstancePool(splitStrands(g), real, cap, shared) : new InstancePool(g, fine ? real[0]! : mat, cap, shared);
@@ -64,6 +69,7 @@ export class PeopleRenderer {
       if (!known.includes(id)) { console.warn(`No model for character ${id}`); continue; }
       this.models.set(id, { scale: pack.manifest.characters.scale?.[id] ?? 1, near: make(!(id === 'player' ? fine : crowd) && pack.has(`CHAR_${id}_LOD0`) ? `CHAR_${id}_LOD0` : `CHAR_${id}`, true), far: make(`CHAR_${id}_LOD1`, false) });
     }
+    this.boy = pack.has(BOY) ? { scale: pack.manifest.characters.scale?.['player_boy'] ?? 1, near: make(!fine && pack.has(`${BOY}_LOD0`) ? `${BOY}_LOD0` : BOY, true, 2), far: make(`${BOY}_LOD1`, false, 2) } : null;
     this.men = make(CROWD.man, false, CROWD_CAP); this.women = make(CROWD.woman, false, CROWD_CAP);
     this.held = new Held(pack, materials.uber([]), this.group, shared, info, table, live);
     this.gear = new Gear(pack, materials.uber([]), this.group, shared, info, table, live);
@@ -82,7 +88,7 @@ export class PeopleRenderer {
   setDetail(k: number): void { this.lodAt = QUALITY[this.quality].personLod * k; this.crowdAt = QUALITY[this.quality].personCrowd * k; }
 
   update(view: SimView, alpha: number, dt: number, camera: THREE.PerspectiveCamera, vehicles: VehicleRenderer, contact: ContactShadows): void {
-    this.frame++;
+    this.frame++; this.battle = view.battle !== undefined;
     this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.pv);
     for (const p of this.pools) p.begin();
     this.held.begin(); this.gear.begin();
@@ -121,7 +127,7 @@ export class PeopleRenderer {
   }
 
   private draw(id: number, char: CharacterId, cloth: number, anim: AnimId, rate: number, dt: number, camera: THREE.PerspectiveCamera, carrying: CarryId | null = null, fighter: FighterView | null = null, aim = 0): void {
-    const model = this.models.get(char);
+    const boy = isBoy(char, this.battle) ? this.boy : null, model = boy ?? this.models.get(char);
     if (!model) return;
     const state = this.advance(id, anim, rate, dt);
     this.sphere.center.setFromMatrixPosition(this.m); this.sphere.center.y += 0.9; this.sphere.radius = 1.6;
@@ -132,7 +138,7 @@ export class PeopleRenderer {
     this.m.scale(this.v.setScalar(model.scale * (char === 'player' ? 1 : 1 + HEIGHT * (((Math.abs(id) * 7) % 13) / 6 - 1))));
     const clip = this.info.clips[state.clip]!, f = state.time * clip.fps, i = Math.min(Math.floor(f), clip.frames - 1), j = Math.min(i + 1, clip.frames - 1), fading = state.fade > 0;
     const rowA = fading ? state.prevRow : clip.row + i, rowB = clip.row + (fading ? i : j), mix = fading ? 1 - state.fade / FADE : f - i, set = woman ? CLOTH_W : CLOTH;
-    const tint = char === 'player' ? OUTFIT[cloth] ?? OUTFIT[0]! : (crowd ? CROWD_CLOTH[char] : undefined) ?? set[Math.abs(cloth) % set.length]!;
+    const tint = boy && cloth === 0 ? BOY_SUIT : char === 'player' ? OUTFIT[cloth] ?? OUTFIT[0]! : (crowd ? CROWD_CLOTH[char] : undefined) ?? set[Math.abs(cloth) % set.length]!;
     pool.push(this.m.elements, 0, cloth, 0, tint, 0); pool.pose(rowA, rowB, mix, aim);
     if (fighter) this.equip(fighter, anim, rowA, rowB, mix, aim, d);
     if (carrying && !crowd) this.held.add(carrying, this.m, rowA, rowB, mix);

@@ -92,7 +92,7 @@ Every objective is one of the 14 types in `Contracts.OBJECTIVE_TYPES`. Place nam
 ### 1. Arrival
 | id | Title, giver | Objectives | Extra failure | Rs |
 |---|---|---|---|---|
-| `c1_m1` | Home by Bus, Cousin Bilawal | talk Bilawal at `bus_stop`; enter_vehicle van; drive_to `madina_center`; goto `safehouse`; talk Amma | none | 200 |
+| `c1_m1` | Home by Bus, Cousin Bilawal | talk Bilawal at `safehouse`, where the game starts; enter_vehicle van; drive_to `madina_center`; goto `safehouse`; talk Amma | none | 200 |
 | `c1_m2` | The Old Motorbike, Bilawal | enter_vehicle motorbike; checkpoints on Station Road (6); drive_to `garage`; talk Ustad Rafiq | none | 300 |
 | `c1_m3` | Know Your Town, Amma | goto `abrar_market`; collect groceries (4); photo `station`; goto `safehouse` | none | 400 |
 

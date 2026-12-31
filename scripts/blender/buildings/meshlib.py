@@ -68,6 +68,7 @@ class Builder:
         self.hi, self.low = Mesh(), Mesh()
         self.out = [self.hi]      # meshes that receive faces now
         self.cols, self.signs, self.fx = [], [], []
+        self.indoor = None        # (x0, y0, x1, y1, top): kept free of street dust, see export.bake
         self.m = Matrix()
         self.rng = random.Random(seed)
 
@@ -273,11 +274,12 @@ class Builder:
         for tri, side in text_faces(s, size, depth, align, res):
             self.face([(x + p[0], y - p[2], z + p[1]) for p in tri], mat, shade(col, .55 if side else 1))
 
-    def solid(self, x0, y0, x1, y1, h, vehicles_only=False):
-        """Axis-aligned collider from the ground to height h (rotate frames by multiples of 90 degrees only)."""
+    def solid(self, x0, y0, x1, y1, h, vehicles_only=False, z0=0):
+        """Axis-aligned collider from z0 (normally the ground) to height h (rotate frames by multiples of 90 degrees only)."""
         P = [self.m @ Vector(p) for p in ((x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0))]
         a, b, c, d = min(p.x for p in P), max(p.x for p in P), min(p.y for p in P), max(p.y for p in P)
-        self.cols.append([round(v, 3) for v in ((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, h)] + ([1] if vehicles_only else []))
+        self.cols.append([round(v, 3) for v in ((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, h)]
+                         + ([int(vehicles_only), z0] if z0 else [1] if vehicles_only else []))
 
     def marker(self, kind, x, y, z):
         self.fx.append((kind, self.m @ Vector((x, y, z))))

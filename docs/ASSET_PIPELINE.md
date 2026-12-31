@@ -8,9 +8,10 @@ How models, textures and interface art get from their source into the browser, w
 |---|---|---|
 | Model | Python scripts in `scripts/blender/<group>` run by Blender 5 | `game/assets/models/*.glb` |
 | Texture, sign | `scripts/tools/make_*.py` | `game/assets/textures/*.png` |
+| Boy of the story | `scripts/tools/make_boy_skin.py`, then `node scripts/tools/make_boy.mjs`; needs `CHAR_player.glb` and `CHAR_man_a.glb` | `T_SkinBoy_*.png`, `CHAR_player_boy.glb` |
 | Clouds | `Blender -b --python scripts/tools/make_sky.py`; downloads to `build/skies` | `game/assets/textures/T_Sky.png` |
 | Photographed surface | `.venv/bin/python scripts/tools/make_scans.py [layer]`; downloads to `build/scans` | `game/assets/textures/T_<Layer>_*.png` |
-| Map | `scripts/data/compile_city.py` | `game/data/city.json` |
+| Map | `scripts/data/compile_city.py`, then `scripts/data/place_home.py` for the family home and `place_lane.py` for its lane | `game/data/city.json` |
 | Pack | `node scripts/build_assets.mjs [--only=tex,geo,city]` | `public/assets` |
 | Load | `src/render/assetPack.ts`, `textures.ts` | geometry and one texture array |
 

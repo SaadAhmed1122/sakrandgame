@@ -6,7 +6,7 @@ const here = (rig: Rig): { x: number; z: number } => ({ x: rig.sim.view.player.p
 
 test('walks, runs faster, and stops', () => {
   const rig = quiet(makeSim({ density: 0.2 })), a = here(rig);
-  rig.input.camYaw = rig.sim.view.player.pose.yaw; rig.input.moveY = 1;
+  rig.input.camYaw = rig.sim.view.player.pose.yaw + Math.PI / 2; rig.input.moveY = 1; // along the lane: the game starts facing the gate of the home
   run(rig, 2);
   const b = here(rig), jog = Math.hypot(b.x - a.x, b.z - a.z);
   rig.input.sprint = true; run(rig, 2);

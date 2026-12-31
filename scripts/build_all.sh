@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 BLENDER="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
 PY=.venv/bin/python
 "$PY" scripts/data/compile_city.py
+"$PY" scripts/data/place_home.py
+"$PY" scripts/data/place_lane.py
 for t in make_textures make_shrine_textures make_truck_art make_leaf_textures make_signs; do "$PY" "scripts/tools/$t.py"; done
 for s in ground/build_ground buildings/build landmarks/build vehicles/build characters/build props/build; do
   f="scripts/blender/$s.py"
@@ -22,4 +24,6 @@ if [ -d build/makehuman ]; then
 else
   echo "build/makehuman is missing: the realistic people are not rebuilt"
 fi
+"$PY" scripts/tools/make_boy_skin.py
+node scripts/tools/make_boy.mjs   # the boy of the story, from the finished player and man_a
 node scripts/build_assets.mjs
