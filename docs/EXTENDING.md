@@ -19,6 +19,8 @@
 
 **A real shop or office.** Add one line to `scripts/data/shops.txt` (id, kind, latitude, longitude, names in three languages), then run `scripts/tools/make_signs.py` for its signboard, `.venv/bin/python scripts/data/compile_city.py`, `scripts/tools/check_lanes.py` and `node scripts/build_assets.mjs`. The compiler replaces the invented building at that spot and stops if there is no room. The sign atlas has 192 cells and is nearly full. New lines go at the end, or the later signs move.
 
+**What a shop sells.** The table `src/data/shopGoods.ts` gives every signboard a trade; real shops get theirs from the name or the kind. A new trade needs a cell in the goods atlas: add it in `scripts/blender/goods/trades.py`, at the same place in `TRADES`. The covered bazaar is laid out by `scripts/data/bazaar.py`: rows without holes, neighbours that differ, stalls on bare walls.
+
 **A shop mission.** Add it to `src/gameplay/content/shopMissions.ts`. These are open from the start and do not touch the story. Their pronunciation goes in `scripts/voice/shops.hi.txt`.
 
 **A shop where things can be bought.** Add it to `src/data/shops.ts`. A new suit also needs its colour in `OUTFIT` in `src/render/peopleRenderer.ts`.

@@ -11,6 +11,7 @@ import { buildStatics, Game } from './game';
 import { PeopleRenderer } from './render/peopleRenderer';
 import { filmLight } from './render/film';
 import { detectQuality } from './render/quality';
+import { blockForm } from './render/blockTexture';
 import { WorldRenderer } from './render/worldRenderer';
 
 const bootBar = document.querySelector<HTMLElement>('#boot-bar i'), boot = document.querySelector<HTMLElement>('#boot');
@@ -36,7 +37,7 @@ async function main(): Promise<void> {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   document.querySelector('#stage')!.append(renderer.domElement);
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), QUALITY[quality].anisotropy);
-  const { world, json } = await WorldRenderer.load(`${import.meta.env.BASE_URL}assets/`, quality, anisotropy, (r) => { if (bootBar) bootBar.style.transform = `scaleX(${r})`; });
+  const { world, json } = await WorldRenderer.load(`${import.meta.env.BASE_URL}assets/`, quality, anisotropy, blockForm(renderer), (r) => { if (bootBar) bootBar.style.transform = `scaleX(${r})`; });
   const people = await PeopleRenderer.load(world.pack, world.materials, quality);
   const input = new InputManager(renderer.domElement, settings);
   const statics = buildStatics(world, json);

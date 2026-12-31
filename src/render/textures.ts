@@ -2,28 +2,35 @@ import * as THREE from 'three';
 import { QUALITY } from '../data/quality';
 import type { Quality } from '../core/contracts';
 import { fetchOk } from './assetPack';
+import { loadBlocks, type BlockForm } from './blockTexture';
 import spec from './materials.json';
 
 export interface TextureSet {
   albedo: THREE.DataArrayTexture; detail: THREE.DataArrayTexture | null;
-  signs: THREE.Texture; banners: THREE.Texture; billboards: THREE.Texture; foliage: THREE.Texture; macro: THREE.DataTexture; sky: THREE.Texture;
+  signs: THREE.Texture; banners: THREE.Texture; billboards: THREE.Texture; goods: THREE.Texture; foliage: THREE.Texture; macro: THREE.DataTexture; sky: THREE.Texture;
 }
 
 
-export async function loadTextures(base: string, q: Quality, anisotropy: number, onProgress: (r: number) => void): Promise<TextureSet> {
-  const s = QUALITY[q].textures, n = spec.layers.length, total = n * (s.detail ? 2 : 1) + 5;
+export async function loadTextures(base: string, q: Quality, anisotropy: number, form: BlockForm, onProgress: (r: number) => void): Promise<TextureSet> {
+  const s = QUALITY[q].textures, n = spec.layers.length, total = n * (s.detail ? 2 : 1) + 6;
   let done = 0;
   const tick = (): void => onProgress(++done / total);
-  const [albedo, detail, signs, banners, billboards, foliage, sky] = await Promise.all([
+  const packed = async (name: string, size: number): Promise<THREE.Texture> => {
+    if (!form) return loadAtlas(`${base}${name}.webp`, anisotropy, tick);
+    const t = await loadBlocks(`${base}${name}_${form}.bin`, size, form, anisotropy);
+    tick();
+    return t;
+  };
+  const [albedo, detail, signs, banners, billboards, goods, foliage, sky] = await Promise.all([
     loadArray(`${base}tex${s.file}/a`, n, s.albedo, true, anisotropy, tick),
     s.detail ? loadArray(`${base}tex512/n`, n, s.detail, false, anisotropy, tick) : Promise.resolve(null),
-    loadAtlas(`${base}${s.signs}.webp`, anisotropy, tick), loadAtlas(`${base}banner_atlas.webp`, anisotropy, tick),
-    loadAtlas(`${base}billboard_atlas.webp`, anisotropy, tick), loadAtlas(`${base}foliage.webp`, 1, tick),
+    loadAtlas(`${base}${s.signs}.webp`, anisotropy, tick), packed('banner_atlas', 1024),
+    packed('billboard_atlas', 1024), packed('goods_atlas', 2048), loadAtlas(`${base}foliage.webp`, 1, tick),
     loadAtlas(`${base}${QUALITY[q].sky}.webp`, 1, tick),
   ]);
   // Shapes, not colours. No smaller versions: they would show a seam where the panorama closes.
   sky.colorSpace = THREE.NoColorSpace; sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter; sky.wrapS = THREE.RepeatWrapping;
-  return { albedo, detail, signs, banners, billboards, foliage, sky, macro: macroNoise(256) };
+  return { albedo, detail, signs, banners, billboards, goods, foliage, sky, macro: macroNoise(256) };
 }
 
 async function loadBitmap(url: string): Promise<ImageBitmap> {

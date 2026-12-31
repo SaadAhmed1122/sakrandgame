@@ -9,7 +9,7 @@ export const PATCH = 12;
 const STEP = 0.8;
 
 /** A place that keeps its own floor clean, for instance the courtyard of a mosque: centre, half sizes, turn. */
-export interface Lot { x: number; z: number; hw: number; hd: number; yaw: number }
+export interface Lot { x: number; z: number; hw: number; hd: number; yaw: number; /** Feet keep plants away, but nobody sweeps: only litter stays. */ trodden?: boolean }
 
 /** Decides what covers the ground, always the same for the same place. No Three.js: runs in tests. */
 export class GroundCover {
@@ -41,7 +41,9 @@ export class GroundCover {
 
   private grow(gx: number, gz: number, out: number[]): void {
     const luck = hash(gx, gz), x = gx + hash(gz, gx) * STEP, z = gz + hash(gx + 0.5, gz) * STEP;
-    if (luck > 0.8 || this.onLot(x, z) || this.city.surfaceAt(x, z) !== 'dirt') return; // 0.8: no place is ever completely covered
+    if (luck > 0.8 || this.city.surfaceAt(x, z) !== 'dirt') return; // 0.8: no place is ever completely covered
+    const lot = this.lotAt(x, z);
+    if (lot && !lot.trodden) return;
     const y = this.city.groundHeight(x, z);
     if (this.walls.resolveCircle(x, z, y + 0.1, 0.16, 1, false, this.push)) return;
     const edge = this.city.roadEdge(x, z), wall = this.walls.resolveCircle(x, z, y + 0.1, 0.7, 1, false, this.push);
@@ -50,17 +52,18 @@ export class GroundCover {
     const chance = Math.max(0, lush - 0.5) * (verge || wall ? 3.2 : 2) + (wall ? 0.32 : 0) + (verge ? 0.12 : 0) + 0.02;
     if (luck > chance) return;
     const what = hash(gx + 0.3, gz + 0.7), r = hash(gx + 0.9, gz + 0.2), near = wall || verge;
-    const kind = what < (near ? 0.09 : 0.012) ? COVER.litter : what < 0.3 ? COVER.stone : patchy(x / 8 + 40, z / 8) + what * 0.3 < 0.52 ? COVER.weed : COVER.grass;
+    const kind = what < (lot ? 0.3 : near ? 0.09 : 0.012) ? COVER.litter : what < 0.3 ? COVER.stone : patchy(x / 8 + 40, z / 8) + what * 0.3 < 0.52 ? COVER.weed : COVER.grass;
+    if (lot && kind !== COVER.litter) return;
     const size = kind === COVER.litter ? 0.7 + r * 0.6 : kind === COVER.stone ? 0.35 + r * r * 1.1 : 0.4 + r * r * 0.95 + Math.max(0, lush - 0.55) * 1.1;
     out.push(x, y, z, r * 57, size, kind);
   }
 
-  private onLot(x: number, z: number): boolean {
+  private lotAt(x: number, z: number): Lot | null {
     for (const l of this.lots.get(key(Math.floor(x / PATCH), Math.floor(z / PATCH))) ?? []) {
       const c = Math.cos(l.yaw), s = Math.sin(l.yaw), dx = x - l.x, dz = z - l.z;
-      if (Math.abs(dx * c - dz * s) < l.hw && Math.abs(dx * s + dz * c) < l.hd) return true;
+      if (Math.abs(dx * c - dz * s) < l.hw && Math.abs(dx * s + dz * c) < l.hd) return l;
     }
-    return false;
+    return null;
   }
 }
 

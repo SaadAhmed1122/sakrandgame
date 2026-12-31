@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { CityJson, CityService, CollisionService, Quality } from '../core/contracts';
+import { tradeAt } from '../data/shopHours';
 import { QUALITY } from '../data/quality';
 import { GroundCover } from '../world/groundCover';
 import { AssetPack, fetchOk } from './assetPack';
 import { CityRenderer } from './cityRenderer';
 import type { ContactShadows } from './contactShadows';
-import { CoverRenderer, landmarkLots } from './coverRenderer';
+import { CoverRenderer, bazaarLots, landmarkLots } from './coverRenderer';
 import { createWires, cullByDistance } from './dressing';
 import { VehicleRenderer } from './entityRenderer';
 import { createFarCity, updateFarCity } from './farCity';
@@ -15,6 +16,7 @@ import { Mirror } from './mirror';
 import { NightLights } from './nightLights';
 import { Post, type Moment } from './post';
 import { Shutters } from './shutters';
+import type { BlockForm } from './blockTexture';
 import { loadTextures } from './textures';
 
 /** At this many fog lengths less than 0.05 percent of the colour behind gets through. */
@@ -53,12 +55,12 @@ export class WorldRenderer {
     this.post = screen.bloom > 0 ? new Post(screen) : null;
   }
 
-  static async load(base: string, quality: Quality, anisotropy: number, onProgress: (r: number) => void): Promise<{ world: WorldRenderer; json: CityJson }> {
+  static async load(base: string, quality: Quality, anisotropy: number, form: BlockForm, onProgress: (r: number) => void): Promise<{ world: WorldRenderer; json: CityJson }> {
     let a = 0, b = 0;
     const report = (): void => onProgress(a * 0.45 + b * 0.55);
     const [pack, tex, json] = await Promise.all([
       AssetPack.open(base, (r) => { a = r; report(); }),
-      loadTextures(base, quality, anisotropy, (r) => { b = r; report(); }),
+      loadTextures(base, quality, anisotropy, form, (r) => { b = r; report(); }),
       fetchOk(`${base}city.json`).then((r) => r.json() as Promise<CityJson>),
     ]);
     return { world: new WorldRenderer(pack, new Materials(tex, quality), json, quality), json };
@@ -66,7 +68,7 @@ export class WorldRenderer {
 
   /** Plants, stones and litter need to know roads and walls, which are ready only after the world has loaded. */
   addCover(json: CityJson, city: CityService, walls: CollisionService): void {
-    this.cover = new CoverRenderer(new GroundCover(city, walls, landmarkLots(json, this.pack)), this.materials, this.quality);
+    this.cover = new CoverRenderer(new GroundCover(city, walls, [...landmarkLots(json, this.pack), ...bazaarLots(json)]), this.materials, this.quality);
     this.scene.add(this.cover.mesh);
   }
 
@@ -83,6 +85,7 @@ export class WorldRenderer {
     this.fields.update(camera.position.x, camera.position.z);
     this.cover?.update(camera.position.x, camera.position.y, camera.position.z);
     this.pools.update(focusX, focusZ);
+    this.materials.env.uTrade.value = tradeAt(minutes);
     this.shutters.update(camera.position.x, camera.position.z, minutes);
   }
 

@@ -13,7 +13,7 @@ SRC = {"M_Shutter": "Shutter", "M_PaintTint": "Plaster", "M_Brick": "Brick", "M_
        "M_Plaster": "Plaster", "M_PlasterWhite": "Plaster", "M_Concrete": "Concrete", "M_Roof": "RoofDust", "M_Marble": "Marble",
        "M_Paving": "BrickPaver", "M_Asphalt": "Asphalt", "M_Dirt": "Dirt", "M_TileBlueWhite": "TileBlueWhite", "M_Metal": "Metal",
        "M_MetalRust": "MetalRust", "M_MetalCorrugated": "Corrugated", "M_Wood": "Wood", "M_Fabric": "Fabric", "M_Ajrak": "Ajrak"}
-ATLAS = {"M_Sign": ("sign_atlas.png", 8, 24), "M_Banner": ("banner_atlas.png", 1, 8), "M_Billboard": ("billboard_atlas.png", 2, 4)}
+ATLAS = {"M_Sign": ("sign_atlas.png", 8, 24), "M_Banner": ("banner_atlas.png", 1, 8), "M_Billboard": ("billboard_atlas.png", 2, 4), "M_Goods": ("goods_atlas.png", 4, 4)}
 TINTS = ["#a9573f", "#e8dcbc", "#7fa56c", "#7d98a8", "#a99bb8", "#dccf9a", "#58a9b4", "#d8d4c8", "#c98a5a", "#5f86ad"]
 
 

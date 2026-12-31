@@ -114,7 +114,7 @@ class Town:
         """Shops are entered from the kerb, so their point is a step in front of the door."""
         a = math.radians(row[2] - 90); step = 0 if e["asset"] else .9
         x, y = row[0] + math.cos(a) * step, row[1] + math.sin(a) * step; _, q = self.nearest_road(Point(row[0], row[1]))
-        return dict(id=e["id"], name=e["name"], name_ur=e["name_ur"], name_sd=e["name_sd"], x=round(x, 1), y=round(y, 1), kind=e["kind"], rot=row[2], road=[round(q.x, 1), round(q.y, 1)])
+        return dict(id=e["id"], name=e["name"], name_ur=e["name_ur"], name_sd=e["name_sd"], x=round(x, 1), y=round(y, 1), kind=e["kind"], **({"sign": e["sign"]} if "sign" in e else {}), rot=row[2], road=[round(q.x, 1), round(q.y, 1)])
 
 
 def settle(town, moves, places):

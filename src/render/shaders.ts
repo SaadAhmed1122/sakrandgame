@@ -83,6 +83,7 @@ vCol = aCol.rgb * aCol.rgb * 2.;
 {
 	int kind = int(aMat.y + .5), v = int(aInst.x + .5);
 	if (kind == 13) vTint = shutterTint(v * 7 + 3);
+	else if (kind == 26 && aInst.z < .5) vTint = shutterTint(v * 7 + 3); // closed today
 	else if (kind == 14) vTint = wallTint(v * 5 + 1);
 	else if (kind == 15) vTint = mix(vec3(1.), wallTint(v * 5 + 1) * 1.25, .5);
 	else if (kind == 10 || kind == 11 || kind == 24) { vec3 c = unpackRgb(aInst.z); vTint = c * c; }
@@ -133,7 +134,8 @@ precision highp sampler2DArray;
 varying vec3 vCol; flat varying vec4 vMat; varying vec2 vT; varying vec3 vW; flat varying vec3 vTint; flat varying vec4 vI;
 ${COMMON_UNIFORMS}
 uniform sampler2DArray tAlb;
-uniform sampler2D tMacro, tSign, tBanner, tBill;
+uniform sampler2D tMacro, tSign, tBanner, tBill, tGoods;
+uniform float uTrade;
 #ifdef REFLECT
 ${SKY_PHOTO}
 #endif
@@ -181,6 +183,9 @@ if (kKind >= 1 && kKind <= 3) {
 	alb = kKind == 1 ? atlas(tSign, vec2(8., 24.), cell, dx, dy).rgb : kKind == 2 ? atlas(tBanner, vec2(1., 8.), cell, dx, dy).rgb : atlas(tBill, vec2(2., 4.), cell, dx, dy).rgb;
 	kGlow = alb * (kKind == 1 ? .55 : kKind == 3 ? .7 : 0.) * uNight * uPower;
 	alb *= .86;
+} else if (kKind == 26) { // goods in a shop, see scripts/blender/buildings/stock.py; lit by its own lamps, dark when the bazaar has closed
+	alb = (vI.z < .5 ? vTint * .8 : atlas(tGoods, vec2(4.), vI.z - 1., dx, dy).rgb) * vCol;
+	kGlow = vI.z < .5 ? vec3(0.) : alb * vec3(1., .92, .78) * (.12 + .8 * uNight) * uPower * uTrade * mix(.3, 1., min(vI.w, 1.));
 } else {
 	vec4 pic = textureGrad(tAlb, vec3(vT, vMat.x), dx, dy);
 	#ifdef STRANDS

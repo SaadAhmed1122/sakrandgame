@@ -25,7 +25,11 @@ The Blender scripts set the export options themselves, so there are no presets t
 
 ### Texture compression
 
-WebP is small to download but is unpacked to full size on the graphics card. KTX2 with Basis Universal would keep textures compressed there too, and is the main saving still open, mostly for the high level (325 MB). It is **not implemented**: no encoder is installed. Plain ASTC or BC files were rejected because they would make the download larger and need one set per kind of device.
+WebP is small to download but is unpacked to full size on the graphics card. The goods, banner and billboard sheets are therefore also written in the packed forms that cards read directly (`scripts/blocks.mjs`, no outside program needed): `_bc1.bin` for computers and `_etc.bin` for phones, an eighth of the memory. `src/render/blockTexture.ts` chooses the form, and the `.webp` stays for browsers that can read neither. A device downloads only one of them. The price is the download: the three sheets are 4.2 MB instead of about 1 MB. The other sheets are still WebP; packing them too is the main saving still open. KTX2 was not used because its encoder and decoder would be extra programs.
+
+### Goods in the shops
+
+`scripts/blender/goods` models the goods of 16 trades, photographs them with Cycles and joins the pictures to `game/assets/textures/goods_atlas.png`. Rebuild one trade with `Blender -b --python scripts/blender/goods/build.py -- shoes`, then run `node scripts/build_assets.mjs --only=tex`. Shops show the pictures on a few flat faces (`scripts/blender/buildings/stock.py`).
 
 ### Interface art
 
@@ -254,3 +258,36 @@ All held 60 frames per second on the computer. The real budget phone (vivo V2310
 Parts switched off one at a time in the bazaar, at full size, before D57: 47 fps as it was, 59 without shadows, 55 without ground, 53 without tone mapping, no gain without leaves, plaster or frozen people. The limit was the cost of each pixel.
 
 Heat: 8 minutes of play in turn on foot and driving, on the cable at 100 percent charge, 25.0 to 27.0 degrees at the battery, 54 to 60 fps throughout and always full size. A 20 minute run was planned, but the game was paused after 8 minutes, so longer sessions are not measured.
+
+**The bazaar with goods (D82)**, imitated phone and desktop on a computer, walk through the bazaar; before in brackets:
+
+| Level | Draw calls | Triangles | Texture memory |
+|---|---|---|---|
+| Low, phone size | 120 (119) | 179 k (184 k), at most 210 k | 81 MB (88 MB) |
+| Medium, phone size | 209 (199) | 329 k (297 k) | 132 MB (139 MB) |
+| High | 269 (299) | 1,073 k (1,190 k) | 403 MB (410 MB) |
+
+On the real budget phone (vivo V2310, low level, sharpness fixed, no power cuts, against the published version by turns, average frames per second of three runs):
+
+| Walk | Published | First version of D82 |
+|---|---|---|
+| Covered bazaar by day | 55.0 | 50.1 |
+| Covered bazaar at night | 51.2 | 44.3 |
+| Main road at night | 49.5 | 48.4 |
+
+The imitation on a computer did not show this loss. A second session, with a warmer phone and two runs of each version, compared a build in which fewer pools of light overlap in the lanes:
+
+| Walk | Published | First version of D82 | Fewer lights |
+|---|---|---|---|
+| Covered bazaar by day | 45.8 and 55.2 | 49.4 and 51.8 | 50.0 and 48.8 |
+| Covered bazaar at night | 45.6 and 52.2 | 43.2 and 44.6 | 49.0 and 47.6 |
+| Main road at night | 41.8 and 49.4 | 49.4 and 47.6 | 45.2 and 47.0 |
+
+The first figure of the published version is the first run of the session, which was slow in all three places. The lights cost about 4 frames per second at night. Standing still, both versions cost the phone the same to draw (day, eight measurements each: 39.5 ms published, 38.4 ms new), and no single part of the bazaar stands out. So the loss by day belongs to walking. One cause found: every third frame the shutters went through all openings of the town, and their list was sent to the graphics card again and again on the way. Now they look up the shops nearby every six metres (`src/render/shutters.ts`). A third session compared that build with the published version, after a warm-up run that does not count, four runs of each by turns:
+
+| Walk | Published | D82 as it is now |
+|---|---|---|
+| Covered bazaar by day | 49.4, 48.0, 49.6, 47.6: mean 48.7 | 46.4, 51.0, 52.6, 47.2: mean 49.3 |
+| Covered bazaar at night | 45.2, 46.0, 48.0, 45.8: mean 46.3 | 45.0, 49.2, 48.8, 46.8: mean 47.5 |
+
+The difference is within chance: the full bazaar is as fast as the one before. The phone was warm (28 C) and slower than in the first session, so only figures of one session can be compared.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CityService, CollisionService } from '../../src/core/contracts';
-import { COVER_STRIDE, GroundCover, PATCH } from '../../src/world/groundCover';
+import { COVER, COVER_STRIDE, GroundCover, PATCH } from '../../src/world/groundCover';
 
 type City = Pick<CityService, 'surfaceAt' | 'groundHeight' | 'roadEdge'>;
 type Walls = Pick<CollisionService, 'resolveCircle'>;
@@ -20,6 +20,12 @@ function all(cover: GroundCover, from = -3, to = 6): number[][] {
 describe('ground cover', () => {
   it('is the same every time', () => {
     expect(all(new GroundCover(city, walls, []))).toEqual(all(new GroundCover(city, walls, [])));
+  });
+
+  it('leaves only litter where people walk all day', () => {
+    const lot = { x: 30, z: 30, hw: 20, hd: 20, yaw: 0, trodden: true }, rows = all(new GroundCover(city, walls, [lot])).filter(([x, , z]) => Math.abs(x! - 30) < 19 && Math.abs(z! - 30) < 19);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r[5]).toBe(COVER.litter);
   });
 
   it('stays off roads and out of walls', () => {

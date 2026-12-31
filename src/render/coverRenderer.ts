@@ -59,6 +59,11 @@ export function landmarkLots(json: CityJson, pack: AssetPack): Lot[] {
   return out;
 }
 
+/** The covered lanes of the bazaar: people walk there all day, so no grass grows, but paper lies about. */
+export function bazaarLots(json: CityJson): Lot[] {
+  return ['PROP_BazaarRoof', 'PROP_BazaarRoofB'].flatMap((name) => json.instances[name] ?? []).map((r) => ({ x: r[0], z: -r[1], hw: 4.6, hd: 3.1, yaw: degToYaw(r[2]), trodden: true }));
+}
+
 /** aMat.w names the shape: 0 plant (two crossed cards), 1 stone, 2 litter. The packer's layout, see assetPack.ts. */
 function shapes(): THREE.BufferGeometry {
   const pos: number[] = [], nrm: number[] = [], uv: number[] = [], col: number[] = [], mat: number[] = [], index: number[] = [];

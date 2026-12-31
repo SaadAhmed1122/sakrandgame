@@ -9,6 +9,8 @@ import type { EnvUniforms } from './materials';
 export const NEAR_LIGHTS = 6;
 /** Metres: how far lights are drawn, how far the player walks before the list is made again, and how close a building must be for a pole to carry a bulb. */
 const REACH = 170, MOVE = 6, HOME = 28;
+/** Metres from the middle of a cloth roof to the shops that its bulbs light. */
+const COVERED = 8;
 
 /** Lamps that stand inside the lot of a landmark: metres to the right and forward of its front line, width, power. The posts are part of the model. */
 const YARD: Readonly<Record<string, readonly (readonly [number, number, number, number])[]>> = {
@@ -78,6 +80,10 @@ function lightsOf(json: CityJson): Light[] {
     const yaw = degToYaw(r[2]!); out.push({ x: r[0]! + Math.sin(yaw) * ahead, z: -r[1]! + Math.cos(yaw) * ahead, size, power, cone, d: 0 });
   };
   for (const r of json.instances.PROP_StreetLight ?? []) put(r, 1.8, 22, 1, true);
+  // Bulbs under the cloth roofs of the bazaar. The two patterns alternate, so one of them is every second roof. Shops there get no light of their own: a phone pays for every layer.
+  const roofs = json.instances.PROP_BazaarRoof ?? [];
+  for (const r of roofs) put(r, 0, 12, 0.95, false);
+  const covered = (r: readonly number[]): boolean => roofs.some((q) => Math.hypot(q[0] - r[0]!, q[1] - r[1]!) < COVERED);
   for (const [name, rows] of Object.entries(json.instances)) {
     if (name.startsWith('LANDMARK_') && !/Kiln|Cricket|Bridge/.test(name)) for (const r of rows) put(r, 3, 20, 0.7, false); // the lit gate or front
     for (const [right, ahead, size, power] of YARD[name] ?? []) for (const r of rows) {
@@ -86,7 +92,7 @@ function lightsOf(json: CityJson): Light[] {
     }
     if (!name.startsWith('BLDG_')) continue;
     // Every second open shop is enough: the pools overlap.
-    rows.forEach((r, i) => { homes.add(key(r[0], -r[1])); if (name.startsWith('BLDG_Shop') && i % 2 === 0 && frontLight(name, i) === 1) put(r, 2.4, 11, 0.62, false); });
+    rows.forEach((r, i) => { homes.add(key(r[0], -r[1])); if (name.startsWith('BLDG_Shop') && i % 2 === 0 && frontLight(name, i) === 1 && !covered(r)) put(r, 2.4, 11, 0.62, false); });
   }
   (json.instances.PROP_UtilityPole ?? []).forEach((r, i) => { if (i % 2 === 0 && homes.has(key(r[0], -r[1]))) put(r, 0.5, 17, 0.8, true); });
   return out;

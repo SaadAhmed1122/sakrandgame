@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { CityJson, Quality } from '../core/contracts';
 import { degToYaw } from '../core/contracts';
 import { QUALITY, SHADOW_LAYER } from '../data/quality';
+import { goodsBySign, isRealShop } from '../data/shopGoods';
+import { restsToday, shopSeed } from '../data/shopHours';
 import type { AssetPack } from './assetPack';
 import { ContactShadows } from './contactShadows';
 import { InstancePool, writeMatrix } from './instancePool';
@@ -9,6 +11,8 @@ import type { Materials } from './materials';
 import { thinLeaves } from './thinLeaves';
 import { frontLight } from './nightLights';
 
+/** Numbers kept for every instance: variant, light in front of it, and the photograph of its goods (0: closed or none). */
+const INST = 3;
 const CELL = 64, CONTACT = 34;
 /** The lists are refilled after this much movement (metres) or turning (cosine of 2.5 degrees); they reach that much beyond the picture. */
 const STEP = 0.8, TURN = Math.cos((2.5 * Math.PI) / 180), MARGIN_FOV = 8;
@@ -34,10 +38,12 @@ export class CityRenderer {
   private readonly lastAt = new THREE.Vector3(1e9, 0, 0); private readonly lastDir = new THREE.Vector3(); private readonly dir = new THREE.Vector3(); private lastFov = 0; private lastAspect = 0;
   private readonly sphere = new THREE.Sphere();
   private detail = 1;
+  private readonly goods: ReadonlyMap<number, number>;
   private readonly lastShadow = new THREE.Vector3(1e9, 0, 0);
 
   constructor(pack: AssetPack, materials: Materials, json: CityJson, private readonly quality: Quality) {
     const r = QUALITY[quality].city;
+    this.goods = goodsBySign(json.shops);
     this.farRange = r.lod1;
     const solid = materials.uber([]), lit = materials.uber(['LITFRONT']), grand = materials.uber(['LITFRONT', 'FOLIAGE']), leaf = materials.leaves(), leafDepth = materials.depth('FOLIAGE');
     for (const [name, rows] of Object.entries(json.instances)) {
@@ -110,7 +116,7 @@ export class CityRenderer {
     const cap = (d: number): number => Math.min(n, landmark ? n : Math.ceil(Math.max(24, n * Math.min(1, (d * d) / 90000))) + 60);
     const d0 = landmark ? r.landmark0 + radius : r.lod0 * Math.max(0.7, small), d1 = landmark ? 5000 : r.lod1 * small;
     const kind: Kind = {
-      name, n, radius, height: box.max.y, d0: lod ? d0 : d1, d1, mats: new Float32Array(n * 16), inst: new Float32Array(n * 2), cells: new Map(), foot: footOf(name, box),
+      name, n, radius, height: box.max.y, d0: lod ? d0 : d1, d1, mats: new Float32Array(n * 16), inst: new Float32Array(n * INST), cells: new Map(), foot: footOf(name, box),
       near: new InstancePool(geo, material, cap(lod ? d0 * 1.5 : d1)), far: lod ? new InstancePool(lod, material, cap(d1 * 1.3)) : null,
       shadow: new InstancePool(landmark ? geo : lod ?? geo, material, cap(shadow.casters * 2)),
     };
@@ -127,12 +133,17 @@ export class CityRenderer {
     rows.forEach((r, i) => {
       const x = r[0]!, z = -r[1]!;
       writeMatrix(k.mats, i * 16, x, 0, z, degToYaw(r[2]!), r[3]!);
-      k.inst[i * 2] = r[4]!;
-      k.inst[i * 2 + 1] = frontLight(name, i);
+      k.inst[i * INST] = r[4]!; k.inst[i * INST + 1] = frontLight(name, i); k.inst[i * INST + 2] = this.goodsOf(name, r);
       const key = cellKey(Math.floor(x / CELL), Math.floor(z / CELL)), list = lists.get(key);
       if (list) list.push(i); else lists.set(key, [i]);
     });
     for (const [key, list] of lists) k.cells.set(key, Uint32Array.from(list));
+  }
+
+  private goodsOf(name: string, r: number[]): number {
+    if (name === 'PROP_WallStall') return r[4]! + 1; // its variant is the trade
+    if (!name.startsWith('BLDG_Shop_') || restsToday(shopSeed(r[0]!, r[1]!), isRealShop(r[4]!))) return 0;
+    return this.goods.get(r[4]!) ?? 0;
   }
 
   private eachCell(k: Kind, x: number, z: number, reach: number, fn: (ids: Uint32Array) => void): void {
@@ -151,7 +162,7 @@ export class CityRenderer {
         if (d > d1) continue;
         s.center.set(px, k.height * 0.5, pz);
         if (!this.frustum.intersectsSphere(s)) continue;
-        (d < d0 || !far ? near : far).pushFixed(i, mats, o, inst[i * 2]!, 1, 0, inst[i * 2 + 1]!);
+        (d < d0 || !far ? near : far).pushFixed(i, mats, o, inst[i * INST]!, 1, inst[i * INST + 2]!, inst[i * INST + 1]!);
       }
     });
     near.endFixed(); far?.endFixed();

@@ -11,6 +11,8 @@ import type { TextureSet } from './textures';
 
 export interface EnvUniforms {
   uTime: THREE.IUniform<number>; uNight: THREE.IUniform<number>; uWet: THREE.IUniform<number>; uWind: THREE.IUniform<number>; uPower: THREE.IUniform<number>;
+  /** Share of the shops that are open, see tradeAt in data/shopHours.ts. */
+  uTrade: THREE.IUniform<number>;
   uSkyTop: THREE.IUniform<THREE.Color>; uSkyHorizon: THREE.IUniform<THREE.Color>;
   /** Photographed clouds, see scripts/tools/make_sky.py; how closed the sky is, how far the clouds have drifted, and how thick the air is. */
   tSky: THREE.IUniform<THREE.Texture | null>; uCloud: THREE.IUniform<number>; uDrift: THREE.IUniform<number>; uHaze: THREE.IUniform<number>;
@@ -23,7 +25,7 @@ type Shader = THREE.WebGLProgramParametersWithUniforms;
 /** Builds the few shared materials. Every world object uses one of them, so draw state rarely changes. */
 export class Materials {
   readonly env: EnvUniforms = {
-    uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 0.3 }, uPower: { value: 1 },
+    uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 0.3 }, uPower: { value: 1 }, uTrade: { value: 1 },
     uSkyTop: { value: new THREE.Color(0.2, 0.42, 0.75) }, uSkyHorizon: { value: new THREE.Color(0.75, 0.7, 0.6) },
     tSky: { value: null }, uCloud: { value: 0.3 }, uDrift: { value: 0 }, uHaze: { value: 0 },
     uLights: { value: Array.from({ length: NEAR_LIGHTS }, () => new THREE.Vector4(0, 0, 1, 0)) },
@@ -41,7 +43,7 @@ export class Materials {
     if (flags.includes('INSIDE')) mat.side = THREE.DoubleSide; // the inside of a hem
     if (flags.includes('STRANDS')) mat.alphaToCoverage = true;
     this.patch(mat, `uber-${flags.join('-')}`, (s) => {
-      Object.assign(s.uniforms, this.env, extra, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, tSign: { value: this.tex.signs }, tBanner: { value: this.tex.banners }, tBill: { value: this.tex.billboards }, tLeaf: { value: this.tex.foliage } });
+      Object.assign(s.uniforms, this.env, extra, { tAlb: { value: this.tex.albedo }, tDet: { value: this.tex.detail }, tMacro: { value: this.tex.macro }, tSign: { value: this.tex.signs }, tBanner: { value: this.tex.banners }, tBill: { value: this.tex.billboards }, tGoods: { value: this.tex.goods }, tLeaf: { value: this.tex.foliage } });
       s.vertexShader = inject(s.vertexShader, { '#include <common>': `#include <common>\n${S.VERT_PARS}`, '#include <begin_vertex>': S.VERT_BEGIN, '#include <project_vertex>': S.VERT_WORLD });
       if (flags.includes('ANIMATED')) s.vertexShader = inject(s.vertexShader, { '#include <beginnormal_vertex>': 'kSkin = skinAt(int(aAnim.x)) * (1. - aAnim.z) + skinAt(int(aAnim.y)) * aAnim.z;\nkSkin = bendAt(kSkin);\nvec3 objectNormal = mat3(kSkin) * normal;' });
       s.fragmentShader = this.fragment(s.fragmentShader, S.FRAG_PARS, S.FRAG_ALBEDO, S.FRAG_NORMAL, S.FRAG_OUT);
