@@ -50,7 +50,7 @@ export function landmarkLots(json: CityJson, pack: AssetPack): Lot[] {
   const out: Lot[] = [];
   for (const [name, rows] of Object.entries(json.instances)) {
     if (!name.startsWith('LANDMARK_') || !pack.has(name)) continue;
-    const b = pack.geometry(name).boundingBox!, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+    const b = pack.box(name), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
     for (const r of rows) {
       const yaw = degToYaw(r[2]), c = Math.cos(yaw) * r[3], s = Math.sin(yaw) * r[3];
       out.push({ x: r[0] + cx * c + cz * s, z: -r[1] - cx * s + cz * c, hw: (b.max.x - b.min.x) / 2 * r[3], hd: (b.max.z - b.min.z) / 2 * r[3], yaw });

@@ -7,14 +7,20 @@ import { InputManager } from './engine/input';
 import { createSaves } from './engine/saves';
 import { createSettings } from './engine/settings';
 import { createStateMachine } from './engine/stateMachine';
-import { buildStatics, Game } from './game';
+import { createCollision } from './engine/collision';
+import { createRoadGraph } from './engine/roadGraph';
+import { Front } from './front';
+import { Game } from './game';
 import { PeopleRenderer } from './render/peopleRenderer';
 import { filmLight } from './render/film';
 import { detectQuality } from './render/quality';
 import { blockForm } from './render/blockTexture';
-import { WorldRenderer } from './render/worldRenderer';
+import { loadTown, WorldRenderer } from './render/worldRenderer';
+import { createCity } from './world/cityData';
+import { addCityColliders } from './world/colliders';
 
-const bootBar = document.querySelector<HTMLElement>('#boot-bar i'), boot = document.querySelector<HTMLElement>('#boot');
+/** Lets the browser draw and answer a tap between two long pieces of work. */
+const breath = (): Promise<void> => new Promise((r) => { setTimeout(r, 0); });
 
 function storage(): Storage | null {
   try { localStorage.setItem('sakrand.probe', '1'); localStorage.removeItem('sakrand.probe'); return localStorage; } catch { return null; }
@@ -36,20 +42,39 @@ async function main(): Promise<void> {
   const quality = forced ?? (settings.value.quality === 'auto' ? detected : settings.value.quality);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   document.querySelector('#stage')!.append(renderer.domElement);
-  const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), QUALITY[quality].anisotropy);
-  const { world, json } = await WorldRenderer.load(`${import.meta.env.BASE_URL}assets/`, quality, anisotropy, blockForm(renderer), (r) => { if (bootBar) bootBar.style.transform = `scaleX(${r})`; });
-  const people = await PeopleRenderer.load(world.pack, world.materials, quality);
-  const input = new InputManager(renderer.domElement, settings);
-  const statics = buildStatics(world, json);
-  world.addCover(json, statics.city, statics.collision);
-  const game = new Game({ renderer, quality, world, people, ...statics, settings, saves, input, state }, document.querySelector<HTMLElement>('#ui')!);
-  game.start();
-  boot?.remove();
+  const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), QUALITY[quality].anisotropy), form = blockForm(renderer), base = `${import.meta.env.BASE_URL}assets/`;
+  const town = await loadTown(base), city = createCity(town.json), collision = createCollision(), input = new InputManager(renderer.domElement, settings);
+  const front = new Front({ root: document.querySelector<HTMLElement>('#ui')!, city, collision, settings, saves, input }, state);
+  front.open();
+  document.querySelector('#boot')?.remove();
+  await breath(); // the menu and its photo go first
+  const arriving = WorldRenderer.load(base, town, quality, anisotropy, form, (r) => front.progress(r));
+  await breath();
+  addCityColliders(town.json, town.manifest.colliders, collision);
+  await breath();
+  const roads = createRoadGraph(town.json), world = await arriving;
+  await breath();
+  const people = PeopleRenderer.create(world.pack, world.materials, quality);
+  await breath();
+  world.addCover(town.json, city, collision);
+  const game = new Game({ renderer, quality, world, people, city, collision, roads, settings, saves, input, state, ui: front.ui });
+  front.join(game);
+  requestAnimationFrame(() => requestAnimationFrame(() => renderer.domElement.classList.add('on'))); // after the first picture
   if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { game, events });
+  // Playing works without them, so a broken connection here is no reason to stop the game.
+  world.loadDetails(base, form).catch((err: unknown) => console.error('Landmarks keep their simple form', err));
 }
+
+const TROUBLE = [
+  ['en', 'Sakrand City could not start. It needs the internet and an up-to-date browser. Reload the page to try again.'],
+  ['ur', 'سکرنڈ سٹی شروع نہیں ہو سکی۔ اس کے لیے انٹرنیٹ اور نیا براؤزر چاہیے۔ صفحہ دوبارہ کھولیں۔'],
+  ['sd', 'سڪرنڊ سٽي شروع ٿي نه سگهي۔ ان لاءِ انٽرنيٽ ۽ نئون برائوزر گهرجي۔ صفحو ٻيهر کوليو۔'],
+] as const;
 
 main().catch((err: unknown) => {
   console.error(err);
-  const p = document.querySelector('#boot p');
-  if (p) p.textContent = 'Sakrand City could not start. It needs a browser with WebGL 2 and a network connection. Reload to try again.';
+  const box = document.querySelector<HTMLElement>('#boot') ?? document.createElement('div');
+  box.id = 'boot'; box.setAttribute('role', 'alert'); box.className = 'trouble';
+  box.replaceChildren(...TROUBLE.map(([lang, text]) => { const p = document.createElement('p'); p.lang = lang; p.dir = 'auto'; p.textContent = text; return p; }));
+  document.body.append(box);
 });

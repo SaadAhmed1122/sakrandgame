@@ -5,7 +5,7 @@ import { CHARACTER_IDS, isWoman, lerp, wrapAngle } from '../core/contracts';
 import { postureOf } from '../data/balance';
 import { QUALITY } from '../data/quality';
 import type { Faces } from './faces';
-import { fetchOk, type AssetPack, type CharacterEntry } from './assetPack';
+import type { AssetPack, CharacterEntry } from './assetPack';
 import type { VehicleRenderer } from './entityRenderer';
 import type { ContactShadows } from './contactShadows';
 import { FrameInstances } from './frameInstances';
@@ -86,10 +86,11 @@ export class PeopleRenderer {
     this.gear = new Gear(pack, materials.uber([]), this.group, shared, info, table, live);
   }
 
-  static async load(pack: AssetPack, materials: Materials, quality: Quality): Promise<PeopleRenderer | null> {
+  /** The files of `binsFor` must have arrived. */
+  static create(pack: AssetPack, materials: Materials, quality: Quality): PeopleRenderer | null {
     const info = pack.manifest.characters.base;
     if (!info) { console.warn('No characters in the asset pack'); return null; }
-    const data = new Uint16Array(await (await fetchOk(`${pack.base}bones.bin`)).arrayBuffer());
+    const data = new Uint16Array(pack.take('bones').buffer);
     const t = new THREE.DataTexture(data, info.bones * 3, info.rows, THREE.RGBAFormat, THREE.HalfFloatType);
     t.needsUpdate = true;
     return new PeopleRenderer(pack, materials, info, t, data, quality);

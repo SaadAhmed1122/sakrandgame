@@ -18,6 +18,7 @@ Then by what changed:
 | Changed | Also run |
 |---|---|
 | Start, menus, saves, `src/game.ts` | `node tests/e2e/lifecycle.mjs` |
+| Loading, `src/main.ts`, `src/front.ts`, packed files | `node tests/e2e/start.mjs`, `node tests/e2e/dist.mjs` |
 | Drawing, models, textures | `node tests/perf/profile.mjs <low, medium or high> [--phone]`; budgets are in `docs/ASSET_PIPELINE.md` |
 | Anything created or freed at run time | `node tests/e2e/leak.mjs`: numbers stay constant |
 | Touch or layout | `node tests/e2e/touch.mjs` |

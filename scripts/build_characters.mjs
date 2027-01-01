@@ -1,5 +1,4 @@
 // Bakes every clip into rows of bone matrices (half floats), so people can be drawn with instancing.
-import { writeFileSync } from 'node:fs';
 import { markFace, measureFace } from './face_codes.mjs';
 
 const FPS = 20;
@@ -27,7 +26,7 @@ export async function buildCharacters(k) {
     // Three texels per bone: the rows of a 3x4 matrix.
     for (let i = 0; i < 3; i++) for (let c = 0; c < 4; c++) data[(r * joints.length + j) * 12 + i * 4 + c] = half(m[c * 4 + i]);
   }));
-  writeFileSync(`${k.OUT}bones.bin`, Buffer.from(data.buffer));
+  k.store('bones', Buffer.from(data.buffer));
   k.manifest.characters.base = { clips, bones: joints.length, rows: rows.length, boneNames: names };
   for (const f of k.files.filter((n) => n.startsWith('CHAR_') && n !== 'CHAR_anims.glb')) await character(f, names, ibm, k);
 }

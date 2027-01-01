@@ -21,6 +21,8 @@ const STEP = 0.8, TURN = Math.cos((2.5 * Math.PI) / 180), MARGIN_FOV = 8;
 
 /** These stay apart: how they are lit, or how they swing, depends on which way each one faces. */
 const APART = /^PROP_(WallStall|StreetBanner)$/;
+/** One landmark gets its details in this many pictures: unpacking a large one takes a few milliseconds. */
+const REFINE = 6;
 /** Metres: edge of a square of landmarks. They are seen from everywhere, and all their simple forms together are 25,000 triangles. */
 const WIDE = 1200;
 
@@ -33,6 +35,8 @@ interface Kind {
   /** Where it touches the ground, null for landmarks: too large and irregular for a box. */
   foot: Foot | null;
 }
+/** A landmark that shows its simple form until its details have arrived. */
+interface Rough { kind: Kind; material: THREE.Material; depth: THREE.Material | null; x: number; z: number }
 interface Foot { x: number; z: number; hw: number; hd: number; soft: number; strength: number }
 
 /** Draws every static object of the city with per-instance culling and two levels of detail. */
@@ -42,7 +46,7 @@ export class CityRenderer {
   /** Simple forms of ordinary things, and of landmarks. */
   readonly street: JoinedForms; readonly grand: JoinedForms;
   readonly farRange: number;
-  private readonly kinds: Kind[] = [];
+  private readonly kinds: Kind[] = []; private readonly rough: Rough[] = []; private frame = 0;
   private readonly frustum = new THREE.Frustum();
   private readonly pv = new THREE.Matrix4();
   private readonly wide = new THREE.PerspectiveCamera();
@@ -52,7 +56,7 @@ export class CityRenderer {
   private readonly goods: ReadonlyMap<number, number>;
   private readonly lastShadow = new THREE.Vector3(1e9, 0, 0);
 
-  constructor(pack: AssetPack, materials: Materials, json: CityJson, private readonly quality: Quality) {
+  constructor(private readonly pack: AssetPack, materials: Materials, json: CityJson, private readonly quality: Quality) {
     const r = QUALITY[quality].city;
     this.goods = goodsBySign(json.shops);
     this.farRange = r.lod1;
@@ -62,7 +66,9 @@ export class CityRenderer {
     for (const [name, rows] of Object.entries(json.instances)) {
       if (!pack.has(name)) { console.warn(`No model for ${name}`); continue; }
       const tree = /^(TREE|FLORA)_/.test(name), building = name.startsWith('BLDG_'), landmark = name.startsWith('LANDMARK_');
-      this.kinds.push(this.makeKind(pack, name, rows, tree ? leaf : landmark ? grand : building ? lit : solid, tree || landmark ? leafDepth : null));
+      const material = tree ? leaf : landmark ? grand : building ? lit : solid, depth = tree || landmark ? leafDepth : null, kind = this.makeKind(pack, name, rows, material, depth);
+      this.kinds.push(kind);
+      if (!pack.ready(name)) this.rough.push({ kind, material, depth, x: rows[0]![0]!, z: -rows[0]![1]! });
     }
   }
 
@@ -71,6 +77,7 @@ export class CityRenderer {
 
   /** Call once per frame before rendering. True when the lists were filled again, because the camera moved or turned. */
   update(camera: THREE.PerspectiveCamera): boolean {
+    if (this.rough.length && ++this.frame % REFINE === 0) this.refine(camera.position);
     this.street.update(camera.position); this.grand.update(camera.position);
     camera.getWorldDirection(this.dir);
     if (camera.position.distanceToSquared(this.lastAt) < STEP * STEP && this.dir.dot(this.lastDir) > TURN && Math.abs(camera.fov - this.lastFov) < 1 && camera.aspect === this.lastAspect) return false;
@@ -126,7 +133,7 @@ export class CityRenderer {
   private makeKind(pack: AssetPack, name: string, rows: number[][], material: THREE.Material, depth: THREE.Material | null): Kind {
     const { city: r, shadow, thinTrees } = QUALITY[this.quality], landmark = name.startsWith('LANDMARK_'), lodName = `${name}_LOD1`;
     const shape = (id: string, far: boolean): THREE.BufferGeometry => thinTrees && name.startsWith('TREE_') ? thinLeaves(pack.geometry(id), far) : pack.geometry(id);
-    const geo = shape(name, false), lod = pack.has(lodName) ? shape(lodName, true) : null, box = geo.boundingBox!, n = rows.length;
+    const lod = pack.has(lodName) ? shape(lodName, true) : null, geo = pack.ready(name) || !lod ? shape(name, false) : lod, box = pack.box(name), n = rows.length;
     const size = box.getSize(new THREE.Vector3()), radius = Math.hypot(Math.max(Math.abs(box.min.x), Math.abs(box.max.x)), Math.max(Math.abs(box.min.z), Math.abs(box.max.z)));
     const small = name.startsWith('PROP_') ? THREE.MathUtils.clamp(Math.max(size.y, size.x) / 6, 0.45, 1) : 1;
     const cap = (d: number): number => Math.min(n, landmark ? n : Math.ceil(Math.max(24, n * Math.min(1, (d * d) / 90000))) + 60);
@@ -141,9 +148,24 @@ export class CityRenderer {
     this.group.add(kind.near.mesh);
     kind.near.mesh.receiveShadow = true;
     if (kind.far) { kind.far.mesh.receiveShadow = true; this.group.add(kind.far.mesh); }
-    if (kind.shadow) { kind.shadow.mesh.castShadow = true; kind.shadow.mesh.layers.set(SHADOW_LAYER); if (depth) kind.shadow.mesh.customDepthMaterial = depth; this.shadowGroup.add(kind.shadow.mesh); }
+    if (kind.shadow) { this.castOnly(kind.shadow, depth); this.shadowGroup.add(kind.shadow.mesh); }
     return kind;
   }
+
+  /** Gives the nearest landmark that is still rough its detailed model, once the file is there. */
+  private refine(at: THREE.Vector3): void {
+    if (!this.pack.ready(this.rough[0]!.kind.name)) return; // all of them come in one file
+    let best = 0, d = Infinity;
+    this.rough.forEach((r, i) => { const e = (r.x - at.x) ** 2 + (r.z - at.z) ** 2; if (e < d) { d = e; best = i; } });
+    const { kind: k, material, depth } = this.rough.splice(best, 1)[0]!, geo = this.pack.geometry(k.name);
+    const near = new InstancePool(geo, material, k.near.capacity), shadow = new InstancePool(geo, material, k.shadow!.capacity);
+    near.mesh.receiveShadow = true; this.castOnly(shadow, depth);
+    this.group.remove(k.near.mesh); this.shadowGroup.remove(k.shadow!.mesh); k.near.dispose(); k.shadow!.dispose();
+    this.group.add(near.mesh); this.shadowGroup.add(shadow.mesh); k.near = near; k.shadow = shadow;
+    this.lastAt.x = 1e9; this.lastShadow.x = 1e9; // both lists are filled again
+  }
+
+  private castOnly(pool: InstancePool, depth: THREE.Material | null): void { pool.mesh.castShadow = true; pool.mesh.layers.set(SHADOW_LAYER); if (depth) pool.mesh.customDepthMaterial = depth; }
 
   private fillStatic(k: Kind, rows: number[][], name: string): void {
     const lists = new Map<number, number[]>();

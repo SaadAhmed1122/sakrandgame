@@ -10,6 +10,7 @@
 | `src/render` | Three.js drawing of the city and everything that moves | core |
 | `src/fx`, `src/audio`, `src/ui` | Sky, weather and particles; sound; HUD, menus and touch controls | core |
 | `src/game.ts` | Joins the parts; owns begin, save, retry, ending | all |
+| `src/main.ts`, `src/front.ts` | The start: what loads in which order, and the menu while the town is on its way | all |
 | `game/data`, `game/assets` | Compiled city, source models (GLB) and textures (PNG) | |
 | `public/assets` | Packed files that the game downloads, written by `scripts/build_assets.mjs` | |
 | `scripts/blender` | Blender sources of every model; `scripts/data` the map compiler | |

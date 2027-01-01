@@ -1,5 +1,6 @@
 // Turns game/assets (Blender GLBs, PNG textures) and city.json into compact files in public/assets.
 // Run: node scripts/build_assets.mjs [--only=tex,geo,city]   Format: see src/render/assetPack.ts
+import { gzipSync } from 'node:zlib';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -44,7 +45,12 @@ async function buildTextures() {
   for (const [file, w] of [['sign_atlas', 4096], ['sign_atlas_low', 3072], ['sign_atlas_min', 2048], ['banner_atlas', 1024], ['billboard_atlas', 1024], ['goods_atlas', 2048]]) await sharp(`${TEX}${file.replace(/_(low|min)$/, '')}.png`).resize({ width: w }).webp({ quality: 86 }).toFile(`${OUT}${file}.webp`);
   // The same again in the packed form that graphics cards read directly; the .webp files stay for browsers that can read neither.
   await Promise.all([['banner_atlas', 1024], ['billboard_atlas', 1024], ['goods_atlas', 2048]].map(async ([file, size]) => {
-    for (const [form, data] of Object.entries(await packBlocks(`${TEX}${file}.png`, size))) writeFileSync(`${OUT}${file}_${form}.bin`, data);
+    for (const [form, data] of Object.entries(await packBlocks(`${TEX}${file}.png`, size))) {
+      // The goods start with half the sharpness; the full size follows while people play, see src/render/blockTexture.ts.
+      const top = file === 'goods_atlas' ? (size * size) / 2 : 0;
+      if (top) store(`${file}_top_${form}`, data.subarray(0, top));
+      store(`${file}_${form}`, data.subarray(top));
+    }
   }));
   // Real clouds, see scripts/tools/make_sky.py.
   for (const [name, width] of [['sky', 2048], ['sky_low', 1280]]) await sharp(`${TEX}T_Sky.png`).removeAlpha().resize({ width }).webp({ lossless: true, effort: 6 }).toFile(`${OUT}${name}.webp`);
@@ -137,9 +143,23 @@ function pack(name, d, bin, meta = {}) {
   const sorted = Buffer.alloc(unique * stride);
   for (let i = 0; i < verts.length / stride; i++) if (remap[i] !== 0xffffffff) verts.copy(sorted, remap[i] * stride, i * stride, (i + 1) * stride);
   const ev = MeshoptEncoder.encodeVertexBuffer(sorted, unique, stride), ei = MeshoptEncoder.encodeIndexBuffer(new Uint8Array(index.buffer), index.length, 4);
+  bin = binOf(name, bin);
   const b = (bins[bin] ??= { parts: [], size: 0 });
   const put = (u8) => { const at = b.size; b.parts.push(Buffer.from(u8)); b.size += u8.length; return [at, u8.length]; };
   manifest.meshes[name] = { bin, v: put(ev), i: put(ei), nv: unique, ni: index.length, min: pr.map((r) => r[0]), size: pr.map((r) => r[1]), uvMin: ur.map((r) => r[0]), uvSize: ur.map((r) => r[1]), ...(skinned ? { skin: 1 } : {}), ...meta };
+}
+
+/** Models that a graphics level never draws, or not at first, have files of their own: src/render/bins.ts says which are loaded when. */
+function binOf(name, bin) {
+  if (bin === 'landmarks') return name.endsWith('_LOD1') ? bin : 'landmarks_near';
+  if (bin !== 'characters' || /_LOD[12]$/.test(name)) return bin;
+  return (/^CHAR_player(_young)?(_LOD0)?$/.test(name) ? 'hero' : 'people') + (name.endsWith('_LOD0') ? '_plain' : '');
+}
+
+/** Web servers send .bin files as they are, so they are compressed here. Byte 9 names the computer that did it; it is the same everywhere. */
+function store(name, data) {
+  const zip = gzipSync(data, { level: 9 }); zip[9] = 255;
+  writeFileSync(`${OUT}${name}.bin`, zip);
 }
 
 function dedupe(buf, stride, tris) {
@@ -224,16 +244,27 @@ async function buildGeometry() {
   }
   if (files.some((f) => f.startsWith('CHAR_'))) {
     const { buildCharacters } = await import('./build_characters.mjs');
-    await buildCharacters({ io, MODELS, files, collect, empty, pack, spec, manifest, IDENT, warnings, OUT, walk, topOf, base });
+    await buildCharacters({ io, MODELS, files, collect, empty, pack, spec, manifest, IDENT, warnings, store, walk, topOf, base });
   }
   readColliders();
-  for (const [name, b] of Object.entries(bins)) writeFileSync(`${OUT}${name}.bin`, Buffer.concat(b.parts));
+  const plain = Object.keys(manifest.meshes).filter((n) => n.startsWith('CHAR_') && !/_LOD\d$/.test(n) && !manifest.meshes[`${n}_LOD0`]);
+  const coarse = Object.keys(manifest.meshes).filter((n) => n.startsWith('LANDMARK_') && !n.endsWith('_LOD1') && !manifest.meshes[`${n}_LOD1`]);
+  if (plain.length || coarse.length) throw new Error(`Without a simple form, which the start of the game needs: ${[...plain, ...coarse].join(', ')}`);
+  for (const [name, b] of Object.entries(bins)) store(name, Buffer.concat(b.parts));
   writeFileSync(`${OUT}manifest.json`, JSON.stringify(manifest));
 }
 
 if (only.includes('tex')) await buildTextures();
 if (only.includes('geo')) await buildGeometry();
 if (only.includes('city')) writeFileSync(`${OUT}city.json`, JSON.stringify(JSON.parse(readFileSync('game/data/city.json', 'utf8'))));
+
+/** The loading bar needs the size of every file. */
+function writeSizes() {
+  const all = JSON.parse(readFileSync(`${OUT}manifest.json`, 'utf8')), names = readdirSync(OUT, { recursive: true }).filter((f) => /^[^/]+\.(bin|webp)$|^tex\d+\//.test(f)).sort();
+  all.sizes = Object.fromEntries(names.map((f) => [f, statSync(OUT + f).size]));
+  writeFileSync(`${OUT}manifest.json`, JSON.stringify(all));
+}
+if (only.includes('tex') || only.includes('geo')) writeSizes();
 
 let total = 0;
 for (const f of readdirSync(OUT, { recursive: true })) { const s = statSync(OUT + f); if (s.isFile()) { total += s.size; if (!f.startsWith('tex')) console.log(String((s.size / 1024).toFixed(0)).padStart(7), 'KB', f); } }

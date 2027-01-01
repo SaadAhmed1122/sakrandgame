@@ -14,6 +14,11 @@ const FACTS: readonly StringKey[] = ['fact.1', 'tip.1', 'fact.2', 'fact.3', 'tip
 const FACT_SECONDS = 7;
 let turn = Math.floor(Date.now() / 60000);
 
+const pictureOf = (photo: Photo): HTMLImageElement => h('img', { src: `${import.meta.env.BASE_URL}photos/${photo.file}`, decoding: 'async', fetchpriority: 'high' });
+let early: HTMLImageElement | null = null;
+/** Fetches the photo of the next loading screen ahead of the town: on a slow line it would arrive after the wait is over. */
+export function preparePhoto(): void { early ??= pictureOf(PHOTOS[turn % PHOTOS.length]!); }
+
 export interface LoadingScreen extends Screen { progress(ratio: number, label: string): void }
 
 export function loadingScreen(ctx: UiContext): LoadingScreen {
@@ -21,7 +26,8 @@ export function loadingScreen(ctx: UiContext): LoadingScreen {
   const photo = PHOTOS[turn % PHOTOS.length]!;
   let fact = turn * 3;
   turn++;
-  const img = h('img', { src: `${import.meta.env.BASE_URL}photos/${photo.file}`, alt: t(photo.alt), decoding: 'async' });
+  const img = early ?? pictureOf(photo);
+  early = null; img.alt = t(photo.alt);
   const factEl = h('p.loading-fact', null, t(FACTS[fact % FACTS.length]!));
   const title = h('h1', { id: 'loading-title' }, t('loading.title'));
   const bar = h('div.loading-bar', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-labelledby': 'loading-title' }, h('i', null));
@@ -29,12 +35,12 @@ export function loadingScreen(ctx: UiContext): LoadingScreen {
     h('div', { class: `loading-photo ${photo.tall ? 'tall' : ''}` }, img),
     h('div.loading-panel', null, h('div.hem', null), factEl, h('div.loading-line', null, title, bar),
       h('p.loading-credit', null, t('loading.photo', { author: `\u2066${photo.author}\u2069`, licence: `\u2066${photo.licence}\u2069` }))));
-  let time = 0;
+  let time = 0, done = 0;
   return {
     el,
     onBack: () => true,
     progress(value, label) {
-      const p = ratio(value);
+      const p = done = Math.max(done, ratio(value)); // downloading and starting count as one way, and a bar never runs back
       bar.style.setProperty('--p', p.toFixed(3));
       bar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
       title.textContent = p >= 1 ? t('loading.ready') : dynamic(label.startsWith('loading.') ? label : `loading.${label}`, t('loading.title'));

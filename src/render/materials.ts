@@ -33,7 +33,7 @@ export class Materials {
   readonly mirror = mirrorUniforms();
   private readonly made: THREE.Material[] = [];
 
-  constructor(private readonly tex: TextureSet, private readonly quality: Quality) { this.env.tSky.value = tex.sky; }
+  constructor(readonly tex: TextureSet, private readonly quality: Quality) { this.env.tSky.value = tex.sky; }
 
   uber(flags: UberFlag[], extra: Record<string, THREE.IUniform> = {}): THREE.Material {
     const mat = this.create();

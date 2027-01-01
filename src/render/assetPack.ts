@@ -1,6 +1,6 @@
-import { assetUrl } from '../core/asset';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { Downloads } from './files';
 
 /** One mesh inside a .bin: meshopt streams plus the ranges needed to undo quantisation. */
 interface MeshEntry { bin: string; v: [number, number]; i: [number, number]; nv: number; ni: number; min: number[]; size: number[]; uvMin: number[]; uvSize: number[]; skin?: 1 }
@@ -13,27 +13,41 @@ export interface Manifest {
   characters: { base?: CharacterEntry; scale?: Record<string, number> };
   colliders: Record<string, ColliderRow[]>;
   empties: Record<string, [string, number, number, number][]>;
+  /** Bytes of every file, for the loading bar. */
+  sizes: Record<string, number>;
 }
 
 const STRIDE = 24, SKIN_STRIDE = 32;
 
 /** Decodes compressed geometry on demand. Layout is defined by scripts/build_assets.mjs. */
 export class AssetPack {
-  private readonly bins = new Map<string, Uint8Array>();
+  private readonly bins = new Map<string, Uint8Array<ArrayBuffer>>();
   private readonly cache = new Map<string, THREE.BufferGeometry>();
 
-  private constructor(readonly base: string, readonly manifest: Manifest) {}
+  constructor(readonly manifest: Manifest) {}
 
-  static async open(base: string, onProgress: (ratio: number) => void): Promise<AssetPack> {
-    const manifest = (await (await fetchOk(`${base}manifest.json`)).json()) as Manifest;
-    const pack = new AssetPack(base, manifest);
-    const names = [...new Set(Object.values(manifest.meshes).map((m) => m.bin))];
-    let done = 0;
-    await Promise.all([MeshoptDecoder.ready, ...names.map(async (n) => {
-      pack.bins.set(n, new Uint8Array(await (await fetchOk(`${base}${n}.bin`)).arrayBuffer()));
-      onProgress(++done / names.length);
-    })]);
-    return pack;
+  /** Fetches packed files. Their models can be used when this has finished; `binsFor` says which files a level needs. */
+  async load(files: Downloads, names: readonly string[]): Promise<void> {
+    await Promise.all([MeshoptDecoder.ready, ...names.map(async (n) => { this.bins.set(n, await files.get(`${n}.bin`)); })]);
+  }
+
+  /** A file that holds no models, such as the movements of people. It is handed over and not kept. */
+  take(bin: string): Uint8Array<ArrayBuffer> {
+    const b = this.bins.get(bin);
+    if (!b) throw new Error(`Bin "${bin}" is not loaded`);
+    this.bins.delete(bin);
+    return b;
+  }
+
+  /** False while the file with this model is still on its way. */
+  ready(name: string): boolean { const e = this.manifest.meshes[name]; return e !== undefined && this.bins.has(e.bin); }
+
+  /** The box around a model, known before the model itself has arrived. */
+  box(name: string): THREE.Box3 {
+    const e = this.manifest.meshes[name];
+    if (!e) throw new Error(`Mesh "${name}" is not in the asset pack`);
+    const min = new THREE.Vector3().fromArray(e.min);
+    return new THREE.Box3(min, new THREE.Vector3().fromArray(e.size).add(min));
   }
 
   has(name: string): boolean { return name in this.manifest.meshes; }
@@ -84,10 +98,4 @@ export class AssetPack {
     g.setAttribute('aJoint', new THREE.BufferAttribute(j, 4, false));
     g.setAttribute('aWeight', new THREE.BufferAttribute(w, 4, true));
   }
-}
-
-export async function fetchOk(url: string): Promise<Response> {
-  const r = await fetch(assetUrl(url));
-  if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`);
-  return r;
 }

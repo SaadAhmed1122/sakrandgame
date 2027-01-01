@@ -28,7 +28,7 @@ export interface GameAudio {
 }
 
 /** With `collision`, walls muffle the sounds of a battle. */
-export interface AudioOptions { settings: SettingsService; city: CityService; collision?: CollisionService }
+export interface AudioOptions { settings: SettingsService; city: CityService; collision?: CollisionService; /** Where the game is when the sound begins. */ state?: GameStateId }
 
 /** Everything that needs a running AudioContext. */
 class Engine {
@@ -88,7 +88,7 @@ class Engine {
 
 class GameSound implements GameAudio {
   private engine: Engine | null = null;
-  private state: GameStateId = 'BOOT';
+  private state: GameStateId;
   private station: number | null = null;
   private lastVehicleRadio = -1;
   private broken = false;
@@ -100,6 +100,7 @@ class GameSound implements GameAudio {
   private readonly phone = matchMedia('(pointer: coarse)').matches;
 
   constructor(private readonly o: AudioOptions) {
+    this.state = o.state ?? 'BOOT';
     window.addEventListener(UI_SOUND_EVENT, (e) => this.shot((e as CustomEvent<UiSoundId>).detail));
     document.addEventListener('visibilitychange', () => this.power());
     events.on('settingsChanged', () => this.engine?.graph.volumes(o.settings.value));
