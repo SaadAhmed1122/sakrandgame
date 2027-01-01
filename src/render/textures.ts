@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { QUALITY } from '../data/quality';
 import type { Quality } from '../core/contracts';
-import { fetchOk } from './assetPack';
 import { loadBlocks, type BlockForm } from './blockTexture';
+import type { Downloads } from './files';
 import spec from './materials.json';
 
 export interface TextureSet {
@@ -11,33 +11,29 @@ export interface TextureSet {
 }
 
 
-export async function loadTextures(base: string, q: Quality, anisotropy: number, form: BlockForm, onProgress: (r: number) => void): Promise<TextureSet> {
-  const s = QUALITY[q].textures, n = spec.layers.length, total = n * (s.detail ? 2 : 1) + 6;
-  let done = 0;
-  const tick = (): void => onProgress(++done / total);
-  const packed = async (name: string, size: number): Promise<THREE.Texture> => {
-    if (!form) return loadAtlas(`${base}${name}.webp`, anisotropy, tick);
-    const t = await loadBlocks(`${base}${name}_${form}.bin`, size, form, anisotropy);
-    tick();
-    return t;
-  };
+/** Half the sharpness of the goods in the shops is enough to begin with, see sharpen() in blockTexture.ts. */
+export const GOODS = { name: 'goods_atlas', first: 1024 } as const;
+
+export async function loadTextures(files: Downloads, q: Quality, anisotropy: number, form: BlockForm): Promise<TextureSet> {
+  const s = QUALITY[q].textures, n = spec.layers.length;
+  const packed = (name: string, size: number): Promise<THREE.Texture> => (form ? loadBlocks(files, name, size, form, anisotropy) : loadAtlas(files, `${name}.webp`, anisotropy));
   const [albedo, detail, signs, banners, billboards, goods, foliage, sky] = await Promise.all([
-    loadArray(`${base}tex${s.file}/a`, n, s.albedo, true, anisotropy, tick),
-    s.detail ? loadArray(`${base}tex512/n`, n, s.detail, false, anisotropy, tick) : Promise.resolve(null),
-    loadAtlas(`${base}${s.signs}.webp`, anisotropy, tick), packed('banner_atlas', 1024),
-    packed('billboard_atlas', 1024), packed('goods_atlas', 2048), loadAtlas(`${base}foliage.webp`, 1, tick),
-    loadAtlas(`${base}${QUALITY[q].sky}.webp`, 1, tick),
+    loadArray(files, `tex${s.file}/a`, n, s.albedo, true, anisotropy),
+    s.detail ? loadArray(files, 'tex512/n', n, s.detail, false, anisotropy) : Promise.resolve(null),
+    loadAtlas(files, `${s.signs}.webp`, anisotropy), packed('banner_atlas', 1024),
+    packed('billboard_atlas', 1024), packed(GOODS.name, GOODS.first), loadAtlas(files, 'foliage.webp', 1),
+    loadAtlas(files, `${QUALITY[q].sky}.webp`, 1),
   ]);
   // Shapes, not colours. No smaller versions: they would show a seam where the panorama closes.
   sky.colorSpace = THREE.NoColorSpace; sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter; sky.wrapS = THREE.RepeatWrapping;
   return { albedo, detail, signs, banners, billboards, goods, foliage, sky, macro: macroNoise(256) };
 }
 
-async function loadBitmap(url: string): Promise<ImageBitmap> {
-  return createImageBitmap(await (await fetchOk(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+async function loadBitmap(files: Downloads, name: string): Promise<ImageBitmap> {
+  return createImageBitmap(new Blob([await files.get(name)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 }
 
-async function loadArray(prefix: string, layers: number, size: number, srgb: boolean, anisotropy: number, tick: () => void): Promise<THREE.DataArrayTexture> {
+async function loadArray(files: Downloads, prefix: string, layers: number, size: number, srgb: boolean, anisotropy: number): Promise<THREE.DataArrayTexture> {
   const data = new Uint8Array(size * size * 4 * layers);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -45,12 +41,11 @@ async function loadArray(prefix: string, layers: number, size: number, srgb: boo
   if (!ctx) throw new Error('2D canvas is not available');
   ctx.imageSmoothingQuality = 'high';
   await Promise.all(Array.from({ length: layers }, async (_, i) => {
-    const bmp = await loadBitmap(`${prefix}${String(i).padStart(2, '0')}.webp`);
+    const bmp = await loadBitmap(files, `${prefix}${String(i).padStart(2, '0')}.webp`);
     ctx.clearRect(0, 0, size, size); // pictures with cut-out hair would show the one before
     ctx.drawImage(bmp, 0, 0, size, size);
     bmp.close();
     data.set(ctx.getImageData(0, 0, size, size).data, i * size * size * 4);
-    tick();
   }));
   const t = new THREE.DataArrayTexture(data, size, size, layers);
   t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
@@ -63,16 +58,15 @@ async function loadArray(prefix: string, layers: number, size: number, srgb: boo
   return t;
 }
 
-async function loadAtlas(url: string, anisotropy: number, tick: () => void): Promise<THREE.Texture> {
+async function loadAtlas(files: Downloads, name: string, anisotropy: number): Promise<THREE.Texture> {
   let source: ImageBitmap | HTMLCanvasElement;
-  try { source = await loadBitmap(url); } catch (err) {
+  try { source = await loadBitmap(files, name); } catch (err) {
     console.error(err);
     source = document.createElement('canvas'); source.width = source.height = 4;
   }
   const t = new THREE.Texture(source);
   t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-  tick();
   return t;
 }
 

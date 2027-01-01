@@ -43,6 +43,8 @@
 .sk .btn-plank:focus-visible { outline: none; background: var(--madder); color: var(--bone); box-shadow: inset 0 3px 0 var(--gold), inset 0 -3px 0 var(--gold); }
 .btn-plank:focus-visible .ico { color: var(--gold-lit); }
 .btn-plank[disabled] { background: none; box-shadow: none; color: rgb(246 236 216 / 0.62); }
+/* Letters of the device: otherwise the two Arabic fonts, 0.6 MB, would load for these two names alone. */
+.title .langs [lang]:not([aria-pressed='true']) { font-family: system-ui, sans-serif; }
 .title-foot { display: flex; gap: 0.5em; align-items: center; flex-wrap: wrap; }
 .langs { display: flex; gap: 0.3em; }
 .langs .btn { padding: 0 0.85em; font-weight: 600; }

@@ -14,7 +14,7 @@ import { createFx } from '../../fx';
 import { CameraRig } from '../../render/cameraRig';
 import { filmLight } from '../../render/film';
 import { blockForm } from '../../render/blockTexture';
-import { WorldRenderer } from '../../render/worldRenderer';
+import { loadTown, WorldRenderer } from '../../render/worldRenderer';
 import { createCity } from '../../world/cityData';
 import { createUi } from '..';
 import { FakeSim } from './fakeSim';
@@ -27,7 +27,7 @@ async function main(): Promise<void> {
   filmLight(renderer);
   renderer.shadowMap.enabled = quality !== 'low'; renderer.shadowMap.type = THREE.PCFShadowMap;
   document.querySelector('#stage')!.append(renderer.domElement);
-  const { world, json } = await WorldRenderer.load(`${import.meta.env.BASE_URL}assets/`, quality, 4, blockForm(renderer), () => undefined);
+  const base = `${import.meta.env.BASE_URL}assets/`, town = await loadTown(base), { json } = town, world = await WorldRenderer.load(base, town, quality, 4, blockForm(renderer), () => undefined);
   const city = createCity(json), collision = createCollision(), roads = createRoadGraph(json);
   collision.finalize();
   const input = new InputManager(renderer.domElement, settings), sim = new FakeSim(city, roads), rig = new CameraRig(city, collision, settings, innerWidth / innerHeight);

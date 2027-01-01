@@ -11,3 +11,10 @@ dist/
 graphify-out/
 screenshots/
 .claude/settings.local.json
+
+# Hosting details and keys stay on the computer of whoever publishes
+wrangler.jsonc
+.wrangler/
+public/_headers
+.env*
+.dev.vars*

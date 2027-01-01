@@ -3,7 +3,8 @@ import type { CityJson, CityService, CollisionService, Quality } from '../core/c
 import { tradeAt } from '../data/shopHours';
 import { QUALITY } from '../data/quality';
 import { GroundCover } from '../world/groundCover';
-import { AssetPack, fetchOk } from './assetPack';
+import { AssetPack, type Manifest } from './assetPack';
+import { binsFor } from './bins';
 import { CityRenderer } from './cityRenderer';
 import type { ContactShadows } from './contactShadows';
 import { CoverRenderer, bazaarLots, landmarkLots } from './coverRenderer';
@@ -11,21 +12,31 @@ import { createWires } from './dressing';
 import { VehicleRenderer } from './entityRenderer';
 import { createFarCity, toHouses } from './farCity';
 import { Fields } from './fields';
+import { Downloads, loadFile } from './files';
 import { HouseRenderer } from './houseRenderer';
 import { Materials } from './materials';
 import { Mirror } from './mirror';
 import { NightLights } from './nightLights';
 import { Post, type Moment } from './post';
 import { Shutters } from './shutters';
-import type { BlockForm } from './blockTexture';
+import { sharpen, type BlockForm } from './blockTexture';
 import { StillGroup, toBox, toSphere } from './tiles';
-import { loadTextures } from './textures';
+import { GOODS, loadTextures } from './textures';
 
 /** At this many fog lengths less than 0.05 percent of the colour behind gets through. */
 const HIDDEN = 2.8;
 
 /** Still shadows are redrawn after this many metres, or this many frames because the sun moves. */
 const SHADOW_STEP = 5, SHADOW_FRAMES = 240;
+
+/** What the menu and the rules of the game need to know about the town: no models and no pictures. */
+export interface Town { manifest: Manifest; json: CityJson }
+
+export async function loadTown(base: string): Promise<Town> {
+  const read = async (name: string): Promise<unknown> => JSON.parse(new TextDecoder().decode(await loadFile(base + name)));
+  const [manifest, json] = await Promise.all([read('manifest.json'), read('city.json')]);
+  return { manifest: manifest as Manifest, json: json as CityJson };
+}
 
 /** Everything that is always there: ground, buildings, crops, wires, vehicles. */
 export class WorldRenderer {
@@ -58,15 +69,18 @@ export class WorldRenderer {
     this.post = screen.bloom > 0 ? new Post(screen) : null;
   }
 
-  static async load(base: string, quality: Quality, anisotropy: number, form: BlockForm, onProgress: (r: number) => void): Promise<{ world: WorldRenderer; json: CityJson }> {
-    let a = 0, b = 0;
-    const report = (): void => onProgress(a * 0.45 + b * 0.55);
-    const [pack, tex, json] = await Promise.all([
-      AssetPack.open(base, (r) => { a = r; report(); }),
-      loadTextures(base, quality, anisotropy, form, (r) => { b = r; report(); }),
-      fetchOk(`${base}city.json`).then((r) => r.json() as Promise<CityJson>),
-    ]);
-    return { world: new WorldRenderer(pack, new Materials(tex, quality), json, quality), json };
+  /** Loads what the chosen level needs before the game can start. loadDetails() brings the rest. */
+  static async load(base: string, town: Town, quality: Quality, anisotropy: number, form: BlockForm, onProgress: (r: number) => void): Promise<WorldRenderer> {
+    const files = new Downloads(base, town.manifest.sizes, onProgress), pack = new AssetPack(town.manifest);
+    const [tex] = await Promise.all([loadTextures(files, quality, anisotropy, form), pack.load(files, binsFor(quality).first)]);
+    return new WorldRenderer(pack, new Materials(tex, quality), town.json, quality);
+  }
+
+  /** Detailed landmarks and sharp goods, while people play already. Until then landmarks show their simple form. */
+  async loadDetails(base: string, form: BlockForm): Promise<void> {
+    const files = new Downloads(base, this.pack.manifest.sizes), { goods } = this.materials.tex;
+    await this.pack.load(files, binsFor(this.quality).later);
+    if (form && goods instanceof THREE.CompressedTexture) await sharpen(goods, files, GOODS.name, form);
   }
 
   /** Plants, stones and litter need to know roads and walls, which are ready only after the world has loaded. */

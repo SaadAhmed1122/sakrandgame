@@ -11,7 +11,7 @@ import { createSettings } from '../../../src/engine/settings';
 import { createStateMachine } from '../../../src/engine/stateMachine';
 import { createFx } from '../../../src/fx';
 import { blockForm } from '../../../src/render/blockTexture';
-import { WorldRenderer } from '../../../src/render/worldRenderer';
+import { loadTown, WorldRenderer } from '../../../src/render/worldRenderer';
 import { createCity } from '../../../src/world/cityData';
 import { createUi } from '../../../src/ui';
 import { FakeSim } from '../../../src/ui/dev/fakeSim';
@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.info.autoReset = false;
   document.querySelector('#stage')!.append(renderer.domElement);
-  const { world, json } = await WorldRenderer.load('/assets/', quality, 4, blockForm(renderer), () => undefined);
+  const base = '/assets/', town = await loadTown(base), { json } = town, world = await WorldRenderer.load(base, town, quality, 4, blockForm(renderer), () => undefined);
   const city = createCity(json), collision = createCollision(), roads = createRoadGraph(json);
   collision.finalize();
   const input = new InputManager(renderer.domElement, settings), sim = new FakeSim(city, roads), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 2500);

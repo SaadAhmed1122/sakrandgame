@@ -173,7 +173,7 @@ Minigame kinds: `queue`, `sign_paint`, `breakers`, `traffic`, `truck_art`, `fish
 - **Collectibles**: 25 ajrak bundles, 12 photo spots.
 - **Fishing** at `canal_bridge`, **cricket** at `cricket`.
 - **Garage**: repair, paint, truck-art liveries.
-- **Property**: Khanzada Market shop, house in Hussainabad. The family home is the first safehouse and save point.
+- **Property**: Khanzada Market shop, house in Hussainabad. The family home, Faqeer Mohammad House on the map, is the first safehouse and save point.
 
 **Achievements (15).** Welcome Home, Bazaar Regular, Cane King, Heritage Keeper, Lifeline, Power Restored, Festival Lead, 50 Fares, Clean Driver (3 missions without a crash), All Ajraks, Shutterbug, Century (100 runs), Big Catch, Shop Owner, Honest Citizen (pay 5 fines).
 

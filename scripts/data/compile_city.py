@@ -172,7 +172,7 @@ def main():
       ("brick_kiln", "Brick Kiln", "بھٹہ", "بٺو", (-2300, -700), "industry", "LANDMARK_BrickKiln", 0, 60, 50),
       ("police", "Sakrand Police Station", "تھانہ سکرنڈ", "ٿاڻو سڪرنڊ", (-120, 230), "police", "LANDMARK_PoliceStation", 0, 26, 22),
       ("garage", "Bismillah Motor Workshop", "بسم اللہ موٹر ورکشاپ", "بسم الله موٽر ورڪشاپ", (-820, 640), "garage", "LANDMARK_Garage", 0, 22, 18),
-      ("safehouse", "Family Home, Lailabad Colony", "لیلا آباد کالونی", "ليلا آباد ڪالوني", S(26.1409, 68.2736), "home", "LANDMARK_FamilyHouse", 0, 16, 16),
+      ("safehouse", "Faqeer Mohammad House", "فقیر محمد ہاؤس", "فقير محمد هائوس", S(26.1409, 68.2736), "home", "LANDMARK_FamilyHouse", 0, 16, 16),
       ("grid", "HESCO Grid Station", "حیسکو گرڈ اسٹیشن", "حيسڪو گرڊ اسٽيشن", (-1000, 900), "industry", "LANDMARK_GridStation", 0, 40, 34),
       ("cricket", "Colony Cricket Ground", "کرکٹ گراؤنڈ", "ڪرڪيٽ گرائونڊ", (-620, 380), "sport", "LANDMARK_CricketGround", 0, 76, 76),
       ("cinema_chowk", "Cinema Chowk", "سنیما چوک", "سئنيما چوڪ", (-95, 40), "chowk", "", 0, 0, 0),

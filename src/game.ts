@@ -4,10 +4,8 @@ import { events, intents } from './core/bus';
 import type { CityService, CollisionService, Difficulty, Quality, RoadGraphService, SaveData, SettingsService, SimulationApi, SimView } from './core/contracts';
 import { wrapAngle } from './core/contracts';
 import type { BattleView } from './core/battle';
-import { createCollision } from './engine/collision';
 import type { InputManager } from './engine/input';
 import { createLoop } from './engine/loop';
-import { createRoadGraph } from './engine/roadGraph';
 import type { createSaves } from './engine/saves';
 import type { createStateMachine } from './engine/stateMachine';
 import { createFx } from './fx';
@@ -22,15 +20,12 @@ import { Faces } from './render/faces';
 import { PeopleRenderer } from './render/peopleRenderer';
 import { QUALITY } from './data/quality';
 import { PerformanceGuard } from './render/quality';
-import { WorldRenderer } from './render/worldRenderer';
-import { createUi } from './ui';
+import type { WorldRenderer } from './render/worldRenderer';
 import { playFullscreen } from './ui/screens/fullscreen';
-import { createCity } from './world/cityData';
-import { addCityColliders } from './world/colliders';
 
 export interface GameParts {
   renderer: THREE.WebGLRenderer; quality: Quality; world: WorldRenderer; people: PeopleRenderer | null;
-  city: CityService; collision: CollisionService; roads: RoadGraphService;
+  city: CityService; collision: CollisionService; roads: RoadGraphService; ui: { update(dt: number, camYaw: number): void };
   settings: SettingsService; saves: ReturnType<typeof createSaves>; input: InputManager; state: ReturnType<typeof createStateMachine>;
 }
 
@@ -47,16 +42,15 @@ export class Game {
   sim: SimulationApi | null = null;
   readonly rig: CameraRig;
   private readonly shoulder: BattleCamera; private readonly arena: BattleRenderer;
-  private readonly fx; private readonly audio; private readonly ui; private readonly markers: MarkerRenderer; private readonly scaler: PerformanceGuard;
+  private readonly fx; private readonly audio; private readonly markers: MarkerRenderer; private readonly scaler: PerformanceGuard;
   private readonly loop; private time = 0; private sinceSave = 0; private restore: SaveData | null = null; private busy = false; private aborting = false; private ending: 'GAME_OVER' | 'VICTORY' | null = null; private menuYaw = 0.6; private stale = true;
 
-  constructor(readonly parts: GameParts, uiRoot: HTMLElement) {
-    const { renderer, quality, world, people, city, settings, saves, input, collision } = parts;
+  constructor(readonly parts: GameParts) {
+    const { renderer, quality, world, people, city, settings, state, collision } = parts;
     this.rig = new CameraRig(city, collision, settings, innerWidth / innerHeight);
     this.shoulder = new BattleCamera(city, collision, settings); this.arena = new BattleRenderer(world.pack, world.materials, quality);
     this.fx = createFx({ scene: world.scene, skyMap: world.materials.env.tSky.value!, settings, quality: () => quality, surfaceAt: (x, z) => city.surfaceAt(x, z) });
-    this.audio = createAudio({ settings, city, collision });
-    this.ui = createUi({ root: uiRoot, city, settings, saves, input, sim: () => this.sim, collision, overHead: (id) => this.overHead(id) });
+    this.audio = createAudio({ settings, city, collision, state: state.state });
     this.markers = new MarkerRenderer(world.pack, world.materials);
     world.scene.add(this.markers.group, this.arena.group);
     if (people) { world.scene.add(people.group); people.faces = this.faces; }
@@ -67,7 +61,8 @@ export class Game {
     this.wireIntents(); this.wireEvents(); this.wireBrowser();
   }
 
-  start(): void { this.loop.start(); this.parts.state.go('MENU'); }
+  /** The menu is open already, or the player waits on the loading screen, see front.ts. */
+  start(): void { this.loop.setSimulating(false); this.loop.start(); }
 
   /** How good the others were in the last battle. */
   private rivals: Difficulty = 'normal';
@@ -80,7 +75,7 @@ export class Game {
 
   private render(alpha: number, dt: number): void {
     // Nothing moves while the game is paused or the map is open, so the last picture stays and the battery is spared.
-    if (this.parts.state.state === 'PAUSED' && !this.stale) { this.audio.update(dt, null, this.rig.camera.position.x, this.rig.camera.position.z, this.rig.yaw, this.rig.camera.position.y); this.ui.update(dt, this.rig.yaw); return; }
+    if (this.parts.state.state === 'PAUSED' && !this.stale) { this.audio.update(dt, null, this.rig.camera.position.x, this.rig.camera.position.z, this.rig.yaw, this.rig.camera.position.y); this.parts.ui.update(dt, this.rig.yaw); return; }
     this.stale = false;
     const { world, people, input, state, renderer } = this.parts, view = this.sim?.view ?? null, playing = state.state === 'PLAYING', a = playing ? alpha : 1;
     this.time += playing || !view ? dt : 0;
@@ -103,7 +98,7 @@ export class Game {
     world.moment.motion = playing && !this.parts.settings.value.reducedMotion && (view?.player.vehicleId ?? null) !== null;
     world.render(renderer, cam, at.x, at.z, dt);
     this.audio.update(dt, playing ? view : null, cam.position.x, cam.position.z, this.rig.yaw, cam.position.y);
-    this.ui.update(dt, this.rig.yaw);
+    this.parts.ui.update(dt, this.rig.yaw);
     if (playing) { this.scaler.sample(dt); this.autosave(dt); }
   }
 
@@ -115,7 +110,8 @@ export class Game {
   }
 
   private readonly head = new THREE.Vector3();
-  private overHead(id: number): { x: number; y: number } | null {
+  /** Where on the screen the space above a person's head is. */
+  overHead(id: number): { x: number; y: number } | null {
     const n = this.sim?.view.npcs.find((p) => p.id === id);
     if (!n) return null;
     const v = this.head.set(n.pose.x, n.pose.y + (n.anim === 'sit' ? 1.15 : 1.95), n.pose.z).project(this.rig.camera);
@@ -139,7 +135,7 @@ export class Game {
 
   private async begin(save: SaveData | null, battle: Difficulty | null = null): Promise<void> {
     const { state, city, collision, roads, settings, quality, input } = this.parts;
-    if (this.busy || !state.go('LOADING')) return;
+    if (this.busy || (state.state !== 'LOADING' && !state.go('LOADING'))) return;
     this.busy = true;
     try {
       this.sim?.dispose(); this.sim = null; this.markers.clear(); this.ending = null;
@@ -176,7 +172,9 @@ export class Game {
     intents.on('continueGame', ({ slot }) => {
       void playFullscreen();
       const d = saves.read(slot);
-      if (d) void this.begin(d); else events.emit('toast', { text: { en: 'This save could not be read.', ur: 'یہ محفوظ گیم پڑھی نہیں جا سکی۔', sd: 'هي محفوظ راند پڙهي نه سگهي.' }, kind: 'bad' });
+      if (d) { void this.begin(d); return; }
+      if (state.state === 'LOADING') state.go('MENU'); // chosen before the town had arrived
+      events.emit('toast', { text: { en: 'This save could not be read.', ur: 'یہ محفوظ گیم پڑھی نہیں جا سکی۔', sd: 'هي محفوظ راند پڙهي نه سگهي.' }, kind: 'bad' });
     });
     intents.on('startBattle', ({ difficulty }) => { void playFullscreen(); this.rivals = difficulty; void this.begin(null, difficulty); });
     intents.on('battleAgain', () => void this.begin(null, this.rivals));
@@ -213,6 +211,7 @@ export class Game {
     document.addEventListener('visibilitychange', () => { if (document.hidden && state.state === 'PLAYING') { this.save(0); state.go('PAUSED'); } });
     const unlock = (): void => this.audio.unlock();
     for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, unlock); // a finger may start sound only when it lifts
+    if (navigator.userActivation?.hasBeenActive) unlock(); // somebody has used the menu already
     renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (this.sim) this.save(0); setTimeout(() => location.reload(), 400); });
   }
 
@@ -239,10 +238,3 @@ export class Game {
 const STILL = { dx: 0, dy: 0 } as const;
 const frame = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() => r()); });
 const wait = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
-
-/** Physics and navigation data built once per page. */
-export function buildStatics(world: WorldRenderer, json: CityService['json']): Pick<GameParts, 'city' | 'collision' | 'roads'> {
-  const city = createCity(json), collision = createCollision();
-  addCityColliders(json, world.pack.manifest.colliders, collision);
-  return { city, collision, roads: createRoadGraph(json) };
-}

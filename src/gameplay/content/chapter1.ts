@@ -20,7 +20,7 @@ export const CHAPTER_1: readonly MissionDef[] = [
         lines: [say('bilawal', 'Keep left, and mind the rickshaws. They all think the road is theirs.', 'بائیں رہنا، اور رکشوں سے بچنا۔ سب سمجھتے ہیں سڑک انہی کی ہے۔')],
       },
       {
-        type: 'goto', place: 'safehouse', text: t('Walk to the family home', 'پیدل گھر جائیں', 'پيدل گهر وڃو'),
+        type: 'goto', place: 'safehouse', text: t('Walk to Faqeer Mohammad House', 'پیدل فقیر محمد ہاؤس جائیں', 'پيدل فقير محمد هائوس وڃو'),
         lines: [say('bilawal', 'I will return the van. The lane is too tight for it anyway. Go, she has been at the door since morning.', 'وین میں واپس کر دوں گا۔ گلی ویسے بھی تنگ ہے۔ جاؤ، وہ صبح سے دروازے پر ہیں۔')],
       },
       {

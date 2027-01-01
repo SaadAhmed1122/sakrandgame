@@ -13,7 +13,7 @@ How models, textures and interface art get from their source into the browser, w
 | Photographed surface | `.venv/bin/python scripts/tools/make_scans.py [layer]`; downloads to `build/scans` | `game/assets/textures/T_<Layer>_*.png` |
 | Map | `scripts/data/compile_city.py`, then `scripts/data/place_home.py` for the family home, `place_lane.py` for its lane and `real_houses.py` for houses with real outlines; the outlines are in `reference/map-data/sakrand-buildings.json` | `game/data/city.json` |
 | Pack | `node scripts/build_assets.mjs [--only=tex,geo,city]` | `public/assets` |
-| Load | `src/render/assetPack.ts`, `textures.ts` | geometry and one texture array |
+| Load | `src/render/files.ts`, `bins.ts`, `assetPack.ts`, `textures.ts` | geometry and one texture array |
 
 The Blender scripts set the export options themselves, so there are no presets to keep in step: GLB, metres, Y up, forward +Z, identity rotation at the root.
 
@@ -23,9 +23,23 @@ The Blender scripts set the export options themselves, so there are no presets t
 - Quantises vertices (16-bit position and UV, 8-bit normal and colour), removes duplicates, sorts for the vertex cache and compresses with **Meshopt**. Draco was not added: Meshopt is already in use and its decoder is small.
 - Writes textures as **WebP** in 512 and 1024 pixels, and the sign sheet in 4096, 3072 and 2048.
 
+### Which file is loaded when
+
+The pack step sorts models into files by use (`binOf` in `scripts/build_assets.mjs`), and `src/render/bins.ts` says which level needs which. A new kind of file needs an entry in both; `tests/render/files.test.ts` fails otherwise.
+
+| When | Files |
+|---|---|
+| Before the menu | `city.json`, `manifest.json` |
+| Before the game can start | `ground`, `kit`, `vehicles`, `bones`, `landmarks` (simple forms), `characters` (simple forms), the hero and the crowd in the fine or the plain body (`hero` or `hero_plain`, `people` or `people_plain`), all pictures |
+| While people play | `landmarks_near` (detailed landmarks), `goods_atlas_top` (the goods at full sharpness) |
+
+- Every `.bin` is packed with gzip. Web servers compress text but not these. The game unpacks them itself and also accepts files that are not packed.
+- `manifest.json` holds the size of every file, for the loading bar. The pack step writes it last.
+- Every landmark needs a `_LOD1` form and every person a `_LOD0` form; the pack step stops when one is missing.
+
 ### Texture compression
 
-WebP is small to download but is unpacked to full size on the graphics card. The goods, banner and billboard sheets are therefore also written in the packed forms that cards read directly (`scripts/blocks.mjs`, no outside program needed): `_bc1.bin` for computers and `_etc.bin` for phones, an eighth of the memory. `src/render/blockTexture.ts` chooses the form, and the `.webp` stays for browsers that can read neither. A device downloads only one of them. The price is the download: the three sheets are 4.2 MB instead of about 1 MB. The other sheets are still WebP; packing them too is the main saving still open. KTX2 was not used because its encoder and decoder would be extra programs.
+WebP is small to download but is unpacked to full size on the graphics card. The goods, banner and billboard sheets are therefore also written in the packed forms that cards read directly (`scripts/blocks.mjs`, no outside program needed): `_bc1.bin` for computers and `_etc.bin` for phones, an eighth of the memory. `src/render/blockTexture.ts` chooses the form, and the `.webp` stays for browsers that can read neither. A device downloads only one of them. The price is the download: the three sheets are 2.2 MB instead of about 1 MB, and 1.2 MB of that comes while people play. The other sheets are still WebP; packing them too is the main saving still open. KTX2 was not used because its encoder and decoder would be extra programs.
 
 ### Goods in the shops
 
@@ -382,3 +396,25 @@ On the phone (vivo V2310, low level, sharpness fixed, 26 C), published game and 
 | Ride at 72 km/h, day | 59.7, 59.8 | 59.6, 59.4 | 6.8, 6.8 | 6.1, 6.7 | 97 to 99 | 75 to 81 |
 
 The quarter and the lane are faster than in the published game, Main Road and the ride about equal. In the night round with 46.4 the player was stopped after 15.5 m and one picture took 161 ms. The published game showed the same in its warm-up round (211 ms, 15.8 m). Seven repeats of that walk and four falls on a computer did not show it, so the cause is not known. The menu appeared after 3.7 and 4.1 seconds, in the published game after 2.8 and 2.9: the solid walls of 17,570 houses and the first houses nearby are made at the start.
+
+## Faster first start (D88, 1 January 2027)
+
+Empty browser cache, a line of 400 KB a second with 80 ms delay, New game pressed as soon as the menu is there. Files were sent the way the web server sends them. Computer, one run each; a phone needs longer for its own part of the work.
+
+| Level | Menu: before | D88 | Playing: before | D88 | Loaded until playing: before | D88 |
+|---|---|---|---|---|---|---|
+| Low | 47.4 s | 4.5 s | 48.8 s | 24.4 s | 18.8 MB | 9.4 MB |
+| Medium | not measured | 4.6 s | not measured | 29.6 s | not measured | 11.5 MB |
+| High | 64.4 s | 4.6 s | 66.1 s | 44.7 s | 26.0 MB | 17.5 MB |
+
+Most of what is left on the high level are the surface pictures in 1024 pixels (5.9 MB).
+
+On the phone (vivo V2310, low level, over the cable, the same slow line set in the browser), one run of the published game and three of this version:
+
+| | Published | D88 |
+|---|---|---|
+| Menu | 50.4 s | 4.7 to 4.8 s |
+| Playing | 53.3 s | 27.0 to 27.9 s |
+| First 14 seconds of play, while details arrive | 42.6 pictures a second, longest picture 67 ms | 42.1 to 46.2, longest 83 ms |
+
+Afterwards both are equally fast (two runs each by turns): old quarter by day 56.5 to 57.5 pictures a second, shop lane at night 59.5 to 59.7, ride at 72 km/h 58.3 to 59.6. A tap on New game before the town has arrived opens full screen, and the sound runs when play begins. The photo of the loading screen is fetched ahead of the town, because that screen is now where people wait.

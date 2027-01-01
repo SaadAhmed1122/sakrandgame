@@ -8,7 +8,7 @@ core  <-  engine  <-  gameplay                 (no Three.js, no DOM, runs in Nod
 core  <-  world (city data, colliders)         (no Three.js in cityData.ts, colliders.ts)
 core  <-  render, fx                           (Three.js; read SimView, never write it)
 core  <-  ui, audio                            (DOM / Web Audio; read snapshots, listen to events, send intents)
-main.ts wires everything
+main.ts wires everything; front.ts shows the menu while the town is still loading
 ```
 - UI, FX and audio never call into the simulation except the pure queries `missions()` and `stats()`. They send `Intents`.
 - Balance numbers live in `src/data/*.ts` or `.json`.
@@ -18,7 +18,7 @@ main.ts wires everything
 ## Ownership
 | Agent | Files |
 |---|---|
-| Orchestrator | `src/core`, `src/world`, `src/render`, `src/main.ts`, `index.html`, `scripts/build_assets.mjs`, `scripts/data`, `public/` assets |
+| Orchestrator | `src/core`, `src/world`, `src/render`, `src/main.ts`, `src/front.ts`, `index.html`, `scripts/build_assets.mjs`, `scripts/data`, `public/` assets |
 | B Engine | `src/engine`, `tests/engine` |
 | C Gameplay | `src/gameplay`, `src/data/missions.ts`, `src/data/balance.ts`, `src/data/shops.ts`, `tests/gameplay` |
 | D UI, FX, audio | `src/ui`, `src/fx`, `src/audio`, `src/data/ui_strings.json`, `public/photos` |
@@ -91,4 +91,4 @@ CityRenderer, EntityRenderer, CameraRig, materials
 ## Budgets
 Draw calls, triangles, memory and how they are measured: [ASSET_PIPELINE.md](ASSET_PIPELINE.md). Every number per quality level: `src/data/quality.ts`. Simulation step: 3 ms or less.
 
-First playable download target: under 15 MB compressed.
+Download until the game can be played: 9.4 MB on low, 11.5 MB on medium, 17.5 MB on high; the menu needs 1.7 MB (D88).

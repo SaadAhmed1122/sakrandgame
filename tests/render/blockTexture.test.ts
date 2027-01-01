@@ -1,8 +1,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
 import { packBlocks, unpack } from '../../scripts/blocks.mjs';
 import { levelsOf } from '../../src/render/blockTexture';
+import { GOODS } from '../../src/render/textures';
 
 const SIZE = 64;
 /** Soft colours, as in a photograph. */
@@ -28,8 +30,10 @@ test('a packed file holds every size down to one pixel, and nothing else', () =>
 });
 
 test('the game ships both forms and a plain picture of every packed atlas', () => {
-  for (const [name, size] of [['banner_atlas', 1024], ['billboard_atlas', 1024], ['goods_atlas', 2048]] as const) {
-    for (const form of ['bc1', 'etc']) expect(() => { const b = readFileSync(`public/assets/${name}_${form}.bin`); levelsOf(new Uint8Array(b).buffer, size); }).not.toThrow();
+  const unpacked = (name: string): Uint8Array<ArrayBuffer> => new Uint8Array(gunzipSync(readFileSync(`public/assets/${name}.bin`)));
+  for (const form of ['bc1', 'etc']) expect(unpacked(`goods_atlas_top_${form}`).length, 'the full size of the goods, which arrives later').toBe((2048 * 2048) / 2);
+  for (const [name, size] of [['banner_atlas', 1024], ['billboard_atlas', 1024], [GOODS.name, GOODS.first]] as const) {
+    for (const form of ['bc1', 'etc']) expect(() => levelsOf(unpacked(`${name}_${form}`).buffer, size)).not.toThrow();
     expect(existsSync(`public/assets/${name}.webp`) && statSync(`public/assets/${name}.webp`).size > 1000).toBe(true);
   }
 });

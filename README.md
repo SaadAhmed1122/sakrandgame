@@ -133,6 +133,7 @@ The simulation knows nothing about Three.js or the page, so a bot can play every
 ```bash
 npx vitest run                               # simulation, engine, UI and map tests
 node tests/e2e/lifecycle.mjs                 # boot, drive all vehicles, pause, save, load, fail, retry, win, restart
+node tests/e2e/start.mjs                     # the first start on a bad line: early menu, lost files, no connection
 node tests/e2e/gossip.mjs                    # people in the street talk in Sindhi, with a bubble over the speaker
 node tests/perf/profile.mjs medium --phone    # draw calls, triangles, memory and frame times (after npm run build)
 node tests/e2e/touch.mjs                     # the same game with touch only
