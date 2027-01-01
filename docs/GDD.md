@@ -133,7 +133,7 @@ Every objective is one of the 14 types in `Contracts.OBJECTIVE_TYPES`. Place nam
 | `c6_m1` | Dust and Dark, lineman Yousuf | survive a dust storm for 60 s; drive_to `grid`; minigame `breakers`; wait 5 s, then power returns | none | 3,000 |
 | `c6_m2` | Water in the Lanes, Amma | enter_vehicle tractor_trolley; escort neighbours x3 from `district:azeem` to `town_committee`, t 420 | time | 3,500 |
 | `c6_m3` | Gridlock at Nawabshah Mor, Inspector Shah | goto `nawabshah_mor`; minigame `traffic` | score under 12 | 3,000 |
-| `c6_m4` | A Clear Road, Inspector Shah | talk vendors (3) near `cinema_chowk`; deliver carts to `sabzi_mandi`, so nobody loses a pitch; lose_wanted after a mistaken report | stopped by police | 4,000 |
+| `c6_m4` | A Clear Road, Inspector Shah | talk vendors (3) near `cinema_chowk`; deliver carts to `khanzada_market` and `sabzi_mandi`, so nobody loses a pitch; lose_wanted after a mistaken report | stopped by police | 4,000 |
 
 ### 7. Finale: Sakrand Festival
 | id | Title, giver | Objectives | Extra failure | Rs |

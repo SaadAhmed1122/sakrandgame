@@ -14,7 +14,9 @@ export interface QualityProfile {
   /** Steps after the scene. bloom: how many ever smaller pictures the glow spreads through, 0 = none of these effects. mirror: resolution of reflections on wet roads as a share of the screen, 0 = only the sky is reflected. */
   screen: { bloom: number; rays: boolean; motion: boolean; mirror: number };
   /** Metres. lod0 and landmark0: full models up to here. lod1: simple models up to here, plain boxes beyond. */
-  city: { lod0: number; lod1: number; landmark0: number; far: number; /** Distant houses get a room on the roof. */ roofs: boolean; wires: number };
+  city: { lod0: number; lod1: number; landmark0: number; far: number; /** Distant houses get a room on the roof. */ roofs: boolean; wires: number;
+    /** Metres: edge of a square of houses that is drawn with one call. Small squares draw fewer houses behind the camera and far away, large ones need fewer calls. */ houseTile: number;
+    /** The same for the simple forms of shops, poles and carts. */ formTile: number };
   /** Metres at which fog hides 95 percent in clear weather. */
   fogReach: number;
   vehicleLod: number;
@@ -41,17 +43,17 @@ export interface QualityProfile {
 export const QUALITY: Readonly<Record<Quality, QualityProfile>> = {
   low: {
     pixelCap: 1.5, anisotropy: 4, textures: { file: 512, albedo: 512, detail: 0, signs: 'sign_atlas_min' }, normalScale: '0.8', shadow: { size: 1024, width: 64, bias: 0.12, casters: 42, live: false, taps: 1, radius: 1 }, sky: 'sky_low', screen: { bloom: 0, rays: false, motion: false, mirror: 0 },
-    city: { lod0: 34, lod1: 130, landmark0: 90, far: 650, roofs: false, wires: 110 }, fogReach: 600, vehicleLod: 26, finePeople: false, fineCrowd: false, personLod: 9, personCrowd: 16, riders: 2,
+    city: { lod0: 34, lod1: 130, landmark0: 90, far: 650, roofs: false, wires: 110, houseTile: 60, formTile: 55 }, fogReach: 600, vehicleLod: 26, finePeople: false, fineCrowd: false, personLod: 9, personCrowd: 16, riders: 2,
     crops: { reach: 24, cap: 380 }, cover: { reach: 15, cap: 340 }, thinTrees: true, lamps: 16, density: 0.325, effects: { particles: 260, emit: 0.35, rain: 350, dust: 9, clouds: true },
   },
   medium: {
     pixelCap: 1.75, anisotropy: 8, textures: { file: 512, albedo: 512, detail: 256, signs: 'sign_atlas_low' }, normalScale: '0.8', shadow: { size: 2048, width: 80, bias: 0.09, casters: 60, live: true, taps: 5, radius: 1.6 }, sky: 'sky', screen: { bloom: 2, rays: true, motion: false, mirror: 0 },
-    city: { lod0: 48, lod1: 190, landmark0: 130, far: 1100, roofs: false, wires: 240 }, fogReach: 1050, vehicleLod: 42, finePeople: true, fineCrowd: false, personLod: 13, personCrowd: 28, riders: 3,
+    city: { lod0: 48, lod1: 190, landmark0: 130, far: 1100, roofs: false, wires: 240, houseTile: 80, formTile: 45 }, fogReach: 1050, vehicleLod: 42, finePeople: true, fineCrowd: false, personLod: 13, personCrowd: 28, riders: 3,
     crops: { reach: 38, cap: 900 }, cover: { reach: 24, cap: 1000 }, thinTrees: false, lamps: 70, density: 0.53, effects: { particles: 620, emit: 0.65, rain: 900, dust: 18, clouds: true },
   },
   high: {
     pixelCap: 2, anisotropy: 8, textures: { file: 1024, albedo: 1024, detail: 512, signs: 'sign_atlas' }, normalScale: '1.0', shadow: { size: 4096, width: 140, bias: 0.06, casters: 110, live: true, taps: 12, radius: 3.2 }, sky: 'sky', screen: { bloom: 4, rays: true, motion: true, mirror: 0.5 },
-    city: { lod0: 95, lod1: 340, landmark0: 260, far: 2600, roofs: true, wires: 240 }, fogReach: 2400, vehicleLod: 90, finePeople: true, fineCrowd: true, personLod: 38, personCrowd: 85, riders: 4,
+    city: { lod0: 95, lod1: 340, landmark0: 260, far: 2600, roofs: true, wires: 240, houseTile: 110, formTile: 150 }, fogReach: 2400, vehicleLod: 90, finePeople: true, fineCrowd: true, personLod: 38, personCrowd: 85, riders: 4,
     crops: { reach: 70, cap: 3200 }, cover: { reach: 44, cap: 3000 }, thinTrees: false, lamps: 70, density: 1, effects: { particles: 1500, emit: 1, rain: 2200, dust: 34, clouds: true },
   },
 };

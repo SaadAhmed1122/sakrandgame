@@ -63,11 +63,13 @@ try {
   check('finale shows victory', await until('VICTORY', 5000)); await wait(500); await shot('e4_victory');
   await ev(() => window.intents.emit('resume', {})); check('free roam after victory', await until('PLAYING', 5000));
 
-  // restarts must not leak
-  const mem = () => ev(() => { const i = window.game.parts.renderer.info.memory, s = new Set(); window.game.parts.world.scene.traverse((o) => { if (o.geometry) s.add(o.geometry); }); return { geometries: s.size, textures: i.textures, nodes: document.querySelectorAll('*').length }; });
+  // restarts must not leak. Squares of houses and of simple forms come and go with the camera, so they are counted alone: one at the edge of the range may stay or not. How many squares of simple forms there are depends on where the camera was before, so `stray` counts those too far away or without an owner. Pieces of the map that are hidden are not in the scene, but in `all`.
+  const mem = () => ev(() => { const i = window.game.parts.renderer.info.memory, s = new Set(), w = window.game.parts.world, tiles = w.houses.group.children.length + w.houses.distant.children.length, f = w.city.street, at = window.game.rig.camera.position, kept = f.list.filter((t) => t.mesh);
+    const stray = f.group.children.length - kept.length + kept.filter((t) => Math.hypot(t.x - at.x, t.z - at.z) > f.range + 100 + f.o.tile * 0.71).length;
+    w.scene.traverse((o) => { for (const p of o.all ?? [o]) if (p.geometry) s.add(p.geometry); }); return { stray, geometries: s.size - tiles - f.group.children.length, tiles, textures: i.textures, nodes: document.querySelectorAll('*').length }; });
   const cycle = async () => { await ev(() => { window.intents.emit('pause', {}); window.intents.emit('quitToMenu', {}); }); await until('MENU'); await ev(() => window.intents.emit('newGame', { difficulty: 'normal' })); await until('PLAYING'); await wait(3000); };
   await cycle(); const m1 = await mem(); for (let i = 0; i < 4; i++) await cycle(); const m2 = await mem();
-  check('5 restarts do not leak', m2.geometries <= m1.geometries && m2.textures <= m1.textures + 1 && m2.nodes < m1.nodes + 60, JSON.stringify({ m1, m2 }));
+  check('5 restarts do not leak', m1.stray === 0 && m2.stray === 0 && m2.geometries <= m1.geometries && m2.tiles <= m1.tiles + 2 && m2.textures <= m1.textures + 1 && m2.nodes < m1.nodes + 60, JSON.stringify({ m1, m2 }));
 } catch (e) { check('test ran to the end', false, e.message.slice(0, 300)); }
 finally { await browser.close(); await server.close(); }
 check('no console errors', !errors.length, [...new Set(errors)].slice(0, 5).join(' | '));

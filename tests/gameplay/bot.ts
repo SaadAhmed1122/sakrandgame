@@ -16,6 +16,8 @@ export class Bot {
   private walk: Vec3[] = [];
   private walkIndex = 0;
   private backing = 0; private held = 0; private mark: { x: number; z: number } = { x: 0, z: 0 };
+  /** Where it last got caught and how often there: it backs out further every time. */
+  private trap: { x: number; z: number } = { x: 0, z: 0 }; private caught = 0;
   private stuck = 0; private side = 1; private dodge = 0;
   private tries = 0;
   private goal: Vec3 | null = null; private nearest = Infinity;
@@ -51,7 +53,10 @@ export class Bot {
     i.moveX = i.moveY = i.throttle = i.brake = i.steer = 0; i.handbrake = i.sprint = i.horn = false;
     i.interact = i.enterExit = i.jump = false;
     this.decide();
+    const p = this.rig.sim.world.player.pos, x = p.x, z = p.z;
     this.rig.sim.step(i);
+    // Taken to the police station: the old way starts somewhere else. Ask for the way again, as a person looks at the map.
+    if (Math.hypot(this.rig.sim.world.player.pos.x - x, this.rig.sim.world.player.pos.z - z) > 30) { this.pathFor = ''; this.backing = this.held = 0; }
     this.ticks++;
     for (let k = this.later.length - 1; k >= 0; k--) if (this.later[k]!.at <= this.ticks) this.later.splice(k, 1)[0]!.run();
   }
@@ -167,8 +172,12 @@ export class Bot {
       if (--this.backing === 0) { this.pathFor = ''; this.side = -this.side; this.mark = { ...v.pose }; }
       return true;
     }
-    if (gap(v.pose, this.mark) > 3) { this.mark = { ...v.pose }; this.held = 0; } else if (this.lastFree > 12) this.held++;
-    if (this.held > 420) { this.held = 0; this.backing = 170; }
+    // Driving to and fro along a wall is no progress either.
+    if (gap(v.pose, this.mark) > 6) { this.mark = { ...v.pose }; this.held = 0; } else if (this.lastFree > 12) this.held++;
+    if (this.held > 420) {
+      if (gap(v.pose, this.trap) > 15) { this.trap = { ...v.pose }; this.caught = 0; }
+      this.held = 0; this.backing = 170 + 90 * Math.min(3, this.caught++);
+    }
     return false;
   }
 
@@ -177,8 +186,9 @@ export class Bot {
     if (!v || !gate) { this.board(w.tasks.vehicle); return; }
     if (this.pathFor !== key) {
       this.pathFor = key;
-      const path = w.roads.findPath(v.pose, gates[0]!);
-      for (let k = 1; k < gates.length; k++) path.push(...w.roads.findPath(gates[k - 1]!, gates[k]!).slice(1));
+      // From the gate that comes next: on the way back from the police the earlier ones are done.
+      const next = Math.max(0, gates.findIndex((g) => gap(g, gate) < 1)), path = w.roads.findPath(v.pose, gates[next]!);
+      for (let k = next + 1; k < gates.length; k++) path.push(...w.roads.findPath(gates[k - 1]!, gates[k]!).slice(1));
       this.pilot.setPath(path);
     }
     // Missed a gate: go straight for it.

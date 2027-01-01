@@ -29,8 +29,8 @@ export class SegmentGrid {
     return i;
   }
 
-  /** Nearest segment; the returned object is reused. Filter returns false to skip a segment. */
-  nearest(x: number, z: number, accept?: (index: number, t: number) => boolean): Hit {
+  /** Nearest segment; the returned object is reused. Filter returns false to skip a segment. With `half`, the half width of every segment, the nearest edge counts and `dist` is negative inside. */
+  nearest(x: number, z: number, accept?: (index: number, t: number) => boolean, half?: readonly number[]): Hit {
     const h = this.best;
     h.index = -1; h.dist = Infinity;
     const list = this.cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
@@ -39,7 +39,7 @@ export class SegmentGrid {
       const ax = this.ax[i]!, az = this.az[i]!, dx = this.bx[i]! - ax, dz = this.bz[i]! - az;
       const l2 = dx * dx + dz * dz || 1;
       const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l2));
-      const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz);
+      const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz) - (half ? half[i]! : 0);
       if (d < h.dist && (!accept || accept(i, t))) { h.index = i; h.dist = d; h.t = t; h.x = px; h.z = pz; }
     }
     return h;

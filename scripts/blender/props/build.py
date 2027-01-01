@@ -34,7 +34,7 @@ SPECS = {  # preview colour, roughness, metallic; the game replaces these by nam
 PROPS = {
     'PROP_Billboard': street.billboard, 'PROP_BrickPile': market.brick_pile, 'PROP_Charpoy': market.charpoy, 'PROP_CrateStack': market.crate_stack, 'PROP_DrinkCrates': market.drink_crates,
     'PROP_FruitStall': market.fruit_stall, 'PROP_Handcart': market.handcart, 'PROP_ParkedBikes': rides.parked_bikes, 'PROP_SackPile': market.sack_pile, 'PROP_StreetBanner': street.street_banner,
-    'PROP_StreetLight': street.street_light, 'PROP_UtilityPole': street.utility_pole, 'PROP_WaterDrums': market.water_drums, 'PROP_RoadSign_Blue': street.road_sign, 'PROP_CamelCart': rides.camel_cart,
+    'PROP_StreetLight': street.street_light, 'PROP_UtilityPole': street.utility_pole, 'PROP_LatticePylon': street.lattice_pylon, 'PROP_WaterDrums': market.water_drums, 'PROP_RoadSign_Blue': street.road_sign, 'PROP_CamelCart': rides.camel_cart,
     'PROP_MilkCans': market.milk_cans, 'PROP_Guardrail': street.guardrail, 'PROP_Barrier': street.barrier, 'PROP_TrafficCone': street.traffic_cone, 'PROP_CaneStack': market.cane_stack,
     'PROP_PlasticChair': market.plastic_chair, 'PROP_Table': market.table, 'PROP_ClothStall': market.cloth_stall, 'PROP_AjrakBundle': market.ajrak_bundle, 'PROP_Parcel': market.parcel,
     'PROP_CricketWicket': market.cricket_wicket, 'PROP_CanalBridge': street.canal_bridge, 'PROP_StringLights': street.string_lights,
@@ -42,9 +42,9 @@ PROPS = {
     'PROP_HighwayGantry': bazaar.gantry, 'PROP_ShoeWall': bazaar.shoe_wall, 'PROP_WallStall': stalls.wall_stall, **living.LIVING, **arms.ARMS, **battle.BATTLE_PROPS}
 FLORA = {'TREE_Acacia': flora.acacia, 'TREE_Neem': flora.neem, 'TREE_Palm': flora.palm, 'TREE_Banana': flora.banana, 'FLORA_Shrub': flora.shrub, 'FLORA_DryGrass': flora.drygrass,
          'CROP_Sugarcane': flora.sugarcane, 'CROP_Cotton': flora.cotton, 'CROP_Wheat': flora.wheat}
-LIMIT = {'PROP_UtilityPole': 120, 'PROP_StreetLight': 150, 'PROP_ParkedBikes': 1800,
+LIMIT = {'PROP_UtilityPole': 120, 'PROP_LatticePylon': 700, 'PROP_StreetLight': 150, 'PROP_ParkedBikes': 1800,
          'PROP_BazaarRoof': 520, 'PROP_BazaarRoofB': 520, 'PROP_VegCart': 1500, 'PROP_QingqiRow': 2400, 'PROP_PavingWork': 1500, 'PROP_HighwayGantry': 1500, 'PROP_ShoeWall': 1500, **arms.ARM_LIMIT, **battle.BATTLE_LIMIT}
-LIMIT_FAR = {'PROP_ParkedBikes': 200, 'PROP_QingqiRow': 260, **{f'PROP_{n}': 150 for n in ('BazaarRoof', 'BazaarRoofB', 'VegCart', 'PavingWork', 'HighwayGantry', 'ShoeWall')}, **battle.BATTLE_FAR}
+LIMIT_FAR = {'PROP_ParkedBikes': 200, 'PROP_QingqiRow': 260, **{f'PROP_{n}': 150 for n in ('LatticePylon', 'BazaarRoof', 'BazaarRoofB', 'VegCart', 'PavingWork', 'HighwayGantry', 'ShoeWall')}, **battle.BATTLE_FAR}
 EMPTIES = {'PROP_StreetLight': {'FX_Light_01': (0, -1.8, 7.0)}, **arms.ARM_EMPTIES}
 
 

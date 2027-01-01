@@ -4,6 +4,7 @@ import { QUALITY } from '../data/quality';
 import type { AssetPack } from './assetPack';
 import { InstancePool, writeMatrix } from './instancePool';
 import type { EnvUniforms, Materials } from './materials';
+import { FixedGroup, StillGroup, toSphere } from './tiles';
 
 type Crop = CityJson['fields'][number]['crop'];
 const LOOK: Record<Crop, { h: number; color: number; mesh: string; step: number }> = {
@@ -19,7 +20,8 @@ const CUT = 0.36;
 
 /** Clumps of crops around the camera, blocks of crop colour beyond. */
 export class Fields {
-  readonly group = new THREE.Group();
+  readonly group = new FixedGroup();
+  private readonly slabs = new StillGroup();
   private readonly pools = new Map<Crop, InstancePool>();
   private readonly grid = new Map<string, CityJson['fields']>();
   private readonly at = new THREE.Vector2(1e9, 0);
@@ -47,7 +49,10 @@ export class Fields {
     if (this.cane.value !== v) { this.cane.value = v; this.at.set(1e9, 0); }
   }
 
-  update(x: number, z: number): void {
+  /** `haze`: what is farther away is hidden by it. Crops are low, so they never stand out against the sky there. */
+  update(at: THREE.Vector3, haze: number): void {
+    const { x, z } = at;
+    this.slabs.show(at, haze, toSphere);
     if (Math.hypot(x - this.at.x, z - this.at.y) < 4) return;
     this.at.set(x, z);
     const r = QUALITY[this.quality].crops.reach, y = -z, seen = new Set<unknown>();
@@ -88,8 +93,9 @@ export class Fields {
       g.setAttribute('aTop', new THREE.Float32BufferAttribute(t.top, 1));
       g.setAttribute('aCane', new THREE.Float32BufferAttribute(t.cane, 1));
       g.computeVertexNormals();
-      const mesh = new THREE.Mesh(g, material); mesh.matrixAutoUpdate = false; this.group.add(mesh);
+      g.computeBoundingSphere(); this.slabs.put(new THREE.Mesh(g, material));
     }
+    this.group.add(this.slabs);
   }
 }
 

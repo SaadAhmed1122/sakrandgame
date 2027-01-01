@@ -9,6 +9,7 @@ const ENTRIES: readonly (readonly [StringKey, StringKey])[] = [
 ];
 const LINKS: readonly (readonly [string, string])[] = [
   ['openstreetmap.org/copyright', 'https://www.openstreetmap.org/copyright'],
+  ['CDLA Permissive 2.0', 'https://cdla.dev/permissive-2-0/'],
   ['incompetech.com', 'https://incompetech.com'],
   ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],

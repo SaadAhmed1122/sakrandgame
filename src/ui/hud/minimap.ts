@@ -7,6 +7,8 @@ import { MARKER_COLOR, MARKER_ICON } from '../core/places';
 
 export const RING = 0.115; // share of the radius taken by the painted ring
 const TAU = Math.PI * 2;
+/** Milliseconds in a picture for painting new parts of the map. */
+export const TILE_MS = 1.5;
 
 /** Round map that turns with the camera. Health and stamina run along its ring. */
 export class Minimap {
@@ -49,7 +51,7 @@ export class Minimap {
     c.beginPath(); c.arc(mid, mid, inner + 1, 0, TAU); c.clip();
     c.fillStyle = MAP_PALETTE[this.theme].land; c.fillRect(0, 0, size, size);
     c.translate(mid, mid); c.rotate(camYaw - Math.PI); c.scale(scale, scale); c.translate(-p.x, -p.z);
-    mapTiles(this.ctx.city.json).draw(c, p.x, p.z, this.radius, this.radius, scale, 2, this.theme);
+    mapTiles(this.ctx.city.json).draw(c, p.x, p.z, this.radius, this.radius, scale, TILE_MS, this.theme);
     this.route(view, scale);
     c.restore();
     this.blips(view, camYaw, mid, inner, scale);

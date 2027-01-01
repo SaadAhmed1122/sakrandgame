@@ -17,6 +17,8 @@ import bazaar as roofed
 import real_town
 from animals import graze
 from boulevard import dress_bypass
+from flyover import piers
+from main_road import CHOWK, MainRoad
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "reference/map-data/sakrand-osm.json"
@@ -32,9 +34,9 @@ ASSET = {  # id: (width, depth)
     "SHOP": (4.0, 7.0), "HOUSE": (9.0, 10.0)}
 N_SHOP, N_HOUSE = 12, 10
 rng = random.Random(1853)
-# These five were first placed by eye. The town is generated around their old lots, then they move to their real positions.
+# These were first placed by eye. The town is generated around their old lots, then they move to their real positions.
 MOVES = {"al_safe": ("LANDMARK_AlSafe", 26.14640, 68.27472), "police": ("LANDMARK_PoliceStation", 26.13721, 68.27470),
-         "white_rose": ("LANDMARK_WhiteRose", 26.13907, 68.25880), "bus_stop": ("LANDMARK_BusTerminal", 26.13927, 68.25965)}  # the terminal on the carriageway that leads into town
+         "white_rose": ("LANDMARK_WhiteRose", 26.13907, 68.25880), "bus_stop": ("LANDMARK_BusTerminal", 26.13927, 68.25965), "town_committee": ("LANDMARK_TownCommitteeGate", 26.13608, 68.27350)}  # the terminal on the carriageway that leads into town
 SINDHRI_CHOWK = (26.13788, 68.27204)
 # Names of streets that OSM leaves out: the unnamed road nearest to each point.
 STREETS = [("Shah Abdul Latif Road", -1373, 547), ("Shah Abdul Latif Road", -374, 766), ("Pir Zakri Road", -582, 827), ("Lailabad Road", 223, 91), 
@@ -302,12 +304,19 @@ def main():
     roofed.fill_lanes(town_, roads, invented)
     roofed.vary(inst, roads, used, invented)
     for lot in town_.lots: add(lot)
-    chowk = next(p for p in out_places if p["id"] == "sindhri_chowk"); q = Point(ll(*SINDHRI_CHOWK)); r = main_lines[mtree.nearest(q)]["line"]; q = r.interpolate(r.project(q))
-    chowk.update(x=round(q.x, 1), y=round(q.y, 1), road=r1((q.x, q.y)))
     for name, x, y in STREETS:
         r = min((r for r in roads if not r["name"] or r["name"] == name), key=lambda r: r["line"].distance(Point(x, y)))
         d = r["line"].distance(Point(x, y)); print(f"{name}: {r['cls']}, {r['line'].length:.0f} m long, {d:.0f} m away")
         if d < 60: r["name"] = name
+
+    # Main Road gets its real width and its divider only now, and props and trees are still strewn along the lines from before: the rest of the town stays as it is.
+    before = [dict(r) for r in roads]
+    street = MainRoad(roads, ll); print("main road: %d crossings added, %d shops stepped back, %d pieces of divider" % (len(street.links), street.make_room(inst, shops_real), len(street.dividers)))
+    nodes, edges = build_graph(roads); lift_flyover(roads, nodes, edges)
+    for pid, at in (("sindhri_chowk", SINDHRI_CHOWK), ("cinema_chowk", CHOWK)):
+        q = Point(ll(*at)); r = min((r for r in main_lines if r["cls"] != "service"), key=lambda r: r["line"].distance(q))["line"]; q = r.interpolate(r.project(q))
+        next(p for p in out_places if p["id"] == pid).update(x=round(q.x, 1), y=round(q.y, 1), road=r1((q.x, q.y)))
+    street.rejoin(out_places + shops_real)
 
     # --- street props -----------------------------------------------------------------
     def put(a, x, y, rot, sc=1, var=0): inst[a].append([round(x, 1), round(y, 1), round(rot % 360, 1), round(sc, 2), var])
@@ -320,7 +329,7 @@ def main():
     KERB_GAP, LANE_GAP = .6, -.06  # bazaar goods keep clear of the lanes; poles and lane clutter may touch the edge
     BANNER_HALF, POST_GAP = 4.2, -.35  # the posts stand just inside the edge of a 9 m road
     poles = []
-    for r in roads:
+    for r in before:
         ln, L = r["line"], r["line"].length; big = r["cls"] in ("tertiary", "secondary", "primary"); 
         step = 32 if big else 38
         if r["cls"] in ("track", "trunk_link", "primary_link", "service") or r["bridge"] or L < 20: continue
@@ -332,7 +341,14 @@ def main():
             x, y = p.x - math.sin(a) * off, p.y + math.cos(a) * off; x2, y2 = p.x + math.sin(a) * off, p.y - math.cos(a) * off
             deg = math.degrees(a)
             pole = next(((px, py, pd) for px, py, pd in ((x, y, deg), (x2, y2, deg + 180)) if off_road(px, py, LANE_GAP)), None)
-            if pole: put("PROP_StreetLight" if big and k % 2 else "PROP_UtilityPole", *pole); chain.append([round(pole[0], 1), round(pole[1], 1)])
+            if pole and street.beside_divider(*pole[:2]):    # there the power line hangs on the pylons
+                if k % 2: put("PROP_StreetLight", *pole)
+                if len(chain) > 1: poles.append(chain)
+                chain = []
+            elif pole:
+                if big and k % 2: put("PROP_StreetLight", *pole)
+                else: put("PROP_UtilityPole", pole[0], pole[1], pole[2] + 90)    # the cross-arm stands across the line
+                chain.append([round(pole[0], 1), round(pole[1], 1)])
             if big and td < 1100:
                 # the busy bazaar kerb: parked bikes, carts, crates, sacks
                 for _ in range(5):
@@ -369,7 +385,7 @@ def main():
                 fields.append(dict(crop=crop, poly=[r1(p) for p in part.exterior.coords[:-1]]))
     # trees along lanes, canals and roads
     n = 0
-    for ln, off, step in [(c["line"], c["width"] / 2 + 3.5, 22) for c in canals] + [(r["line"], r["width"] / 2 + 5, 45) for r in roads if r["cls"] in ("unclassified", "trunk", "primary", "secondary")] + [(r["line"], r["width"] / 2 + 1.6, 60) for r in roads if r["cls"] == "residential"]:
+    for ln, off, step in [(c["line"], c["width"] / 2 + 3.5, 22) for c in canals] + [(r["line"], r["width"] / 2 + 5, 45) for r in before if r["cls"] in ("unclassified", "trunk", "primary", "secondary")] + [(r["line"], r["width"] / 2 + 1.6, 60) for r in before if r["cls"] == "residential"]:
         s = rng.uniform(0, step)
         while s < ln.length:
             p = ln.interpolate(s); q = ln.interpolate(min(ln.length, s + .5)); a = math.atan2(q.y - p.y, q.x - p.x); sg = rng.choice((1, -1))
@@ -379,7 +395,13 @@ def main():
 
     print("bypass lamps %d trees %d" % dress_bypass(roads, inst, put, free, off_road, town))
     quiet = [Point(p["x"], p["y"]) for p in out_places if p["kind"] in ("mosque", "bazaar", "chowk", "market") or p["id"] in ("dargah", "tower", "station", "hospital")]
-    animals = graze(roads, inst, put, free, off_road, lambda p: bz(p) > 120 and all(p.distance(o) > 75 for o in quiet) and all(math.dist((p.x, p.y), (o["x"], o["y"])) > 16 for o in out_places), town)
+    animals = graze(before, inst, put, free, off_road, lambda p: bz(p) > 120 and all(p.distance(o) > 75 for o in quiet) and all(math.dist((p.x, p.y), (o["x"], o["y"])) > 16 for o in out_places), town)
+
+    print("carts along the divider", street.dress(put, poles), "around Cinema Chowk", street.dress_chowk(put, off_road, lambda g: town_.touches(g) or any(g.intersects(b) for b in town_.blocked)))
+    street.free_gate(inst["LANDMARK_TownCommitteeGate"][0], inst, poles)
+    for k in [k for k in inst if k.startswith("TREE_")]: inst[k] = [r_ for r_ in inst[k] if street.middle.distance(Point(r_[:2])) > 30 or off_road(r_[0], r_[1], .6)]
+    for r in roads:    # paved with blocks from house to house, seen in the films of 2025 and 2026
+        if r["name"] == "Station Road": r["surface"] = "brick"
 
     districts = [dict(id=i, name=n_, x=x, y=y, r=rr) for i, n_, x, y, rr in [
         ("lailabad", "Lailabad Colony", 40, 330, 260), ("khanzada", "Khanzada Mohalla", -60, 240, 200), ("old_sakrand", "Old Sakrand", 0, -80, 260),
@@ -387,9 +409,9 @@ def main():
         ("azeem", "Azeem Colony", 250, -450, 350), ("zanour", "Shah Nawaz Zanour Colony", 1100, 300, 350), ("dargah", "Dargah Pir Zakri", -1443, 1352, 250),
         ("mill", "Sugar Mill Zone", 1775, -2505, 500), ("bypass", "Sakrand Bypass", -1650, 750, 600), ("campus", "University Campus", 560, -420, 220)]]
     out = dict(attribution="© OpenStreetMap contributors, ODbL", bounds=list(B),
-        roads=[dict(id=i, name=r["name"], cls=r["cls"], width=r["width"], surface=r["surface"], oneway=r["oneway"], bridge=r["bridge"], pts=[r1(p) + [z] for p, z in zip(r["line"].coords, r["z"])]) for i, r in enumerate(roads)],
+        roads=[dict(id=i, name=r["name"], cls=r["cls"], width=r["width"], surface=r["surface"], oneway=r["oneway"], bridge=r["bridge"], **({"divided": True} if r.get("divided") else {}), pts=[r1(p) + [z] for p, z in zip(r["line"].coords, r["z"])]) for i, r in enumerate(roads)],
         graph=dict(nodes=nodes, edges=edges), canals=[dict(name=c["name"], width=c["width"], pts=[r1(p) for p in c["line"].coords]) for c in canals],
-        rails=[dict(pts=[r1(p) for p in l.coords]) for l in rails], fields=fields, wires=poles, instances=dict(sorted(inst.items())), places=out_places, shops=shops_real, districts=districts)
+        rails=[dict(pts=[r1(p) for p in l.coords]) for l in rails], fields=fields, wires=poles, dividers=street.dividers, piers=piers(roads), instances=dict(sorted(inst.items())), places=out_places, shops=shops_real, districts=districts)
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     # connectivity: agents and missions need one big component
     adj = defaultdict(list)

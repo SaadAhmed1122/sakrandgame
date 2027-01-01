@@ -15,7 +15,7 @@ TAKE_OVER = 9.0
 FRONTS = {"grocery": (5, 2, 4, 9), "food": (5, 2, 9), "clothes": (9, 2, 6, 8), "mobile": (9, 5, 10), "medical": (9, 2, 10), "clinic": (10, 9), "market": (4, 2, 9), "workshop": (12, 4), "school": (10, 8), "office": (10, 8), "bank": (10,), "hall": (10,)}
 LOT = {"": (4.0, 7.0, 100), "LANDMARK_Bank": (14, 14, 90), "LANDMARK_Office": (22, 18, 130), "LANDMARK_School": (36, 30, 160),
        "LANDMARK_GreenMosque": (30, 28, 90), "LANDMARK_Mosque": (28, 26, 120), "LANDMARK_FuelStation": (34, 28, 130),
-       "LANDMARK_AlSafe": (22, 18, 90), "LANDMARK_PoliceStation": (26, 22, 130), "LANDMARK_WhiteRose": (26, 24, 160), "LANDMARK_BusTerminal": (34, 28, 160)}
+       "LANDMARK_AlSafe": (22, 18, 90), "LANDMARK_PoliceStation": (26, 22, 130), "LANDMARK_WhiteRose": (26, 24, 160), "LANDMARK_BusTerminal": (34, 28, 160), "LANDMARK_TownCommitteeGate": (10, 5, 90)}
 
 
 class Town:

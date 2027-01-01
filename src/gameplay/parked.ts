@@ -87,7 +87,8 @@ export class Parked {
     for (const out of [kerb + half + 0.5, kerb + half + 0.1, kerb + half - 0.5, kerb + half - 1]) {
       if (out < kerb * 0.5 + 1.1 + half && !queue) return;
       const x = near.x + Math.cos(yaw) * out, z = near.z - Math.sin(yaw) * out;
-      if (!this.isFree(x, z, yaw, spec.length + spec.trailer * 2, spec.width)) continue;
+      // Where streets meet, the kerb of one is the lane of another.
+      if (this.w.city.roadEdge(x, z) < half - 1.1 || !this.isFree(x, z, yaw, spec.length + spec.trailer * 2, spec.width)) continue;
       this.spots.push({ x, y: this.w.city.groundHeight(x, z), z, yaw, type, queue, used: false });
       return;
     }

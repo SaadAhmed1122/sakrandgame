@@ -44,10 +44,24 @@ export const ANIM_SPEED: Partial<Record<AnimId, number>> = { walk: 1.4, carry_wa
 // ---------------------------------------------------------------- city.json
 
 export type RoadClass = 'trunk' | 'trunk_link' | 'primary' | 'primary_link' | 'secondary' | 'tertiary' | 'unclassified' | 'residential' | 'living_street' | 'service' | 'track';
-export interface RoadData { id: number; name: string; cls: RoadClass; width: number; surface: 'asphalt' | 'brick' | 'dirt'; oneway: boolean; bridge: boolean; pts: [number, number, number][] }
+export interface RoadData { id: number; name: string; cls: RoadClass; width: number; surface: 'asphalt' | 'brick' | 'dirt'; oneway: boolean; bridge: boolean; /** One of two carriageways with a divider between them, on the right hand of whoever drives there. */ divided?: boolean; pts: [number, number, number][] }
 /** [x, y, rotDeg, scale, variant] */
 export type InstanceRow = [number, number, number, number, number];
 export interface PlaceData { id: string; name: string; name_ur: string; name_sd: string; x: number; y: number; kind: string; rot: number; road: [number, number] }
+/** A house with its real outline, as src/world/houses.ts reads it from the map. Metres east and north, corners counter-clockwise. */
+export interface HouseData {
+  pts: [number, number][];
+  /** One digit for the wall that starts at each corner: 0 plain, 1 to the street, 2 to a yard, 3 hidden by the house beside it. */
+  face: string;
+  h: number; floors: number;
+  /** Brick, plaster and so on, see STYLES in houseShapes.ts, and which shade of it. */
+  style: number; tint: number;
+}
+/** All houses in one list of whole numbers. Written by pack() in scripts/data/outlines.py, which explains the order. */
+export interface PackedHouses { count: number; data: readonly number[] }
+/** Yard wall from x0, y0 to x1, y1 with the yard on its left: height, metres along it to the middle of an open gate (0: none), shade. */
+export type YardWall = [number, number, number, number, number, number, number];
+
 export interface CityJson {
   attribution: string;
   bounds: [number, number, number, number];
@@ -57,7 +71,14 @@ export interface CityJson {
   rails: { pts: [number, number][] }[];
   fields: { crop: 'sugarcane' | 'cotton' | 'wheat' | 'banana' | 'forest'; poly: [number, number][] }[];
   wires: [number, number][][];
+  /** Straight pieces of the low concrete divider of Main Road: both ends, and its paint: 0 bare, 1 black and yellow, 2 white. */
+  dividers?: [number, number, number, number, number][];
+  /** Rows of columns under the flyover: middle, direction of the deck in degrees, height of its underside. */
+  piers?: [number, number, number, number][];
   instances: Record<string, InstanceRow[]>;
+  /** Houses with their real outlines. Read them with housesOf() in src/world/houses.ts. */
+  houses?: PackedHouses;
+  yards?: YardWall[];
   places: PlaceData[];
   /** Real shops, offices, banks and schools at their real positions: scripts/data/shops.txt. Known to place() like all others. */
   shops: (PlaceData & { /** Cell of its board in the sign atlas. */ sign: number })[];

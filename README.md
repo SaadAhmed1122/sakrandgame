@@ -14,7 +14,7 @@
 
 An open-world browser game set in the real town of Sakrand, Sindh. No install and no server. You come home by bus, earn a living, and help bring back the town festival.
 
-- **A real town:** 726 roads from OpenStreetMap, 42 landmarks and 129 real shops and offices.
+- **A real town:** 737 roads from OpenStreetMap, about 17,500 houses with real outlines, 42 landmarks and 129 real shops and offices.
 - **36 missions:** 25 in the story and 11 for shops and drivers, plus 11 side jobs.
 - **12 kinds of vehicle,** from a donkey cart to a sugar cane tractor and a painted truck.
 - **People who talk:** story and street conversations are spoken in Urdu, Sindhi and English.
@@ -122,9 +122,9 @@ The simulation knows nothing about Three.js or the page, so a bot can play every
 
 ## How real data is used
 
-- Roads, canals, the railway and named places come from OpenStreetMap (`scripts/data/compile_city.py` turns them into `game/data/city.json`): 726 roads and 42 places.
+- Roads, canals, the railway and named places come from OpenStreetMap (`scripts/data/compile_city.py` turns them into `game/data/city.json`): 737 roads and 42 places. Cinema Chowk, the Town Committee gate, the divider of Main Road and the paintings on the flyover follow street pictures.
 - 129 real shops, offices, banks, schools and mosques stand at or near their real position, half of them within 7 m, the farthest 89 m away (`scripts/data/shops.txt`). Names and approximate positions were read from public map listings; the buildings, logos and people are invented.
-- The other shops (about 7,400) and the houses (about 18,170) are generated along the real streets and are invented.
+- The houses (about 17,500) have the position, size and shape of real ones, from outlines that a computer traced from aerial pictures. Their heights, colours, doors, windows and yards are invented, and so are the other shops (about 3,900).
 - The roofed bazaar lanes, Qingqi rows, vegetable carts, paving work and highway signs follow videos of the town, which were studied and not copied.
 - Landmarks were modelled from the reference photos. The photos themselves are not used as textures. Parts that no photo shows are invented, such as the inside layout of the hospital and mill.
 

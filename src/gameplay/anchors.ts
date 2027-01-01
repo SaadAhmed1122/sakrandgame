@@ -67,6 +67,9 @@ export class Anchors {
 
   private addStall(x: number, z: number, yaw: number): void {
     const ring = ++this.rings;
+    const road = this.w.roads.nearestOnRoad(x, z), busy = road.edge !== null && this.w.city.json.roads[road.edge.road]!.divided === true && road.dist < road.edge.width / 2;
+    // At the divider of Main Road there is no room behind a cart, and nobody shops in front of the traffic: the seller stands at its end.
+    if (busy) { this.add(x + Math.cos(yaw) * 1.4, z - Math.sin(yaw) * 1.4, yaw, 'vendor', 0, 0, true, ring); return; }
     this.add(x, z, yaw, 'vendor', 0, -1.15, true, ring);
     if (ring % 3) this.addFacing(x, z, yaw, 1.15, 'customer', ring);
   }

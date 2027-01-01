@@ -89,10 +89,14 @@
     "M_Pavement": { "layer": "BrickPaver", "uv": 0.5, "order": 4, "kind": 21, "dust": 0.4 },
     "M_RoadDirt": { "layer": "Dirt", "uv": 0.5, "order": 5, "kind": 21, "dust": 0.5 },
     "M_RoadBrick": { "layer": "BrickPaver", "uv": 0.5, "order": 6, "kind": 21, "dust": 0.55 },
+    "M_RoadBlocks": { "layer": "BrickPaver", "uv": 0.5, "order": 6, "kind": 25, "dust": 0.3 },
     "M_RoadAsphalt": { "layer": "Asphalt", "uv": 0.5, "order": 7, "kind": 21, "dust": 0.2 },
     "M_Concrete": { "layer": "Concrete", "uv": 0.5, "order": 8, "kind": 23 },
     "M_Paint": { "layer": "Plaster", "uv": 0.5, "order": 9, "kind": 23, "base": [1.0, 0.97, 0.86] },
     "M_Rail": { "layer": "MetalRust", "uv": 0.5, "order": 10, "kind": 23, "base": [0.8, 0.7, 0.65] },
-    "M_Kerb": { "layer": "Concrete", "uv": 1, "order": 8, "kind": 24 }
+    "M_Kerb": { "layer": "Concrete", "uv": 1, "order": 8, "kind": 24 },
+    "M_FlyAjrak": { "layer": "Ajrak", "uv": 0.25, "order": 8, "kind": 23 },
+    "M_FlyFlowers": { "layer": "FloralPanel", "uv": 1, "order": 10, "kind": 23 },
+    "M_WallBlue": { "layer": "PlasterWhite", "uv": 0.3, "order": 8, "kind": 23, "base": [0.62, 0.8, 0.88] }
   }
 }

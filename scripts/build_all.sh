@@ -8,6 +8,7 @@ PY=.venv/bin/python
 "$PY" scripts/data/compile_city.py
 "$PY" scripts/data/place_home.py
 "$PY" scripts/data/place_lane.py
+"$PY" scripts/data/real_houses.py
 for t in make_textures make_shrine_textures make_truck_art make_leaf_textures make_signs; do "$PY" "scripts/tools/$t.py"; done
 for s in ground/build_ground goods/build buildings/build landmarks/build vehicles/build characters/build props/build; do
   f="scripts/blender/$s.py"

@@ -19,7 +19,7 @@ export interface EnvUniforms {
   /** The nearest lights after dark, see nightLights.ts: x, z, radius, power. */
   uLights: THREE.IUniform<THREE.Vector4[]>;
 }
-export type UberFlag = 'FOLIAGE' | 'VEHICLE' | 'LITFRONT' | 'ANIMATED' | 'INSIDE' | 'STRANDS' | 'COVER';
+export type UberFlag = 'FOLIAGE' | 'VEHICLE' | 'LITFRONT' | 'ANIMATED' | 'INSIDE' | 'STRANDS' | 'COVER' | 'JOINED';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 
 /** Builds the few shared materials. Every world object uses one of them, so draw state rarely changes. */

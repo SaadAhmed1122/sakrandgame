@@ -14,7 +14,7 @@ const LIFT = 0.05;
 export class ContactShadows {
   readonly mesh: THREE.InstancedMesh;
   private readonly pool: InstancePool;
-  private readonly m = new Float32Array(16);
+  private readonly m = new Float32Array(16); private still = 0;
 
   constructor(shared: FrameInstances) {
     this.pool = new InstancePool(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), material(), CONTACT_ROOM, shared);
@@ -23,6 +23,10 @@ export class ContactShadows {
   }
 
   begin(): void { this.pool.begin(); }
+  /** Call after the things that never move, and before those that do. */
+  keep(): void { this.still = this.pool.count; }
+  /** Instead of begin(): starts with what was kept. */
+  again(): void { this.pool.count = this.still; }
   end(): void { this.pool.end(); }
 
   /** A box footprint of half sizes hw and hd around x, z, with a soft border of `soft` metres outside it. */

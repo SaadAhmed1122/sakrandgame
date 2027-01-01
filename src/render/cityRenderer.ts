@@ -7,9 +7,11 @@ import { restsToday, shopSeed } from '../data/shopHours';
 import type { AssetPack } from './assetPack';
 import { ContactShadows } from './contactShadows';
 import { InstancePool, writeMatrix } from './instancePool';
+import { JoinedForms } from './joinedForms';
 import type { Materials } from './materials';
 import { thinLeaves } from './thinLeaves';
 import { frontLight } from './nightLights';
+import { FixedGroup } from './tiles';
 
 /** Numbers kept for every instance: variant, light in front of it, and the photograph of its goods (0: closed or none). */
 const INST = 3;
@@ -17,9 +19,16 @@ const CELL = 64, CONTACT = 34;
 /** The lists are refilled after this much movement (metres) or turning (cosine of 2.5 degrees); they reach that much beyond the picture. */
 const STEP = 0.8, TURN = Math.cos((2.5 * Math.PI) / 180), MARGIN_FOV = 8;
 
+/** These stay apart: how they are lit, or how they swing, depends on which way each one faces. */
+const APART = /^PROP_(WallStall|StreetBanner)$/;
+/** Metres: edge of a square of landmarks. They are seen from everywhere, and all their simple forms together are 25,000 triangles. */
+const WIDE = 1200;
+
 interface Kind {
   name: string; n: number; mats: Float32Array; inst: Float32Array; radius: number; height: number;
   near: InstancePool; far: InstancePool | null; shadow: InstancePool | null;
+  /** Its simple form is drawn with those of other things, see joinedForms.ts. */
+  joined: boolean;
   d0: number; d1: number; cells: Map<number, Uint32Array>;
   /** Where it touches the ground, null for landmarks: too large and irregular for a box. */
   foot: Foot | null;
@@ -28,8 +37,10 @@ interface Foot { x: number; z: number; hw: number; hd: number; soft: number; str
 
 /** Draws every static object of the city with per-instance culling and two levels of detail. */
 export class CityRenderer {
-  readonly group = new THREE.Group();
-  readonly shadowGroup = new THREE.Group();
+  readonly group = new FixedGroup();
+  readonly shadowGroup = new FixedGroup();
+  /** Simple forms of ordinary things, and of landmarks. */
+  readonly street: JoinedForms; readonly grand: JoinedForms;
   readonly farRange: number;
   private readonly kinds: Kind[] = [];
   private readonly frustum = new THREE.Frustum();
@@ -45,6 +56,8 @@ export class CityRenderer {
     const r = QUALITY[quality].city;
     this.goods = goodsBySign(json.shops);
     this.farRange = r.lod1;
+    this.street = new JoinedForms((uniforms) => materials.uber(['LITFRONT', 'JOINED'], uniforms), { tile: r.formTile, casts: true });
+    this.grand = new JoinedForms((uniforms) => materials.uber(['LITFRONT', 'FOLIAGE', 'JOINED'], uniforms), { tile: WIDE, casts: false });
     const solid = materials.uber([]), lit = materials.uber(['LITFRONT']), grand = materials.uber(['LITFRONT', 'FOLIAGE']), leaf = materials.leaves(), leafDepth = materials.depth('FOLIAGE');
     for (const [name, rows] of Object.entries(json.instances)) {
       if (!pack.has(name)) { console.warn(`No model for ${name}`); continue; }
@@ -56,17 +69,20 @@ export class CityRenderer {
   /** 1 is normal; less shows simple models closer and drops small things sooner. Buildings keep their range. */
   setDetail(k: number): void { this.detail = k; this.lastAt.x = 1e9; }
 
-  /** Call once per frame before rendering. */
-  update(camera: THREE.PerspectiveCamera): void {
+  /** Call once per frame before rendering. True when the lists were filled again, because the camera moved or turned. */
+  update(camera: THREE.PerspectiveCamera): boolean {
+    this.street.update(camera.position); this.grand.update(camera.position);
     camera.getWorldDirection(this.dir);
-    if (camera.position.distanceToSquared(this.lastAt) < STEP * STEP && this.dir.dot(this.lastDir) > TURN && Math.abs(camera.fov - this.lastFov) < 1 && camera.aspect === this.lastAspect) return;
+    if (camera.position.distanceToSquared(this.lastAt) < STEP * STEP && this.dir.dot(this.lastDir) > TURN && Math.abs(camera.fov - this.lastFov) < 1 && camera.aspect === this.lastAspect) return false;
     this.lastAt.copy(camera.position); this.lastDir.copy(this.dir); this.lastFov = camera.fov; this.lastAspect = camera.aspect;
     const w = this.wide;
     w.fov = camera.fov + MARGIN_FOV; w.aspect = camera.aspect; w.near = camera.near; w.far = camera.far; w.updateProjectionMatrix();
     this.pv.multiplyMatrices(w.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.pv);
     const { x, z } = camera.position;
+    this.street.choose(x, z, this.detail); this.grand.choose(x, z, this.detail);
     for (const k of this.kinds) this.fill(k, x, z);
+    return true;
   }
 
   /** Refills shadow casters around a point; cheap enough to run only after some movement. */
@@ -105,7 +121,7 @@ export class CityRenderer {
     }
   }
 
-  dispose(): void { for (const k of this.kinds) { k.near.dispose(); k.far?.dispose(); k.shadow?.dispose(); } }
+  dispose(): void { for (const k of this.kinds) { k.near.dispose(); k.far?.dispose(); k.shadow?.dispose(); } this.street.dispose(); this.grand.dispose(); }
 
   private makeKind(pack: AssetPack, name: string, rows: number[][], material: THREE.Material, depth: THREE.Material | null): Kind {
     const { city: r, shadow, thinTrees } = QUALITY[this.quality], landmark = name.startsWith('LANDMARK_'), lodName = `${name}_LOD1`;
@@ -114,13 +130,14 @@ export class CityRenderer {
     const size = box.getSize(new THREE.Vector3()), radius = Math.hypot(Math.max(Math.abs(box.min.x), Math.abs(box.max.x)), Math.max(Math.abs(box.min.z), Math.abs(box.max.z)));
     const small = name.startsWith('PROP_') ? THREE.MathUtils.clamp(Math.max(size.y, size.x) / 6, 0.45, 1) : 1;
     const cap = (d: number): number => Math.min(n, landmark ? n : Math.ceil(Math.max(24, n * Math.min(1, (d * d) / 90000))) + 60);
-    const d0 = landmark ? r.landmark0 + radius : r.lod0 * Math.max(0.7, small), d1 = landmark ? 5000 : r.lod1 * small;
+    const d0 = landmark ? r.landmark0 + radius : r.lod0 * Math.max(0.7, small), d1 = landmark ? 5000 : r.lod1 * small, joined = lod !== null && !name.startsWith('TREE_') && !APART.test(name);
     const kind: Kind = {
-      name, n, radius, height: box.max.y, d0: lod ? d0 : d1, d1, mats: new Float32Array(n * 16), inst: new Float32Array(n * INST), cells: new Map(), foot: footOf(name, box),
-      near: new InstancePool(geo, material, cap(lod ? d0 * 1.5 : d1)), far: lod ? new InstancePool(lod, material, cap(d1 * 1.3)) : null,
-      shadow: new InstancePool(landmark ? geo : lod ?? geo, material, cap(shadow.casters * 2)),
+      name, n, radius, joined, height: box.max.y, d0: lod ? d0 : d1, d1, mats: new Float32Array(n * 16), inst: new Float32Array(n * INST), cells: new Map(), foot: footOf(name, box),
+      near: new InstancePool(geo, material, cap(lod ? d0 * 1.5 : d1)), far: lod && !joined ? new InstancePool(lod, material, cap(d1 * 1.3)) : null,
+      shadow: joined && !landmark ? null : new InstancePool(landmark ? geo : lod ?? geo, material, cap(shadow.casters * 2)), // the joined forms throw their own
     };
     this.fillStatic(kind, rows, name);
+    if (joined) (landmark ? this.grand : this.street).add({ geometry: lod, n, mats: kind.mats, inst: kind.inst, near: d0, far: d1 + radius, shrinks: name.startsWith('PROP_'), lit: !name.startsWith('PROP_') });
     this.group.add(kind.near.mesh);
     kind.near.mesh.receiveShadow = true;
     if (kind.far) { kind.far.mesh.receiveShadow = true; this.group.add(kind.far.mesh); }
@@ -153,13 +170,13 @@ export class CityRenderer {
   }
 
   private fill(k: Kind, x: number, z: number): void {
-    const { near, far, mats, inst } = k, reach = k.name.startsWith('PROP_') ? k.d1 * this.detail : k.d1, d0 = (k.d0 * this.detail) ** 2, d1 = (reach + k.radius) ** 2, s = this.sphere;
+    const { near, far, mats, inst } = k, reach = k.name.startsWith('PROP_') ? k.d1 * this.detail : k.d1, d0 = (k.d0 * this.detail) ** 2, end = k.joined ? d0 : (reach + k.radius) ** 2, s = this.sphere;
     near.begin(); far?.begin();
     s.radius = Math.max(k.radius, k.height * 0.6) + STEP;
-    this.eachCell(k, x, z, reach + k.radius, (ids) => {
+    this.eachCell(k, x, z, k.joined ? k.d0 * this.detail : reach + k.radius, (ids) => {
       for (const i of ids) {
         const o = i * 16, px = mats[o + 12]!, pz = mats[o + 14]!, dx = px - x, dz = pz - z, d = dx * dx + dz * dz;
-        if (d > d1) continue;
+        if (d > end) continue;
         s.center.set(px, k.height * 0.5, pz);
         if (!this.frustum.intersectsSphere(s)) continue;
         (d < d0 || !far ? near : far).pushFixed(i, mats, o, inst[i * INST]!, 1, inst[i * INST + 2]!, inst[i * INST + 1]!);

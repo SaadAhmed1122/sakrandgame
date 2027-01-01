@@ -7,16 +7,18 @@ import { AssetPack, fetchOk } from './assetPack';
 import { CityRenderer } from './cityRenderer';
 import type { ContactShadows } from './contactShadows';
 import { CoverRenderer, bazaarLots, landmarkLots } from './coverRenderer';
-import { createWires, cullByDistance } from './dressing';
+import { createWires } from './dressing';
 import { VehicleRenderer } from './entityRenderer';
-import { createFarCity, updateFarCity } from './farCity';
+import { createFarCity, toHouses } from './farCity';
 import { Fields } from './fields';
+import { HouseRenderer } from './houseRenderer';
 import { Materials } from './materials';
 import { Mirror } from './mirror';
 import { NightLights } from './nightLights';
 import { Post, type Moment } from './post';
 import { Shutters } from './shutters';
 import type { BlockForm } from './blockTexture';
+import { StillGroup, toBox, toSphere } from './tiles';
 import { loadTextures } from './textures';
 
 /** At this many fog lengths less than 0.05 percent of the colour behind gets through. */
@@ -29,9 +31,9 @@ const SHADOW_STEP = 5, SHADOW_FRAMES = 240;
 export class WorldRenderer {
   readonly scene = new THREE.Scene();
   readonly city: CityRenderer; readonly vehicles: VehicleRenderer; readonly contact: ContactShadows;
-  private readonly shutters: Shutters;
-  private readonly far: THREE.Group; private readonly wires: THREE.Group; private readonly fields: Fields; private readonly pools: NightLights;
-  private readonly tiles: THREE.Group; private detail = 1; private frame = 0; private readonly shadowAt = new THREE.Vector2(1e9, 0);
+  private readonly shutters: Shutters; private readonly houses: HouseRenderer;
+  private readonly far: ReturnType<typeof createFarCity>; private readonly wires: ReturnType<typeof createWires>; private readonly fields: Fields; private readonly pools: NightLights;
+  private readonly tiles: StillGroup; private detail = 1; private frame = 0; private readonly shadowAt = new THREE.Vector2(1e9, 0);
   private cover: CoverRenderer | null = null;
   private readonly mirror: Mirror | null; private readonly post: Post | null;
   /** Set by the game every frame. `effects`: the device has room for them. */
@@ -42,16 +44,17 @@ export class WorldRenderer {
     this.vehicles = new VehicleRenderer(pack, materials, quality);
     this.contact = this.vehicles.contact;
     this.shutters = new Shutters(pack, materials, json, quality);
-    this.far = createFarCity(json, materials.env, this.city.farRange, QUALITY[quality].city);
+    this.far = createFarCity(json, materials.env, this.city.farRange, QUALITY[quality].city.roofs);
+    this.houses = new HouseRenderer(materials, json, quality);
     this.wires = createWires(json);
     this.fields = new Fields(pack, materials, json, quality);
     this.pools = new NightLights(json, materials.env, quality);
     this.tiles = this.ground();
-    this.scene.add(this.tiles, this.city.group, this.city.shadowGroup, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh, this.pools.cones, this.contact.mesh, this.shutters.mesh);
+    this.scene.add(this.tiles, this.city.group, this.city.street.group, this.city.grand.group, this.city.shadowGroup, this.houses.group, this.houses.distant, this.vehicles.group, this.far, this.wires, this.fields.group, this.pools.mesh, this.pools.cones, this.contact.mesh, this.shutters.mesh);
     // Nothing here has a place of its own: instances carry theirs. A scene that updates itself makes three.js recompute every object in it, every frame.
     this.scene.traverse((o) => { o.matrixAutoUpdate = false; });
     const { screen } = QUALITY[quality];
-    this.mirror = screen.mirror > 0 ? new Mirror(screen.mirror, materials.mirror, [this.tiles, this.far, this.fields.group, this.pools.mesh, this.pools.cones, this.contact.mesh], ['fx-sky']) : null;
+    this.mirror = screen.mirror > 0 ? new Mirror(screen.mirror, materials.mirror, [this.tiles, this.far, this.houses.distant, this.fields.group, this.pools.mesh, this.pools.cones, this.contact.mesh], ['fx-sky']) : null;
     this.post = screen.bloom > 0 ? new Post(screen) : null;
   }
 
@@ -77,12 +80,11 @@ export class WorldRenderer {
 
   update(camera: THREE.PerspectiveCamera, focusX: number, focusZ: number, minutes: number): void {
     camera.updateMatrixWorld();
-    this.city.update(camera);
-    this.contact.begin(); this.city.addContact(this.contact, camera.position.x, camera.position.z);
-    this.cullGround(camera.position);
-    updateFarCity(this.far, camera.position);
-    cullByDistance(this.wires, camera.position, QUALITY[this.quality].city.wires);
-    this.fields.update(camera.position.x, camera.position.z);
+    const at = camera.position, { far, wires } = QUALITY[this.quality].city, haze = this.haze();
+    this.houses.update(at);
+    if (this.city.update(camera)) { this.contact.begin(); this.city.addContact(this.contact, at.x, at.z); this.houses.addContact(this.contact, at.x, at.z); this.contact.keep(); } else this.contact.again();
+    this.tiles.show(at, haze, toBox); this.far.show(at, far, toHouses); this.wires.show(at, wires, toSphere);
+    this.fields.update(at, haze);
     this.cover?.update(camera.position.x, camera.position.y, camera.position.z);
     this.pools.update(focusX, focusZ);
     this.materials.env.uTrade.value = tradeAt(minutes);
@@ -110,16 +112,13 @@ export class WorldRenderer {
   /** Simpler models when the device is slow, see PerformanceGuard. */
   setDetail(k: number): void { this.detail = k; this.city.setDetail(k); this.vehicles.setDetail(k); }
 
-  /** Ground so far away that the fog hides it completely. It is always below the horizon, where sky and fog have one colour. */
-  private cullGround(at: THREE.Vector3): void {
-    const fog = this.scene.fog, reach = fog instanceof THREE.FogExp2 && fog.density > 0 ? HIDDEN / fog.density : Infinity;
-    for (const m of this.tiles.children) m.visible = (m as THREE.Mesh<THREE.BufferGeometry>).geometry.boundingBox!.distanceToPoint(at) < reach;
-  }
+  /** Metres from which the fog hides ground and crops completely. They are always below the horizon, where sky and fog have one colour. */
+  private haze(): number { const { fog } = this.scene; return fog instanceof THREE.FogExp2 && fog.density > 0 ? HIDDEN / fog.density : 1e6; }
 
   /** Drawn after everything solid, so that ground hidden behind walls costs nothing. Shading it is the dearest part of a pixel. */
-  private ground(): THREE.Group {
-    const g = new THREE.Group(), mat = this.materials.ground();
-    for (const n of this.pack.names('GROUND_')) { const m = new THREE.Mesh(this.pack.geometry(n), mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 2; g.add(m); }
+  private ground(): StillGroup {
+    const g = new StillGroup(), mat = this.materials.ground();
+    for (const n of this.pack.names('GROUND_')) { const m = new THREE.Mesh(this.pack.geometry(n), mat); m.receiveShadow = true; m.renderOrder = 2; g.put(m); }
     return g;
   }
 }

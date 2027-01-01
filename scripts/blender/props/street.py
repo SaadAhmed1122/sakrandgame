@@ -104,6 +104,34 @@ def utility_pole():
     return m, lo, [[0, 0, .18, .18, 8]]
 
 
+def lattice_pylon():
+    """Steel lattice mast that carries the power line along the divider of Main Road, on a square concrete foot."""
+    top, rust = 9.4, '#8a8079'
+    half = lambda z: .30 - .19 * z / top
+    def mast(m, levels, thick, n):
+        corner = lambda k, z: (half(z) * (1, 1, -1, -1)[k % 4], half(z) * (-1, 1, 1, -1)[k % 4], z)
+        for k in range(4):
+            m.tube([corner(k, .4), corner(k, top)], thick, n, ME, rust, False)
+        zs = [.5 + (top - .5) * (i / levels) ** .9 for i in range(levels + 1)]
+        for i, (u, v) in enumerate(zip(zs, zs[1:])):
+            for k in range(4):
+                m.tube([corner(k + i % 2, u), corner(k + 1 - i % 2, v)], thick * .55, 3, ME, rust, False)
+        m.box((0, 0, .22), (.62, .62, .44), CO, '#bdb5a4', skip='z')
+        m.box((0, 0, 7.42), (2.1, .09, .09), ME, '#6f6a66')
+        for x in (-.9, 0, .9):
+            m.box((x, 0, 7.53), (.07, .07, .16), PL, '#6b2f22', skip='z')
+    m, lo = Mesh(), Mesh()
+    mast(m, 9, .032, 4)
+    mast(lo, 3, .036, 3)
+    m.box((0, 0, 8.7), (1.2, .07, .07), ME, '#6f6a66')
+    for s in (-1, 1):
+        m.tube([(s * .2, 0, 6.9), (s * .85, 0, 7.4)], .02, 3, ME, '#6f6a66', False)
+    P = [[(q * math.cos(a), -.27, 5.2 + q * 1.15 * math.sin(a)) for a in np.arange(6) * math.pi / 3] for q in (.26, .17)]
+    m.grid(P, RB, True, None, lin('#17171a'), out=(0, 9, 5.2))                      # coil of spare cable
+    m.box((0, .36, 3.4), (.42, .22, .62), ME, '#8d9298')                             # meter box
+    return m, lo, [[0, 0, .31, .31, 9.4]]
+
+
 def road_sign():
     m = Mesh()
     m.tube([(2.3, .10, 0), (2.3, .10, 6.6)], [.12, .10], 8, ME, '#a4a9ad')

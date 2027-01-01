@@ -4,6 +4,8 @@ import type { World } from './world';
 const LANDMARK_KINDS = new Set(['chowk', 'bazaar', 'district', 'village', 'field', 'scenic', 'sport']);
 const push = { x: 0, z: 0, nx: 0, nz: 0, depth: 0 };
 const PERSON = 0.45;
+/** A carriageway beside a divider has a kerb only on its left. */
+const ONE_KERB = [1];
 
 /** Usable points at a place: free of walls and out of the traffic. Results are cached because the city never changes. */
 export class Places {
@@ -65,8 +67,9 @@ export class Places {
     const road = this.w.roads.nearestOnRoad(at.x, at.z, 0);
     if (!road.edge) return this.free(at.x, at.z);
     const lx = Math.cos(road.yaw), lz = -Math.sin(road.yaw);
-    const first = side !== 0 ? side : (at.x - road.x) * lx + (at.z - road.z) * lz >= 0 ? 1 : -1;
-    for (const s of [first, -first]) {
+    const divided = this.w.city.json.roads[road.edge.road]!.divided === true;
+    const first = divided ? 1 : side !== 0 ? side : (at.x - road.x) * lx + (at.z - road.z) * lz >= 0 ? 1 : -1;
+    for (const s of divided ? ONE_KERB : [first, -first]) {
       for (const out of [0.3, 0, -0.3, 0.7, 1.2]) {
         const d = (road.edge.width / 2 + out) * s, x = road.x + lx * d, z = road.z + lz * d;
         if (this.isClear(x, z)) return { x, y: this.w.city.groundHeight(x, z), z };
