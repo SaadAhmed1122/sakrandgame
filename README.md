@@ -14,7 +14,7 @@
 
 An open-world browser game set in the real town of Sakrand, Sindh. No install and no server. You come home by bus, earn a living, and help bring back the town festival.
 
-- **A real town:** 726 roads from OpenStreetMap, 42 landmarks and 129 real shops and offices.
+- **A real town:** 737 roads from OpenStreetMap, about 17,500 houses with real outlines, 42 landmarks and 129 real shops and offices.
 - **36 missions:** 25 in the story and 11 for shops and drivers, plus 11 side jobs.
 - **12 kinds of vehicle,** from a donkey cart to a sugar cane tractor and a painted truck.
 - **People who talk:** story and street conversations are spoken in Urdu, Sindhi and English.
