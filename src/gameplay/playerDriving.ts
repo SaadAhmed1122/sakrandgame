@@ -18,6 +18,7 @@ export class PlayerDriving {
   private entering: Vehicle | null = null;
   private walkTime = 0;
   private sitTime = 0;
+  private stuck = 0;
   private wantsOut = false;
   private lowFuelWarned = false;
 
@@ -33,7 +34,7 @@ export class PlayerDriving {
   tryEnter(): boolean {
     const v = this.candidate();
     if (!v) return false;
-    this.entering = v; this.walkTime = 0; this.sitTime = -1;
+    this.entering = v; this.walkTime = this.stuck = 0; this.sitTime = -1;
     this.p.mode = 'entering';
     return true;
   }
@@ -50,17 +51,19 @@ export class PlayerDriving {
     this.walkTime += dt;
     offsetPoint(v.pose, v.spec.door, v.spec.width / 2 + 0.42, point);
     const pos = this.p.pos, d = distance(pos.x, pos.z, point.x, point.z);
-    if (d < 0.25 || this.walkTime > PLAYER.enterWalkTimeout) {
+    if (d < 0.25 || this.stuck > PLAYER.enterStuck || this.walkTime > PLAYER.enterWalkTimeout) {
       if (v.driver) this.w.people.ejectDriver(v);
       this.sitTime = 0; locomotion(this.p.view, 0);
       return;
     }
     this.goRound(v);
     const speed = Math.min(PLAYER.jog, d / dt);
-    const yaw = Math.atan2(point.x - pos.x, point.z - pos.z);
+    const yaw = Math.atan2(point.x - pos.x, point.z - pos.z), x = pos.x, z = pos.z;
     pos.x += Math.sin(yaw) * speed * dt; pos.z += Math.cos(yaw) * speed * dt;
     if (this.w.collision.resolveCircle(pos.x, pos.z, pos.y, PLAYER.radius, PLAYER.height, false, push)) { pos.x = push.x; pos.z = push.z; }
     this.slideAlong(v);
+    // A cart or a wall beside the vehicle can close the way to the door: then the player climbs over.
+    this.stuck = distance(x, z, pos.x, pos.z) < speed * dt * 0.3 ? this.stuck + dt : 0;
     pos.yaw = approachAngle(pos.yaw, yaw, PLAYER.turnRate * dt);
     locomotion(this.p.view, speed);
   }

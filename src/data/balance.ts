@@ -50,7 +50,7 @@ export const PLAYER = {
   sprintSeconds: 12, sprintRefill: 8, regenDelay: 6, regenPerSecond: 0.025,
   foodSeconds: 40 * 60, downSeconds: 2, getUpSeconds: 1.2, wadeFactor: 0.45,
   hospitalFee: 500, startMoney: 1_000, knockSpeed: 2.4, damagePerMps: 0.045,
-  enterRange: 3.2, enterSeconds: 0.55, enterWalkTimeout: 4, exitSpeed: 2,
+  enterRange: 3.2, enterSeconds: 0.55, enterWalkTimeout: 4, enterStuck: 0.6, exitSpeed: 2,
   fallDamageSpeed: 9.5,
 } as const;
 

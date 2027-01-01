@@ -70,8 +70,8 @@ def vary(inst, roads, used, signs):
         r[4] = min(rng.sample(signs, len(signs)), key=cost)
         inst[k] = [o for o in inst[k] if o is not r]; inst[f"BLDG_Shop_{model:02d}"].append(r); done.append((model, r))
     tools = [v for v in signs if trade[v] == "hardware"]    # an open workshop sells no sweets, anywhere in the town
-    for i, r in enumerate(inst["BLDG_Shop_12"]):
-        if id(r) not in used: r[4] = tools[i % len(tools)]
+    for r in inst["BLDG_Shop_12"]:
+        if id(r) not in used: r[4] = tools[int(abs(r[0]) * 7 + abs(r[1]) * 3) % len(tools)]
     print("bazaar: shops told apart", len(done))
 
 

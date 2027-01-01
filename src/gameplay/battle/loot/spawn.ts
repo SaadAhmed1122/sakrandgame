@@ -2,6 +2,7 @@ import type { GunId, ItemId } from '../../../core/battle';
 import type { InstanceRow } from '../../../core/contracts';
 import { ARMOUR, ATTACHMENTS, GROUPS, GUN_AMMO, GUNS, HEALS, LANDMARK_LOOT, LOOSE_AMMO, LOOT, LOOT_PROPS, PACKS, PILE, PILES_BESIDE_GUN, RICH_PLACES, THROWS, type Richness } from '../../../data/lootTable';
 import type { Rng } from '../../random';
+import { housesOf, solidParts, type HouseList } from '../../../world/houses';
 import type { Arena } from '../types';
 import { beside, canClimbTo, groundSpot, isOpen, roofSpot, seesRoad, type Spot } from './places';
 import type { LootStore } from './store';
@@ -12,9 +13,14 @@ const GAP_CELL = 10;
 export class Spawner {
   private readonly rich: { x: number; z: number }[];
   private readonly taken = new Map<string, Spot[]>();
+  private readonly houses: HouseList;
+  /** Houses inside the area. */
+  private readonly homes: number[] = [];
 
   constructor(private readonly a: Arena, private readonly rng: Rng, private readonly store: LootStore) {
     this.rich = a.city.json.places.filter((p) => RICH_PLACES.includes(p.kind)).map((p) => ({ x: p.x, z: -p.y }));
+    this.houses = housesOf(a.city.json);
+    for (let i = 0; i < this.houses.length; i++) if (Math.hypot(this.houses.x(i) - a.area.x, -this.houses.y(i) - a.area.z) < a.area.r) this.homes.push(i);
   }
 
   run(): void {
@@ -43,10 +49,10 @@ export class Spawner {
   }
 
   private roofs(): void {
-    const rows = this.buildings('BLDG_House_');
     let low = 0, high = 0;
-    for (let tries = 0; rows.length && tries < 500 && (low < LOOT.roofGroups || high < LOOT.highRoofGroups); tries++) {
-      const p = beside(this.rng.pick(rows), this.rng.range(-3, 3), -this.rng.range(1, 8.5)), s = roofSpot(this.a, p.x, p.z);
+    for (let tries = 0; this.homes.length && tries < 900 && (low < LOOT.roofGroups || high < LOOT.highRoofGroups); tries++) {
+      const [x, y, hw, hd, turn] = this.rng.pick(solidParts(this.houses.at(this.rng.pick(this.homes)).pts)), u = this.rng.range(-hw, hw), v = this.rng.range(-hd, hd);
+      const s = roofSpot(this.a, x + u * Math.cos(turn) - v * Math.sin(turn), -(y + u * Math.sin(turn) + v * Math.cos(turn)));
       if (!s) continue;
       const climbs = canClimbTo(this.a, s);
       if ((climbs ? low < LOOT.roofGroups : high < LOOT.highRoofGroups) && this.group(s, LOOT.gap, this.richness(s), !climbs)) { if (climbs) low++; else high++; }
@@ -55,13 +61,21 @@ export class Spawner {
 
   /** In front of houses and shops, until there is enough. */
   private walls(): void {
-    const houses = this.buildings('BLDG_House_'), shops = this.buildings('BLDG_Shop_');
-    if (!houses.length && !shops.length) return;
+    const shops = this.buildings('BLDG_Shop_');
+    if (!this.homes.length && !shops.length) return;
     for (let tries = 0; this.store.size < LOOT.target && tries < LOOT.target * 20; tries++) {
-      const house = !shops.length || (houses.length > 0 && this.rng.chance(LOOT.houseShare));
-      const p = beside(this.rng.pick(house ? houses : shops), this.rng.range(-1, 1) * (house ? 3.8 : 1.4), LOOT.wallGap);
-      this.onGround(p.x, p.z);
+      const house = !shops.length || (this.homes.length > 0 && this.rng.chance(LOOT.houseShare));
+      const p = house ? this.byHouse() : beside(this.rng.pick(shops), this.rng.range(-1, 1) * 1.4, LOOT.wallGap);
+      if (p) this.onGround(p.x, p.z);
     }
+  }
+
+  /** A place in front of a wall that one can walk along. */
+  private byHouse(): { x: number; z: number } | null {
+    const h = this.houses.at(this.rng.pick(this.homes)), i = this.rng.int(h.pts.length), a = h.pts[i]!, b = h.pts[(i + 1) % h.pts.length]!, L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (h.face[i] === '3' || L < 1.5) return null;
+    const ex = (b[0] - a[0]) / L, ey = (b[1] - a[1]) / L, u = this.rng.range(0.5, L - 0.5);
+    return { x: a[0] + ex * u + ey * LOOT.wallGap, z: -(a[1] + ey * u - ex * LOOT.wallGap) };
   }
 
   private onGround(x: number, z: number): boolean {

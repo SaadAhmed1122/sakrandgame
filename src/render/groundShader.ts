@@ -60,7 +60,7 @@ if (kKind == 20) {
 	alb = mix(dirt, dirt * vec3(.6, .72, .4), grass * .6);
 	kN = (detD.xy * 2. - 1.) * mix(1., .1, smoothstep(10., 70., dist)); kRough = .97;
 	puddle = uWet * smoothstep(.62, .74, 1. - m2);
-} else if (kKind == 21) {
+} else if (kKind == 21 || kKind == 25) {
 	// Broken edges: large bites, small crumbs, and sand that the wind has carried onto the road.
 	float rim = 1. - vCol.r;
 #ifdef DETAIL
@@ -72,6 +72,7 @@ if (kKind == 20) {
 	float edge = clamp(vCol.r + ((m3 - .5) * 1. + (bite - .5) * 1.7 + (fine - .5) * 1.1) * smoothstep(0., .3, rim + .02), 0., 1.), drift = smoothstep(1., .5, edge) * .5;
 	float k = smoothstep(.34, .5, edge) * (1. - drift * (.55 + .9 * fine)) * (1. - vMat.w / 255. * smoothstep(.52, .74, m3 + (fine - .5) * .25));
 	surf *= mix(.78, 1.2, m1);
+	if (kKind == 25) surf = vec3(dot(surf, vec3(.4, .4, .2))) * vec3(.92, .89, .82); // the same blocks, cast from grey concrete
 	if (int(vMat.x + .5) == ${spec.layers.indexOf('Asphalt')}) surf *= vec3(1.62, 1.5, 1.32); // bleached by the sun and dusty, not fresh tar
 	alb = mix(dirt * mix(.85, 1.1, m3), surf, k);
 	kN = mix(detD.xy * 2. - 1., det.xy * 2. - 1., k) * mix(1., .1, smoothstep(12., 60., dist)); kRough = mix(.96, det.z, k);

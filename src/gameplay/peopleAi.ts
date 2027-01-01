@@ -41,7 +41,9 @@ export class PeopleAi {
   kerbPoint(edge: RoadEdge, t: number, side: number, out: Vec3): void {
     const a = this.w.roads.nodePosition(edge.a), b = this.w.roads.nodePosition(edge.b);
     const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
-    const off = (edge.width >= 8 ? edge.width / 2 + 0.35 : edge.width / 2 - 0.15) * side;
+    const divided = this.w.city.json.roads[edge.road]!.divided === true;
+    // Beside a divider there is only one kerb, on the left of the traffic.
+    const off = (edge.width >= 8 || divided ? edge.width / 2 + 0.35 : edge.width / 2 - 0.15) * (divided ? 1 : side);
     out.x = a.x + dx * t + (dz / l) * off;
     out.y = a.y + (b.y - a.y) * t;
     out.z = a.z + dz * t - (dx / l) * off;
@@ -49,6 +51,7 @@ export class PeopleAi {
 
   follow(n: Npc, edge: RoadEdge): void {
     n.edge = edge;
+    if (this.w.city.json.roads[edge.road]!.divided) n.side = 1;
     this.kerbPoint(edge, 1, n.side, kerb);
     n.tx = kerb.x; n.tz = kerb.z; n.stuck = 0;
   }

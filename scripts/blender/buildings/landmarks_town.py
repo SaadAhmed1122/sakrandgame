@@ -1,4 +1,5 @@
 """Civic landmarks: town gate, police station, cricket ground."""
+import itertools
 import math
 
 from meshlib import Builder, shade
@@ -12,55 +13,35 @@ CREAM = "#efe2c4"
 
 
 def town_gate():
-    """Triple-arched civic gate over the road, with cornice, corner kiosks and lettering. Lot 14 x 8."""
+    """Plain concrete frame over the way to the offices: two stepped towers with slits and a pale beam with dark letters. Lot 10 x 5."""
     b = Builder(301)
-    pad(b, -7, 0, 7, 8, "M_Paving")
-    y0, y1 = 1.2, 3.0
-    A = [(-2.7, 2.7, 0, 5.4, "point"), (-5.5, -3.9, 0, 3.4, "point"), (3.9, 5.5, 0, 3.4, "point")]
-    b.wall(-6.4, 6.4, 0, 6.4, y0, P, CREAM, A, y1 - y0, back=True, rcol="#d8b88a", low=False)
-    with b.lod1():
-        for x0, x1, z0 in ((-6.4, -5.5, 0), (-3.9, -2.7, 0), (2.7, 3.9, 0), (5.5, 6.4, 0), (-6.4, 6.4, 4.9), (-5.5, -3.9, 3.0), (3.9, 5.5, 3.0)):
-            b.box(x0, y0, z0, x1, y1, 6.4 if z0 else 4.9, P, CREAM, skip="t")
-    mass(b, -6.4, y0, 0, -6.39, y1, 6.4, P, CREAM, skip="rfbtd")
-    mass(b, 6.39, y0, 0, 6.4, y1, 6.4, P, CREAM, skip="lfbtd")
-    for x in (-6.15, -3.3, 3.3, 6.15):
-        for y in (y0 - .12, y1):
-            b.box(x - .22, y, 0, x + .22, y + .12, 6.2, "M_BrickRed", 1.0, skip="d")
-            b.box(x - .3, y - .04, 0, x + .3, y + .16, .7, C, 1.0, skip="d")
-    for y, o in ((y0 - .06, -1), (y1 + .06, 1)):   # tiled bands round the arches
-        for a, c, _, d, _k in A:
-            for s, x in ((-1, a), (1, c)):
-                b.box(x - (.16 if s < 0 else 0), min(y, y - .05 * o), .7, x + (0 if s < 0 else .16), max(y, y - .05 * o), d - (c - a) * .62, "M_TileBlueWhite", 1.0, skip="td")
-    for z0, z1, d in ((6.4, 6.55, .15), (6.55, 6.8, .4), (6.8, 6.9, .5)):
-        mass(b, -6.4 - d * .8, y0 - d, z0, 6.4 + d * .8, y1 + d, z1, P, "#fff4dc") if d > .3 else b.box(-6.5, y0 - d, z0, 6.5, y1 + d, z1, P, "#d8b88a")
-    mass(b, -3.4, y0 + .2, 6.9, 3.4, y1 - .2, 8.1, P, CREAM, skip="d")
-    b.box(-3.6, y0 + .05, 8.1, 3.6, y1 - .05, 8.25, P, "#fff4dc")
-    b.text("TOWN COMMITTEE SAKRAND", 0, y0 + .17, 7.28, .62, "#1f4f8a", .05)
+    grey, pale, dark = "#c9c4b8", "#dce8f0", "#4a4640"
+    pad(b, -5, 0, 5, 5, "M_Paving")
+    y0, y1 = 1.2, 2.8
     for s in (-1, 1):
-        x = s * 5.4
-        ym = (y0 + y1) / 2
-        for dx in (-.5, .5):
-            for dy in (-.5, .5):
-                b.box(x + dx - .07, ym + dy - .07, 6.9, x + dx + .07, ym + dy + .07, 8.2, P, "#fff4dc", skip="td")
-        with b.both():
-            b.box(x - .7, ym - .7, 8.2, x + .7, ym + .7, 8.32, P, "#fff4dc")
-            b.lathe([(.62, 8.32), (.72, 8.6), (.5, 9.0), (.12, 9.3), (.03, 9.8)], "M_PaintTint", 1.0, 8, x, ym)
-    balusters(b, -4.6, -3.5, 6.9, .7, y0, P, "#fff4dc", .36)
-    balusters(b, 3.5, 4.6, 6.9, .7, y0, P, "#fff4dc", .36)
-    streaks(b, -6.2, 6.2, 6.38, y0, P, CREAM, 9, .6)
-    kerb(b, -7, -5.7, .3)
-    kerb(b, 5.7, 7, .3)
+        x = s * 3.9
+        for half, d, z0, z1 in ((.95, 0, 0, 5.5), (.7, .15, 5.5, 6.5), (.42, .3, 6.5, 7.3)):
+            mass(b, x - half, y0 + d, z0, x + half, y1 - d, z1, W_, grey, skip="d")
+            b.box(x - half - .06, y0 + d - .06, z1 - .12, x + half + .06, y1 - d + .06, z1 + .04, W_, "#ddd9cd")
+        b.box(x - 1.05, y0 - .1, 0, x + 1.05, y1 + .1, .45, W_, "#9a958a", skip="d")
+        for k in (-.5, 0, .5):                     # slits from top to bottom, seen from both sides
+            for y, skip in ((y0 - .012, "bdt"), (y1 - .03, "fdt")):
+                b.box(x + k - .07, y, 1.5, x + k + .07, y + .042, 4.7, W_, dark, skip=skip)
+        b.solid(x - 1, y0 - .1, x + 1, y1 + .1, 7.3)
+        flagpole(b, s * 4.7, 3.6, 7.5, ("#2f7f4a", "#e6ddc9")[s > 0], -s)
+    mass(b, -2.95, y0 + .2, 4.5, 2.95, y1 - .2, 5.75, W_, pale, skip="lrfb")
+    # Points inside the faces keep them pale: shading is baked per corner, and every corner lies under a moulding.
+    X, Z = (-2.95, -2.55, 0, 2.55, 2.95), (4.5, 4.82, 5.46, 5.75)
+    for (p, q), (u, v) in itertools.product(itertools.pairwise(X), itertools.pairwise(Z)):
+        b.face([(p, y0 + .2, u), (q, y0 + .2, u), (q, y0 + .2, v), (p, y0 + .2, v)], W_, pale)
+        b.face([(q, y1 - .2, u), (p, y1 - .2, u), (p, y1 - .2, v), (q, y1 - .2, v)], W_, pale)
+    for z in (4.44, 5.7):
+        b.box(-2.95, y0 + .12, z, 2.95, y1 - .12, z + .12, W_, grey, skip="lr")
+    b.text("TOWN COMMITTEE", 0, y0 + .17, 4.86, .7, "#1d2226", .05)
+    streaks(b, -2.9, 2.9, 5.68, y0 + .2, W_, pale, 6, .5)
     for s in (-1, 1):
-        for k in range(3):
-            b.box(s * 6.6 - .3, 4 + 1.2 * k, 0, s * 6.6 + .3, 4.8 + 1.2 * k, .5, "M_BrickRed", 1.0, skip="d")
-            bush(b, s * 6.6, 4.4 + 1.2 * k, .5, .34)
-        flagpole(b, s * 6.4, 3.75, 6.5, ("#2f7f4a", "#e6ddc9")[s > 0], -s)
-        bulb(b, s * 1.0, 2.1, 4.4)
-    for x0, x1 in ((-6.45, -5.5), (-3.9, -2.7), (2.7, 3.9), (5.5, 6.45)):
-        b.solid(x0, y0 - .1, x1, y1 + .1, 6.4)
-    for s in (-1, 1):
-        b.solid(s * 6.6 - .35, 3.9, s * 6.6 + .35, 7.3, .6)
-        b.solid(min(s * 5.5, s * 3.9), y0, max(s * 5.5, s * 3.9), y1, 3.0, True)
+        streaks(b, s * 3.9 - .9, s * 3.9 + .9, 5.36, y0, W_, grey, 4, 1.4)
+        bulb(b, s * 1.5, 2.0, 4.4)
     return b
 
 
@@ -276,7 +257,7 @@ def cricket_ground():
 
 
 LANDMARKS = {
-    "LANDMARK_TownCommitteeGate": (town_gate, (14, 8)),
+    "LANDMARK_TownCommitteeGate": (town_gate, (10, 5)),
     "LANDMARK_PoliceStation": (police_station, (26, 22)),
     "LANDMARK_CricketGround": (cricket_ground, (76, 76)),
 }

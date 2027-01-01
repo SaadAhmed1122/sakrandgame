@@ -3,7 +3,7 @@ import type { NpcView, SimView } from '../../core/contracts';
 import { h } from '../core/dom';
 import { MAP_PALETTE, mapTiles } from '../core/mapTiles';
 import type { UiContext } from '../core/types';
-import { paintRing, RING } from '../hud/minimap';
+import { paintRing, RING, TILE_MS } from '../hud/minimap';
 import { MarkPainter, Projection } from './marks';
 
 const TAU = Math.PI * 2;
@@ -44,7 +44,7 @@ export class Radar {
     c.beginPath(); c.arc(mid, mid, inner + 1, 0, TAU); c.clip();
     c.fillStyle = MAP_PALETTE.day.land; c.fillRect(0, 0, size, size);
     c.translate(mid, mid); c.rotate(turn); c.scale(scale, scale); c.translate(-at.x, -at.z);
-    mapTiles(this.ctx.city.json).draw(c, at.x, at.z, this.radius, this.radius, scale, 2, 'day');
+    mapTiles(this.ctx.city.json).draw(c, at.x, at.z, this.radius, this.radius, scale, TILE_MS, 'day');
     c.setTransform(1, 0, 0, 1, 0, 0);
     marks.yards(u); marks.zone(b, at.x, at.z, size, size, u); marks.planes(b, u); marks.cues(cues, at.x, at.z, u);
     marks.me(mid, mid, camYaw - at.yaw, u, size * 0.24);

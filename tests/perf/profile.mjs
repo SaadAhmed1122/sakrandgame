@@ -1,5 +1,5 @@
 // Measures the production build in the same situations every time. Build first, then:
-//   node tests/perf/profile.mjs <low|medium|high> [--out=file.json] [--shots=folder] [--phone] [--scenes=bazaar,night]
+//   node tests/perf/profile.mjs <low|medium|high> [--out=file.json] [--shots=folder] [--phone] [--scenes=bazaar,night] [--dist=folder of another build]
 // The battle is measured only when asked for: --scenes=battle, or some of plane,chute,fight,last,first. Budgets are the same.
 //   "first" prints the longest frame around the first sound, shot, explosion and smoke of a page.
 // --phone: phone-sized screen and a processor slowed down four times. It is a stand-in, not a phone.
@@ -54,7 +54,7 @@ const firsts = async (page) => {
   res.fragAgain = await longest(toss('frag'));
   return res;
 };
-const server = await preview({ preview: { port: 5410, strictPort: false }, logLevel: 'error' });
+const server = await preview({ build: { outDir: arg('dist') ?? 'dist' }, preview: { port: 5410, strictPort: false }, logLevel: 'error' });
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--enable-precise-memory-info', '--enable-webgl-developer-extensions'] });
 const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
 const cdp = await page.context().newCDPSession(page), errors = []; let bytes = 0;

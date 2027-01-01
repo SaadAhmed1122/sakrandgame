@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import type { CityJson } from '../core/contracts';
+import { StillGroup } from './tiles';
 
 const TILE = 256;
 
-/** Sagging power lines between utility poles, in distance-culled tiles. */
-export function createWires(json: CityJson): THREE.Group {
-  const tiles = new Map<string, number[]>(), group = new THREE.Group();
+type Wires = THREE.LineSegments<THREE.BufferGeometry>;
+
+/** Sagging power lines between utility poles, in tiles of which only the near ones are drawn. */
+export function createWires(json: CityJson): StillGroup<Wires> {
+  const tiles = new Map<string, number[]>(), group = new StillGroup<Wires>();
   for (const chain of json.wires) for (let i = 1; i < chain.length; i++) {
     const a = chain[i - 1]!, b = chain[i]!, dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
     const key = `${Math.floor(a[0] / TILE)},${Math.floor(a[1] / TILE)}`, out = tiles.get(key) ?? []; tiles.set(key, out);
@@ -18,11 +21,7 @@ export function createWires(json: CityJson): THREE.Group {
   for (const pos of tiles.values()) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.computeBoundingSphere();
-    const line = new THREE.LineSegments(g, material); line.matrixAutoUpdate = false; group.add(line);
+    group.put(new THREE.LineSegments(g, material));
   }
   return group;
-}
-
-export function cullByDistance(group: THREE.Group, at: THREE.Vector3, reach: number): void {
-  for (const c of group.children) { const s = (c as THREE.LineSegments).geometry.boundingSphere!; c.visible = s.center.distanceTo(at) - s.radius < reach; }
 }

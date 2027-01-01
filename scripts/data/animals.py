@@ -6,15 +6,16 @@ from shapely.geometry import Point
 
 
 def graze(roads, inst, put, free, off_road, calm, town):
-    """Goats and buffalo beside quiet roads. An own random generator keeps everything else on the map where it was."""
-    own, taken, count = random.Random(1947), defaultdict(list), 0
+    """Goats and buffalo beside quiet roads. Every road has its own random numbers, so a change in one street moves no animal in another."""
+    taken, count = defaultdict(list), 0
     for name, rows in inst.items():
         if name.startswith(("PROP_", "TREE_")):
             for r in rows: taken[(r[0] // 8, r[1] // 8)].append((r[0], r[1], 2.6 if name.startswith("PROP_") else 1.3))
     def clear(x, y, size):
         near = [o for i in (-1, 0, 1) for j in (-1, 0, 1) for o in taken[(x // 8 + i, y // 8 + j)]]
         return free(Point(x, y).buffer(size)) and off_road(x, y, size * .8) and all(math.dist((x, y), o[:2]) > o[2] + size * .6 for o in near)
-    for r in roads:
+    for i, r in enumerate(roads):
+        own = random.Random(1947000 + i)
         if r["cls"] not in ("residential", "living_street", "unclassified", "track") or r["bridge"]: continue
         ln, s = r["line"], own.uniform(5, 60)
         while s < r["line"].length - 5:

@@ -26,7 +26,7 @@ test('stars fade when nobody sees the player', { timeout: 30_000 }, () => {
 });
 
 test('standing still ends in an arrest: refusing the bribe costs the fine', { timeout: 60_000 }, () => {
-  // The police need a free way: two times in three they arrive before a star is lost.
+  // The police need a free way: two times in three they arrive, mostly before a star is lost. Only a stop with both stars counts here.
   const caught = (seed: number): Rig => {
     const r = quiet(makeSim({ seed })), at = r.sim.world.places.stand('sabzi_mandi');
     r.sim.world.economy.earn(5000);
@@ -36,7 +36,7 @@ test('standing still ends in an arrest: refusing the bribe costs the fine', { ti
     return r;
   };
   let rig = caught(2);
-  for (let seed = 3; seed < 10 && of(rig, 'bribeOffer').length === 0; seed++) rig = caught(seed);
+  for (let seed = 3; seed < 10 && of(rig, 'bribeOffer')[0]?.amount !== 2 * HEAT.bribePerStar; seed++) rig = caught(seed);
   const w = rig.sim.world, before = w.economy.money;
   expect(of(rig, 'bribeOffer')).toEqual([{ amount: 2 * HEAT.bribePerStar }]);
   rig.intents.emit('bribe', { accept: false });

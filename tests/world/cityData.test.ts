@@ -28,6 +28,17 @@ describe('city data', () => {
     const front = Object.entries(json.instances).filter(([k]) => k.startsWith('BLDG_Shop')).flatMap(([, r]) => r).sort((a, b) => Math.hypot(a[0] - shop.x, a[1] - shop.y) - Math.hypot(b[0] - shop.x, b[1] - shop.y))[0]!;
     expect(front[4]).toBe(64);
   });
+  it('paves every road up to its edge, also beside a side street', () => {
+    let seen = 0;
+    for (const r of json.roads) if (r.surface !== 'dirt') for (let i = 1; i < r.pts.length; i++) {
+      const [ax, ay] = r.pts[i - 1]!, [bx, by] = r.pts[i]!, l = Math.hypot(bx - ax, by - ay) || 1;
+      for (let s = 1; s < l; s += 2) for (const o of [r.width / 2 - 0.1, 0.1 - r.width / 2]) {
+        const x = ax + ((bx - ax) * s) / l - ((by - ay) / l) * o, y = ay + ((by - ay) * s) / l + ((bx - ax) / l) * o;
+        expect(city.roadEdge(x, -y)).toBeLessThan(0); seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(20_000);
+  });
   it('separates the flyover deck from the road below', () => {
     const b = json.roads.find((r) => r.bridge && r.pts[0]![2] > 6)!, x = b.pts[0]![0], z = -b.pts[0]![1];
     expect(city.groundHeight(x, z, 6.6)).toBeCloseTo(6.6, 1);

@@ -4,6 +4,7 @@ import type { CityJson } from '../core/contracts';
 import { degToYaw } from '../core/contracts';
 import { writeMatrix } from './instancePool';
 import type { EnvUniforms } from './materials';
+import { StillGroup } from './tiles';
 
 const TILE = 512;
 const HEIGHT = (name: string): number => {
@@ -13,8 +14,8 @@ const HEIGHT = (name: string): number => {
 };
 
 /** Plain boxes for houses and shops beyond the detailed range, so the town has a skyline. */
-export function createFarCity(json: CityJson, env: EnvUniforms, near: number, { far: reach, roofs }: { far: number; roofs: boolean }): THREE.Group {
-  const group = new THREE.Group(), tiles = new Map<string, number[][]>();
+export function createFarCity(json: CityJson, env: EnvUniforms, near: number, roofs: boolean): StillGroup<THREE.InstancedMesh> {
+  const group = new StillGroup<THREE.InstancedMesh>(), tiles = new Map<string, number[][]>();
   for (const [name, rows] of Object.entries(json.instances)) {
     if (!name.startsWith('BLDG_')) continue;
     const shop = name.startsWith('BLDG_Shop');
@@ -34,16 +35,13 @@ export function createFarCity(json: CityJson, env: EnvUniforms, near: number, { 
       seed[i] = it[6]! + (it[3]! < 5 ? 100 : 0);
     });
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 1));
-    mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false;
-    mesh.userData.reach = reach;
-    group.add(mesh);
+    mesh.computeBoundingSphere(); group.put(mesh);
   }
   return group;
 }
 
-export function updateFarCity(group: THREE.Group, camera: THREE.Vector3): void {
-  for (const c of group.children) { const s = (c as THREE.InstancedMesh).boundingSphere!; c.visible = s.center.distanceTo(camera) - s.radius < (c.userData.reach as number); }
-}
+/** To the houses of a tile. */
+export const toHouses = (m: THREE.InstancedMesh, at: THREE.Vector3): number => m.boundingSphere!.center.distanceTo(at) - m.boundingSphere!.radius;
 
 /** A house of one metre each way without its floor, which nobody sees. With a room on the roof its points stand above 1. */
 function houseBox(roofs: boolean): THREE.BufferGeometry {
@@ -72,7 +70,7 @@ if (distance(instanceMatrix[3].xz, cameraPosition.xz) < uNear - 2.) transformed 
 
 const FRAG_HEAD = `flat varying float vSeed; flat varying float vTall; flat varying vec3 vWall; flat varying vec3 vN; varying vec3 vL; uniform float uNight, uPower; float kLit;
 float rnd(float n) { return fract(sin(n * 12.9898) * 43758.5); }`;
-/** Windows sit in cells of 2.4 x 3.3 metres. Far away, where a window is smaller than a pixel, only its average is left, so nothing flickers. */
+/** Seed 98: a wall without windows. 100 and more: a shop. Windows sit in cells of 2.4 x 3.3 metres. Far away, where a window is smaller than a pixel, only its average is left, so nothing flickers. */
 const FRAG = `float side = abs(vN.x), along = side > .5 ? vL.z : vL.x, sharp = 1. - smoothstep(.35, 1.1, fwidth(vL.y) + fwidth(along));
 vec3 wall = vWall; kLit = 0.;
 if (vN.y < .5) {
@@ -80,7 +78,7 @@ if (vN.y < .5) {
 	wall *= 1. - .22 * stain * smoothstep(vTall - 2.6, vTall, vL.y) - .16 * smoothstep(1.4, 0., vL.y);
 	wall *= 1. - .35 * sharp * smoothstep(.16, .06, abs(vL.y - vTall + .75));
 	vec2 cell = vec2(along / 2.4, vL.y / 3.3), f = fract(cell); float id = rnd(dot(floor(cell), vec2(7.3, 31.7)) + vSeed + side * 5.);
-	float has = step(side > .5 ? .72 : .3, id) * step(vL.y, vTall - .9), win = step(.27, f.x) * step(f.x, .73) * step(.32, f.y) * step(f.y, .74);
+	float has = step(side > .5 ? .72 : .3, id) * step(vL.y, vTall - .9) * step(.5, abs(vSeed - 98.)), win = step(.27, f.x) * step(f.x, .73) * step(.32, f.y) * step(f.y, .74);
 	float frame = step(.21, f.x) * step(f.x, .79) * step(.26, f.y) * step(f.y, .8);
 	wall = mix(wall, wall * 1.3, frame * has * sharp); wall = mix(wall, vec3(.07, .075, .08), mix(.16, win, sharp) * has);
 	kLit = mix(.16, win, sharp) * has * step(.62, fract(id * 17.3));
@@ -88,11 +86,18 @@ if (vN.y < .5) {
 }
 diffuseColor.rgb = wall;`;
 
-function farMaterial(env: EnvUniforms, near: number): THREE.Material {
-  const mat = new THREE.MeshLambertMaterial();
+/** Houses with real outlines, see houseFar.ts: place, colour and length along the wall are in their corners. 80 numbers are one metre. */
+const OUTLINE_HEAD = 'attribute vec2 aAt; attribute vec4 aWall; flat varying float vSeed; flat varying float vTall; flat varying vec3 vWall; flat varying vec3 vN; varying vec3 vL;';
+const OUTLINE = `vec3 transformed = position; float flatTop = step(.5, normal.y);
+vSeed = floor(aWall.w * 255. + .5); vTall = aAt.y / 80.; vL = vec3(aAt.x, position.y, 0.) / 80.; vN = vec3(0., flatTop, 1. - flatTop); vWall = aWall.rgb * aWall.rgb;`;
+
+/** `near`: boxes closer than this disappear. Null: the material of houses with real outlines. */
+export function farMaterial(env: EnvUniforms, near: number | null): THREE.Material {
+  const mat = new THREE.MeshLambertMaterial(), outline = near === null;
+  mat.customProgramCacheKey = () => (outline ? 'farOutline' : 'farCity');
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, env, { uNear: { value: near } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VERT_HEAD}`).replace('#include <begin_vertex>', VERT);
+    Object.assign(s.uniforms, env, { uNear: { value: near ?? 0 } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${outline ? OUTLINE_HEAD : VERT_HEAD}`).replace('#include <begin_vertex>', outline ? OUTLINE : VERT);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_HEAD}`).replace('#include <map_fragment>', FRAG)
       .replace('#include <opaque_fragment>', 'outgoingLight += vec3(1., .66, .32) * kLit * uNight * uPower * .75;\n#include <opaque_fragment>');
   };

@@ -70,7 +70,7 @@ export const CHAPTER_6: readonly MissionDef[] = [
         dialogue: [say('bangles', 'Glass bangles do not like moving. Neither do I.', 'کانچ کی چوڑیوں کو ہلنا پسند نہیں۔ مجھے بھی نہیں۔'), say('you', 'I will drive them myself, and on festival night you come back to the best corner.', 'میں خود لے جاؤں گا، اور میلے کی رات سب سے اچھا کونا آپ کا۔'), say('bangles', 'Wrap them in newspaper. Yesterday\'s, I have not read today\'s.', 'اخبار میں لپیٹنا۔ کل کے، آج کا ابھی پڑھا نہیں۔')],
       },
       { type: 'enter_vehicle', vehicle: 'van', place: 'cinema_chowk', text: t('Get in the loaded van', 'بھری ہوئی وین میں بیٹھیں', 'ڀريل وين ۾ ويهو') },
-      { type: 'deliver', places: ['sabzi_mandi'], cargo: 'carts', text: t('Take the carts to Sabzi Mandi', 'ٹھیلے سبزی منڈی پہنچائیں', 'ٺيلا سبزي منڊي پهچايو') },
+      { type: 'deliver', places: ['khanzada_market', 'sabzi_mandi'], cargo: 'carts', text: t('Take the carts to Khanzada Market and Sabzi Mandi', 'ٹھیلے خانزادہ مارکیٹ اور سبزی منڈی پہنچائیں', 'ٺيلا خانزاده مارڪيٽ ۽ سبزي منڊي پهچايو') },
       {
         type: 'lose_wanted', stars: 1, failOnBust: true, text: t('A mistaken report! Stay out of sight until it is cleared', 'غلط اطلاع! معاملہ صاف ہونے تک نظروں سے دور رہیں', 'غلط اطلاع! معاملو صاف ٿيڻ تائين نظرن کان پري رهو'),
         lines: [say('shah', 'Listen: someone phoned in a cart thief, and it is you! I am calling them off. Keep out of sight until I do.', 'سنو: کسی نے فون کیا کہ ٹھیلا چور ہے، اور وہ تم ہو! میں انہیں روک رہا ہوں۔ تب تک نظر نہ آنا۔')],

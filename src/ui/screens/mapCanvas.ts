@@ -77,7 +77,7 @@ export class MapCanvas {
     c.fillStyle = this.color.land;
     c.fillRect(0, 0, this.el.width, this.el.height);
     c.setTransform(s, 0, 0, s, (w / 2) * ratio - view.x * s, (hgt / 2) * ratio - view.z * s);
-    view.dirty = !mapTiles(this.ctx.city.json).draw(c, view.x, view.z, w / 2 / view.scale, hgt / 2 / view.scale, s, 4, this.theme);
+    view.dirty = !mapTiles(this.ctx.city.json).draw(c, view.x, view.z, w / 2 / view.scale, hgt / 2 / view.scale, s, 12, this.theme);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     this.overlay();
   }

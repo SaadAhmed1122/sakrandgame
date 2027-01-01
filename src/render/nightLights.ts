@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CityJson, Quality } from '../core/contracts';
 import { degToYaw } from '../core/contracts';
 import { QUALITY } from '../data/quality';
+import { doorLamps, housesOf } from '../world/houses';
 import { coneMaterial, lampCone } from './lightCones';
 import type { EnvUniforms } from './materials';
 
@@ -94,6 +95,9 @@ function lightsOf(json: CityJson): Light[] {
     // Every second open shop is enough: the pools overlap.
     rows.forEach((r, i) => { homes.add(key(r[0], -r[1])); if (name.startsWith('BLDG_Shop') && i % 2 === 0 && frontLight(name, i) === 1 && !covered(r)) put(r, 2.4, 11, 0.62, false); });
   }
+  const houses = housesOf(json);
+  for (let i = 0; i < houses.length; i++) homes.add(key(houses.x(i), -houses.y(i)));
+  for (const l of doorLamps(houses)) out.push({ x: l.x + l.nx * 1.4, z: l.z + l.nz * 1.4, size: 9, power: 0.6, cone: false, d: 0 });
   (json.instances.PROP_UtilityPole ?? []).forEach((r, i) => { if (i % 2 === 0 && homes.has(key(r[0], -r[1]))) put(r, 0.5, 17, 0.8, true); });
   return out;
 }

@@ -1,5 +1,6 @@
 import type { CityJson, InstanceRow, RoadData } from '../../core/contracts';
 import footprints from '../../data/map_footprints.json';
+import { housesOf, type HouseList } from '../../world/houses';
 
 /** Street-map colours, one set for the day and one for the night. */
 export interface MapPalette {
@@ -27,6 +28,10 @@ const TILE = 256;
 const LEVELS = [0.06, 0.12, 0.24, 0.48, 0.96, 1.92, 3.84] as const;
 const CELL = 400;
 const MAX_TILES = 110;
+/** Metres from the first corner of a house to its farthest one: the largest halls. */
+const HOUSE = 120;
+/** Houses, and lines or shops, painted between two looks at the clock, and how far beyond the view tiles are made ready, as a share of the view. */
+const HANDFUL = 24, FEW = 8, AHEAD = 1.35;
 
 class CellIndex<T> {
   private readonly cells = new Map<number, T[]>();
@@ -73,14 +78,19 @@ export class MapTiles {
   private readonly water = new CellIndex<Shape>();
   private readonly rails = new CellIndex<Shape>();
   private readonly blocks = new CellIndex<Block>();
+  private readonly houses = new CellIndex<number>(); private readonly homes: HouseList;
   private readonly trees = new CellIndex<InstanceRow>();
   private readonly tiles = new Map<string, HTMLCanvasElement>();
+  /** The tile that is being painted, a little in every picture. `ahead`: nobody sees it yet. */
+  private job: { key: string; canvas: HTMLCanvasElement; steps: Generator<undefined>; ahead: boolean } | null = null;
 
   constructor(city: CityJson) {
     for (const r of city.roads) this.addRoad(r);
     for (const c of city.canals) this.put(this.water, c.pts, 0, c.width);
     for (const r of city.rails) this.put(this.rails, r.pts, 0, 3);
     for (const f of city.fields) this.put(this.fields, f.poly, f.crop === 'forest' ? 2 : f.crop === 'sugarcane' || f.crop === 'banana' ? 1 : 0, 0, true);
+    this.homes = housesOf(city);
+    for (let i = 0; i < this.homes.length; i++) { const x = this.homes.x(i), z = -this.homes.y(i); this.houses.add(i, x, z, x, z); }
     for (const [name, rows] of Object.entries(city.instances)) {
       if (name.startsWith('TREE_')) { for (const row of rows) this.trees.add(row, row[0], -row[1], row[0], -row[1]); continue; }
       const shape = FOOTPRINT[name];
@@ -102,54 +112,94 @@ export class MapTiles {
 
   /**
    * Draw the world around (cx, cz). The context must already be moved, turned and scaled so that one unit is one metre.
-   * Returns false while tiles are still being made.
+   * `ms`: time for painting new tiles. Returns false while tiles are still missing.
    */
-  draw(ctx: CanvasRenderingContext2D, cx: number, cz: number, halfW: number, halfH: number, pxPerMetre: number, budget: number, theme: MapTheme): boolean {
+  draw(ctx: CanvasRenderingContext2D, cx: number, cz: number, halfW: number, halfH: number, pxPerMetre: number, ms: number, theme: MapTheme): boolean {
     let level = LEVELS.findIndex((s) => s >= pxPerMetre * 0.8);
     if (level < 0) level = LEVELS.length - 1;
-    const size = TILE / LEVELS[level]!;
-    let left = budget, complete = true;
+    const size = TILE / LEVELS[level]!, end = performance.now() + ms;
+    let complete = true;
     for (let tx = Math.floor((cx - halfW) / size); tx <= Math.floor((cx + halfW) / size); tx++) {
       for (let tz = Math.floor((cz - halfH) / size); tz <= Math.floor((cz + halfH) / size); tz++) {
-        const key = `${theme}:${level}:${tx}:${tz}`;
-        let tile = this.tiles.get(key);
-        if (!tile) {
-          if (left-- <= 0) { complete = false; continue; }
-          tile = this.paint(level, tx, tz, size, MAP_PALETTE[theme]);
-        } else this.tiles.delete(key);
-        this.tiles.set(key, tile);
+        const key = `${theme}:${level}:${tx}:${tz}`, tile = this.tiles.get(key) ?? this.make(key, level, tx, tz, theme, end, false);
+        if (!tile) { complete = false; continue; }
+        this.tiles.delete(key); this.tiles.set(key, tile); // the oldest tile is the one not seen for the longest time
         ctx.drawImage(tile, tx * size, tz * size, size * 1.004, size * 1.004);
       }
     }
+    if (complete) this.prepare(cx, cz, halfW * AHEAD, halfH * AHEAD, level, theme, end);
     if (this.tiles.size > MAX_TILES) this.tiles.delete(this.tiles.keys().next().value!);
     return complete;
   }
 
-  private paint(level: number, tx: number, tz: number, size: number, color: MapPalette): HTMLCanvasElement {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = TILE;
+  /** Tiles just outside the view, so that they are there when the player arrives. */
+  private prepare(cx: number, cz: number, halfW: number, halfH: number, level: number, theme: MapTheme, end: number): void {
+    const size = TILE / LEVELS[level]!;
+    for (let tx = Math.floor((cx - halfW) / size); tx <= Math.floor((cx + halfW) / size); tx++) {
+      for (let tz = Math.floor((cz - halfH) / size); tz <= Math.floor((cz + halfH) / size); tz++) {
+        const key = `${theme}:${level}:${tx}:${tz}`;
+        if (!this.tiles.has(key) && !this.make(key, level, tx, tz, theme, end, true)) return;
+      }
+    }
+  }
+
+  /** Paints until `end`. Null while the tile is not finished, or when another one comes first. */
+  private make(key: string, level: number, tx: number, tz: number, theme: MapTheme, end: number, ahead: boolean): HTMLCanvasElement | null {
+    if (this.job && this.job.key !== key && (ahead || !this.job.ahead)) { this.work(end); if (this.job) return null; }
+    if (performance.now() >= end) return null;
+    if (this.job?.key !== key) {
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = TILE;
+      this.job = { key, canvas, steps: this.paint(canvas, level, tx, tz, TILE / LEVELS[level]!, MAP_PALETTE[theme]), ahead };
+    }
+    this.job.ahead &&= ahead;
+    this.work(end);
+    return this.tiles.get(key) ?? null;
+  }
+
+  private work(end: number): void {
+    while (this.job && performance.now() < end) if (this.job.steps.next().done) { this.tiles.set(this.job.key, this.job.canvas); this.job = null; }
+  }
+
+  private *paint(canvas: HTMLCanvasElement, level: number, tx: number, tz: number, size: number, color: MapPalette): Generator<undefined> {
     const c = canvas.getContext('2d');
     if (!c) throw new Error('2D canvas is not available, so the map cannot be drawn');
     const s = LEVELS[level]!, x0 = tx * size, z0 = tz * size, x1 = x0 + size, z1 = z0 + size;
     c.fillStyle = color.land;
     c.fillRect(0, 0, TILE, TILE);
     c.setTransform(s, 0, 0, s, -x0 * s, -z0 * s);
-    c.lineCap = c.lineJoin = 'round';
-    for (const f of this.fields.query(x0, z0, x1, z1)) { c.fillStyle = f.kind === 2 ? color.forest : f.kind ? color.crop2 : color.field; c.fill(f.path); }
-    if (s >= 0.24) this.paintBlocks(c, s, color, this.blocks.query(x0, z0, x1, z1));
+    c.lineCap = c.lineJoin = 'round'; let n = 0;
+    for (const f of this.fields.query(x0, z0, x1, z1)) { c.fillStyle = f.kind === 2 ? color.forest : f.kind ? color.crop2 : color.field; c.fill(f.path); if (++n % FEW === 0) yield; }
+    yield;
+    if (s >= 0.24) { yield* this.paintHouses(c, s, color, x0, z0, x1, z1); yield* this.paintBlocks(c, s, color, this.blocks.query(x0, z0, x1, z1)); yield; }
     this.strokeAll(c, this.water.query(x0, z0, x1, z1), color.water, 2 / s);
-    this.paintRoads(c, s, color, this.roads.query(x0, z0, x1, z1));
+    yield* this.paintRoads(c, s, color, this.roads.query(x0, z0, x1, z1)); yield;
     this.paintRails(c, s, color, this.rails.query(x0, z0, x1, z1));
     if (s >= 0.96) {
       c.fillStyle = color.tree;
       for (const t of this.trees.query(x0 - 4, z0 - 4, x1 + 4, z1 + 4)) { c.beginPath(); c.arc(t[0], -t[1], 2.4 * t[3], 0, 7); c.fill(); }
     }
-    return canvas;
+  }
+
+  /** Real outlines, a handful with one path. */
+  private *paintHouses(c: CanvasRenderingContext2D, s: number, color: MapPalette, x0: number, z0: number, x1: number, z1: number): Generator<undefined> {
+    c.fillStyle = color.building; c.strokeStyle = color.edge; c.lineWidth = 1 / s;
+    let n = 0; const ink = (): void => { c.fill(); if (s >= 0.96) c.stroke(); };
+    c.beginPath();
+    for (const i of this.houses.query(x0 - HOUSE, z0 - HOUSE, x1 + HOUSE, z1 + HOUSE)) {
+      const hx = this.homes.x(i), hz = -this.homes.y(i);
+      if (hx < x0 - HOUSE || hx > x1 + HOUSE || hz < z0 - HOUSE || hz > z1 + HOUSE) continue;
+      const { pts } = this.homes.at(i); let l = Infinity, r = -Infinity, u = Infinity, d = -Infinity;
+      for (const [x, y] of pts) { l = Math.min(l, x); r = Math.max(r, x); u = Math.min(u, -y); d = Math.max(d, -y); }
+      if (r < x0 || l > x1 || d < z0 || u > z1) continue;
+      pts.forEach(([x, y], k) => { if (k) c.lineTo(x, -y); else c.moveTo(x, -y); }); c.closePath();
+      if (++n % HANDFUL === 0) { ink(); yield; c.beginPath(); }
+    }
+    ink(); yield;
   }
 
   /** True outlines: the lot of a landmark first, then the masses that stand on it. */
-  private paintBlocks(c: CanvasRenderingContext2D, s: number, color: MapPalette, blocks: Iterable<Block>): void {
-    const base = c.getTransform();
+  private *paintBlocks(c: CanvasRenderingContext2D, s: number, color: MapPalette, blocks: Iterable<Block>): Generator<undefined> {
+    const base = c.getTransform(); let n = 0;
     c.strokeStyle = color.edge; c.lineWidth = 1 / s;
     const box = ([x, y, w, d]: number[]): void => { c.fillRect(x!, -y! - d!, w!, d!); if (s >= 0.96) c.strokeRect(x!, -y! - d!, w!, d!); };
     for (const { row, shop, landmark, shape } of blocks) {
@@ -159,6 +209,7 @@ export class MapTiles {
       c.scale(row[3], row[3]);
       c.fillStyle = landmark && shape.rooms.length ? color.lot : shop ? color.shop : color.building;
       box(shape.lot);
+      if (++n % FEW === 0) yield;
       if (!landmark) continue;
       c.fillStyle = color.shop;
       for (const r of shape.rooms) box(r);
@@ -180,7 +231,8 @@ export class MapTiles {
     c.setLineDash([]); c.lineCap = 'round';
   }
 
-  private paintRoads(c: CanvasRenderingContext2D, scale: number, color: MapPalette, shapes: ReadonlySet<Shape>): void {
+  private *paintRoads(c: CanvasRenderingContext2D, scale: number, color: MapPalette, shapes: ReadonlySet<Shape>): Generator<undefined> {
+    let n = 0;
     const sorted = [...shapes].filter((r) => r.kind > 0 || scale > 0.2).sort((a, b) => a.kind - b.kind);
     const width = (r: Shape): number => Math.max(r.width * (r.kind > 1 ? 1.15 : 0.9), [0.5, 0.8, 2, 3, 3.6][r.kind]! / scale);
     // All edges first, so that streets join without a line across the junction.
@@ -189,14 +241,14 @@ export class MapTiles {
         if (r.kind < 2 && scale < 0.2) continue;
         c.strokeStyle = r.kind === 4 ? color.trunkEdge : r.kind > 1 ? color.mainEdge : color.casing;
         c.lineWidth = width(r) + (r.kind > 1 ? 2.2 : 1.6) / scale;
-        c.stroke(r.path);
+        c.stroke(r.path); if (++n % FEW === 0) yield;
       }
     }
     for (const r of sorted) {
       // Far out, white streets on pale ground would vanish: draw them in the edge colour.
       c.strokeStyle = r.kind === 4 ? color.trunk : r.kind > 1 ? color.main : scale < 0.2 ? color.casing : color.road;
       c.lineWidth = width(r);
-      c.stroke(r.path);
+      c.stroke(r.path); if (++n % FEW === 0) yield;
     }
   }
 }

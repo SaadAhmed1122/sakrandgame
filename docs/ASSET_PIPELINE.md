@@ -11,7 +11,7 @@ How models, textures and interface art get from their source into the browser, w
 | Young man of the story | `scripts/tools/make_young_skin.py`, then `node scripts/tools/make_young.mjs`; needs `CHAR_player.glb` and `CHAR_man_a.glb` | `T_SkinYoung_*.png`, `CHAR_player_young.glb` |
 | Clouds | `Blender -b --python scripts/tools/make_sky.py`; downloads to `build/skies` | `game/assets/textures/T_Sky.png` |
 | Photographed surface | `.venv/bin/python scripts/tools/make_scans.py [layer]`; downloads to `build/scans` | `game/assets/textures/T_<Layer>_*.png` |
-| Map | `scripts/data/compile_city.py`, then `scripts/data/place_home.py` for the family home and `place_lane.py` for its lane | `game/data/city.json` |
+| Map | `scripts/data/compile_city.py`, then `scripts/data/place_home.py` for the family home, `place_lane.py` for its lane and `real_houses.py` for houses with real outlines; the outlines are in `reference/map-data/sakrand-buildings.json` | `game/data/city.json` |
 | Pack | `node scripts/build_assets.mjs [--only=tex,geo,city]` | `public/assets` |
 | Load | `src/render/assetPack.ts`, `textures.ts` | geometry and one texture array |
 
@@ -291,3 +291,94 @@ The first figure of the published version is the first run of the session, which
 | Covered bazaar at night | 45.2, 46.0, 48.0, 45.8: mean 46.3 | 45.0, 49.2, 48.8, 46.8: mean 47.5 |
 
 The difference is within chance: the full bazaar is as fast as the one before. The phone was warm (28 C) and slower than in the first session, so only figures of one session can be compared.
+
+**Houses with real outlines (D83)**, the same budget phone, low level, 1 January 2027: the same program with the published map and with the new one, by turns, four walks of five seconds each after one round to warm up, at fixed sharpness. Pictures a second (the phone shows at most 60), with lowest and highest walk, and typical draw calls / triangles:
+
+| Walk through the old quarter | Published map | Real outlines |
+|---|---|---|
+| Densest lane by day | 53.9 (49 to 57), 112 / 180 k | 55.0 (49 to 59), 102 / 202 k |
+| Lane with shops by day | 59.5 (59 to 60), 100 / 146 k | 59.5 (59 to 60), 94 / 167 k |
+| Southern lane by day | 59.2 (58 to 60), 100 / 143 k | 60.0 (60 to 60), 83 / 167 k |
+| Lane with shops at night | 56.9 (55 to 59), 104 / 148 k | 59.7 (59 to 60), 95 / 164 k |
+
+It runs as fast as before. One of the four measurements in the densest lane showed 214 k triangles, just above the budget of 210 k. Joining the outlines had left 1,400 wall pieces shorter than 30 cm; `smooth` in `real_houses.py` removes most of them, and a plain copy of every house is drawn far away and in the shadow map. Before both steps that lane showed up to 237 k.
+
+**The whole town with real outlines (D84)**, on a computer (Chrome, `tests/perf/profile.mjs`), 1 January 2027, published map and new map. Typical draw calls / thousand triangles, and the highest single picture in brackets:
+
+| Scene | Low, as a phone: published | Low: new | Medium: published | Medium: new | High: published | High: new |
+|---|---|---|---|---|---|---|
+| Walk through the bazaar | 122 / 182 (149 / 205) | 124 / 180 (154 / 202) | 181 / 270 (187 / 294) | 197 / 315 (204 / 353) | 286 / 1,218 (288 / 1,289) | 296 / 1,231 (300 / 1,367) |
+| Station | 111 / 163 (136 / 176) | 115 / 150 (146 / 162) | 174 / 265 (174 / 265) | 175 / 221 (176 / 221) | 256 / 668 (257 / 675) | 293 / 592 (293 / 592) |
+| Night | 110 / 150 (112 / 152) | 117 / 141 (118 / 141) | 182 / 255 (183 / 257) | 184 / 220 (184 / 220) | 397 / 959 (403 / 987) | 407 / 777 (409 / 785) |
+
+Textures did not change. Shapes take 6 to 16 MB more, the map file 1.2 MB more before packing (0.4 MB more to download), and the game starts 0.1 to 0.3 seconds later. Rain, dust and night on the high level passed their budget of draw calls before this change and still do.
+
+The edge of a square of houses is a number per level (`houseTile`): small squares draw fewer houses that nobody sees, large ones need fewer draw calls. Over 60 streets of the town on the low level, thousand triangles on average / highest, and draw calls on average: published map 126 / 187 and 101, squares of 110 m 149 / 233 and 95, squares of 60 m 131 / 205 and 100.
+
+On the phone (vivo V2310, low level, sharpness fixed, by turns, two rounds each), 1 January 2027, **with squares of 110 m, before they became smaller**. Pictures per second, published map and new map:
+
+| Scene | Published | New |
+|---|---|---|
+| Old quarter, day | 56.2, 57.7 | 50.5, 54.2 |
+| Hussain lane, day | 58.7, 56.0 | 51.2, 56.0 |
+| Hospital lane, day | 60.0, 59.7 | 59.0, 59.2 |
+| Shop lane, night | 60.0, 60.0 | 57.5, 58.2 |
+| Ride at 72 km/h, day | 59.8, 58.6 | 58.9, 58.6 |
+
+One picture out of about 3,000 took longer than 50 ms. The menu appeared after 3.7 instead of 2.9 seconds. The smaller squares were measured together with D85, see below.
+
+**The real places on Main Road (D85)**, on a computer (Chrome), 1 January 2027. The scenes of the table above cost the same as before. On Main Road itself, the published game and the new one (D84 and D85 together) at the same 24 points looking both ways, average and highest picture:
+
+| | Published: draw calls | New | Published: thousand triangles | New |
+|---|---|---|---|---|
+| Low, day | 109 (135) | 116 (138) | 146 (199) | 157 (209) |
+| Low, night | 112 (138) | 118 (142) | 142 (199) | 151 (209) |
+| Medium, day | 168 (217) | 182 (234) | 241 (327) | 258 (362) |
+| Medium, night | 168 (216) | 184 (235) | 232 (318) | 250 (349) |
+
+People and traffic differ from run to run, and with them the highest picture: on the low level another run reached 213, on medium 371.
+
+On the phone (vivo V2310, low level, sharpness fixed, 26 C), published game and new one (D84 and D85, squares of 60 m) by turns, two rounds each after a warm-up round. Pictures per second:
+
+| Scene | Published | New |
+|---|---|---|
+| Old quarter, day | 52.7, 57.2 | 50.0, 53.2 |
+| Hussain lane, day | 59.7, 55.5 | 58.7, 55.7 |
+| Main Road market, day | 59.0, 57.0 | 55.2, 53.2 |
+| Main Road market, night | 54.8, 51.2 | 48.2, 49.7 |
+| Ride at 72 km/h, day | 59.7, 59.5 | 54.3, 54.5 |
+
+The new town is 3 to 5 pictures a second slower, except in Hussain lane. Few pictures took longer than 50 ms: three on the two rides together, none elsewhere. The menu appeared after 3.5 instead of 2.9 seconds. The time goes into preparing the picture, 8.3 to 9.1 ms instead of 7.0 to 8.2: about 115 draw calls for the many kinds of shops and props, and about 18 more for the houses. The ride follows the shortest way, which is a different one on each map.
+
+**Joined simple forms (D86)**, on a computer, 1 January 2027. The same frozen views from 14 places on every level, before and after: at most 0.2 percent of the pixels differ, nearly all of them twinkling stars, and shadows that were missing before at the edge of the shadow map. Main Road, the same 24 points, average and highest:
+
+| | Published: draw calls | D86 | Published: thousand triangles | D86 |
+|---|---|---|---|---|
+| Low, day | 108 (126) | 76 (95) | 145 (190) | 138 (199) |
+| Low, night | 110 (131) | 78 (99) | 141 (191) | 132 (200) |
+| Medium, day | 169 (220) | about 140 (175) | 241 (341) | about 248 (360) |
+
+Typical and highest draw calls of `tests/perf/profile.mjs` on the walk through the bazaar: low 85 (103) instead of 125 (155), medium 158 (164) instead of 206 (212), high 228 (230) instead of 292 (295). Triangles: low 170 (212), medium 337 (343), high 1,282 (1,397) thousand. Rain, dust and night on high now stay within their budget with 288 to 298 calls.
+
+Time of the program for one picture, low level, processor slowed down six times, by turns:
+
+| | Published | D85 | D86 |
+|---|---|---|---|
+| Main Road market, walking | 6.1 to 6.4 ms | 6.6 ms | 5.0 to 5.3 ms |
+| Old quarter, walking | 6.0 ms | 5.8 to 5.9 ms | 4.2 to 4.4 ms |
+| Ride at 72 km/h, average | 5.6 ms | 6.5 ms | 5.3 ms |
+| Ride at 72 km/h, longest picture | 12.7 ms | 68.5 ms | 12.6 ms |
+
+The longest picture of D85 was the small map painting hundreds of new houses at once. No shader is built after the game has started any more.
+
+On the phone (vivo V2310, low level, sharpness fixed, 26 C), published game and D86 by turns, two rounds each after one warm-up round with the published game:
+
+| Scene | Pictures per second: published | D86 | Program, ms per picture: published | D86 | Draw calls: published | D86 |
+|---|---|---|---|---|---|---|
+| Old quarter, day | 55.0, 50.0 | 59.0, 58.2 | 7.9, 8.3 | 6.8, 6.6 | 111 | 79 to 82 |
+| Hussain lane, day | 50.5, 59.2 | 59.5, 59.7 | 7.9, 7.5 | 6.3, 6.1 | 112 to 114 | 78 to 80 |
+| Main Road market, day | 60.0, 57.7 | 55.7, 60.0 | 6.4, 7.6 | 6.4, 6.0 | 103 to 106 | 85 to 90 |
+| Main Road market, night | 54.7, 50.0 | 46.4, 54.5 | 7.5, 7.4 | 7.8, 6.1 | 108 to 110 | 87 to 92 |
+| Ride at 72 km/h, day | 59.7, 59.8 | 59.6, 59.4 | 6.8, 6.8 | 6.1, 6.7 | 97 to 99 | 75 to 81 |
+
+The quarter and the lane are faster than in the published game, Main Road and the ride about equal. In the night round with 46.4 the player was stopped after 15.5 m and one picture took 161 ms. The published game showed the same in its warm-up round (211 ms, 15.8 m). Seven repeats of that walk and four falls on a computer did not show it, so the cause is not known. The menu appeared after 3.7 and 4.1 seconds, in the published game after 2.8 and 2.9: the solid walls of 17,570 houses and the first houses nearby are made at the start.

@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
-import { CAPS } from '../../src/data/balance';
+import { CAPS, VEHICLES } from '../../src/data/balance';
+import { Parked } from '../../src/gameplay/parked';
 import { makeSim, moveTo, quiet, run } from './helpers';
 
-const PLACES = ['sabzi_mandi', 'station', 'cng_five_star'];
+const PLACES = ['sabzi_mandi', 'station', 'cng_five_star', 'cinema_chowk'];
 
 test.each(PLACES)('five minutes of traffic at %s stay sane', { timeout: 120_000 }, (place) => {
   const rig = quiet(makeSim({ seed: 5 })), w = rig.sim.world, at = w.places.stand(place);
@@ -33,6 +34,13 @@ test.each(PLACES)('five minutes of traffic at %s stay sane', { timeout: 120_000 
   expect(moving / samples).toBeGreaterThan(0.6);
   expect(off / samples).toBeLessThan(0.01);
   expect(worstJam).toBeLessThanOrEqual(3);
+});
+
+test('parked vehicles leave every lane open, also where streets meet', () => {
+  const w = makeSim({ seed: 5 }).sim.world, spots = new Parked(w).spots.filter((s) => !s.queue);
+  expect(spots.length).toBeGreaterThan(45);
+  // Negative: metres of the vehicle's inner side that stand on a road.
+  for (const s of spots) expect(w.city.roadEdge(s.x, s.z) - VEHICLES[s.type].width / 2, `${s.type} at ${s.x.toFixed(0)}, ${(-s.z).toFixed(0)}`).toBeGreaterThanOrEqual(-1.11);
 });
 
 test('people stay out of buildings', { timeout: 60_000 }, () => {

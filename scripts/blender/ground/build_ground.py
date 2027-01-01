@@ -2,17 +2,20 @@
 
 Run: Blender -b --python scripts/blender/ground/build_ground.py
 Materials (textures are assigned by name in Godot; UV unit = 1 m):
- M_Dirt M_FieldSoil M_RoadAsphalt M_RoadBrick M_RoadDirt M_Paint M_Water M_Concrete M_Ballast M_Rail M_Pavement M_Kerb
+ M_Dirt M_FieldSoil M_RoadAsphalt M_RoadBrick M_RoadBlocks M_RoadDirt M_Paint M_Water M_Concrete M_Ballast M_Rail M_Pavement M_Kerb
+ M_FlyAjrak M_FlyFlowers M_WallBlue: the painted flyover
 Road vertex colour red: 1 at the centre, 0 at the frayed edge (shader blends to dust there).
 """
 import bpy, json, math, sys
 from collections import defaultdict
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 from clean_save import save_blend  # noqa: E402
+import street_parts as parts  # noqa: E402
 R = Path(__file__).resolve().parents[3]; D = json.loads((R / "game/data/city.json").read_text())
 TILE = 1024.0
-COL = dict(M_Dirt=(.68,.56,.38), M_FieldSoil=(.42,.31,.2), M_RoadAsphalt=(.16,.16,.16), M_RoadBrick=(.5,.4,.3), M_RoadDirt=(.62,.5,.34), M_Paint=(.9,.88,.8), M_Water=(.2,.33,.3), M_Concrete=(.55,.52,.47), M_Ballast=(.35,.31,.27), M_Rail=(.3,.2,.15), M_Pavement=(.55,.45,.36), M_Kerb=(.6,.5,.2))
+COL = dict(M_Dirt=(.68,.56,.38), M_FieldSoil=(.42,.31,.2), M_RoadAsphalt=(.16,.16,.16), M_RoadBrick=(.5,.4,.3), M_RoadDirt=(.62,.5,.34), M_Paint=(.9,.88,.8), M_Water=(.2,.33,.3), M_Concrete=(.55,.52,.47), M_Ballast=(.35,.31,.27), M_Rail=(.3,.2,.15), M_Pavement=(.55,.45,.36), M_Kerb=(.6,.5,.2),
+           M_RoadBlocks=(.5,.5,.48), M_FlyAjrak=(.4,.08,.1), M_FlyFlowers=(.2,.35,.7), M_WallBlue=(.6,.78,.86))
 buf = defaultdict(lambda: ([], [], [], []))   # (tile, mat) -> verts, faces, uvs, colours
 
 
@@ -121,11 +124,13 @@ def main():
         if f["crop"] != "forest": quad("M_FieldSoil", [(p[0], p[1], .012) for p in f["poly"]] if area(f["poly"]) > 0 else [(p[0], p[1], .012) for p in reversed(f["poly"])])
     Z = dict(track=.014, service=.016, residential=.018, living_street=.019, unclassified=.017, tertiary=.030, secondary=.034, primary=.038, primary_link=.036, trunk=.042, trunk_link=.040)
     deg = defaultdict(list); paved = road_near("asphalt"); crossed = road_near(pad=1.6); lane = road_near("asphalt", .25)
+    gates = D["instances"]["LANDMARK_TownCommitteeGate"]; drive = lambda x, y: any(math.dist((x, y), g[:2]) < 6.5 for g in gates)     # no kerb across the way in
     for r in D["roads"]:
         P, w, c = r["pts"], r["width"], r["cls"]; h = w / 2; z = Z[c]; asp = r["surface"] == "asphalt"
         if len(P) < 2: continue
-        mat = "M_RoadAsphalt" if asp else "M_RoadBrick" if r["surface"] == "brick" else "M_RoadDirt"
-        e = .9 if asp else .5
+        blocks = r["surface"] == "brick" and c in ("tertiary", "secondary")            # a whole street of concrete blocks, up to the shop steps
+        mat = "M_RoadAsphalt" if asp else "M_RoadBlocks" if blocks else "M_RoadBrick" if r["surface"] == "brick" else "M_RoadDirt"
+        e = .9 if asp else 2.5 if blocks else .5
         offs, mine = [h + e, h - .3, 0, -h + .3, -h - e], lambda x, y, r=r: paved(x, y, r)
         fine = split(P, 6) if asp else P
         near = [tuple(mine(p[0] + n[0] * o, p[1] + n[1] * o) for o in (offs[0], offs[-1])) for p, n in zip(fine, normals(fine))] if asp else []
@@ -137,15 +142,15 @@ def main():
         raised = any(p[2] > .15 for p in P)
         town = asp and not raised and all(math.hypot(p[0], p[1] - 100) < 1100 for p in P)
         if town and c in ("tertiary", "secondary", "primary"):
-            for sg in (1, -1):
+            for sg in (1,) if r.get("divided") else (1, -1):                           # the divider is on the right
                 o = [h + 2.5, h + .75] if sg > 0 else [-h - .75, -h - 2.5]; ribbon("M_Pavement", P, o, .02, [0, 1] if sg > 0 else [1, 0])
         if c == "trunk" and not raised: kerb(P, -h - .3, z, lambda x, y, r=r: not lane(x, y, r))                       # the strip between the carriageways
-        if town and c in ("secondary", "primary"):
-            for sg in (1, -1): kerb(P, sg * (h + .55), z, lambda x, y, r=r: not crossed(x, y, r))
+        if town and c in ("secondary", "primary") and not r.get("divided"):
+            for sg in (1, -1): kerb(P, sg * (h + .55), z, lambda x, y, r=r: not crossed(x, y, r) and not drive(x, y))
         if c in ("trunk", "trunk_link", "primary"):
             for o in (h - .45, -h + .45): ribbon("M_Paint", P, [o + .07, o - .07], z + .012)
         if c == "trunk": dashes(P, 1.75, z + .012); dashes(P, -1.75, z + .012)
-        elif c in ("primary", "secondary", "tertiary"): dashes(P, 0, z + .012)
+        elif c in ("primary", "secondary", "tertiary") and not blocks and not r.get("divided"): dashes(P, 0, z + .012)
         if raised:   # embankment walls, parapets and bridge deck
             N = normals(P)
             for i in range(len(P) - 1):
@@ -157,9 +162,15 @@ def main():
                     L = math.dist(a[:2], b[:2]); uv = [(0, lo[0]), (L, lo[1]), (L, hi[1]), (0, hi[0])]
                     out = [(*q2[0], lo[0]), (*q2[1], lo[1]), (*q2[1], hi[1]), (*q2[0], hi[0])]; inn = [(*q[0], lo[0]), (*q[1], lo[1]), (*q[1], hi[1]), (*q[0], hi[0])]
                     top = [(*q[0], hi[0]), (*q[1], hi[1]), (*q2[1], hi[1]), (*q2[0], hi[0])]
-                    quad("M_Concrete", out if sg < 0 else out[::-1], uv if sg < 0 else uv[::-1]); quad("M_Concrete", inn[::-1] if sg < 0 else inn, uv[::-1] if sg < 0 else uv); quad("M_Concrete", top[::-1] if sg > 0 else top)
+                    fly = r["bridge"]; quad("M_FlyAjrak" if fly else "M_Concrete", out if sg < 0 else out[::-1], uv if sg < 0 else uv[::-1])
+                    if min(a[2], b[2]) > .8: parts.flowers(*[(*q_, p_[2]) for q_, p_ in (zip(q, (a, b)) if sg > 0 else zip(q[::-1], (b, a)))], .12, .78, lambda m, p, t: quad(m, [(x - n[0] * sg * .015, y - n[1] * sg * .015, k) for (x, y, k), n in zip(p, [N[i]] * 4)], t))
+                    quad("M_Paint" if fly or min(a[2], b[2]) > .8 else "M_Concrete", inn[::-1] if sg < 0 else inn, uv[::-1] if sg < 0 else uv); quad("M_Concrete", top[::-1] if sg > 0 else top)
                 if r["bridge"]:
                     k = h + e + .3; und = [(a[0] + N[i][0] * k, a[1] + N[i][1] * k, a[2] - .9), (b[0] + N[i + 1][0] * k, b[1] + N[i + 1][1] * k, b[2] - .9), (b[0] - N[i + 1][0] * k, b[1] - N[i + 1][1] * k, b[2] - .9), (a[0] - N[i][0] * k, a[1] - N[i][1] * k, a[2] - .9)]; quad("M_Concrete", und)
+                    L = math.dist(a[:2], b[:2]); u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+                    if i == 0: parts.end_wall(a, u, k, quad)
+                    if i == len(P) - 2: parts.end_wall(b, (-u[0], -u[1]), k, quad)
+    parts.dividers(D["dividers"], quad); parts.piers(D["piers"], quad)
     # rounded junctions
     for (x, y), l in deg.items():
         if len(l) < 2: continue

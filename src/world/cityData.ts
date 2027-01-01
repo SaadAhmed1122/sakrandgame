@@ -2,6 +2,8 @@ import type { CityJson, CityService, Language, PlaceData, RoadData, Vec3 } from 
 import { clamp, degToYaw, lerp } from '../core/contracts';
 import { SegmentGrid } from './segmentGrid';
 
+/** Metres beside a carriageway of a divided road that are paved too: half of the strip in the middle, which is open where there is no divider. */
+const MIDDLE = 0.25;
 const LANDMARK_FRONT = 3;
 const ROAD_PAD = 30;
 /** Canal bank cross-section [distance beyond half width, height]; matches build_ground.py. */
@@ -19,6 +21,8 @@ class City implements CityService {
   private readonly lots = new Set<string>();
   private readonly roads = new SegmentGrid(ROAD_PAD);
   private readonly roadSegs: RoadSeg[] = [];
+  /** Half the paved width of every road segment. */
+  private readonly paved: number[] = [];
   private readonly raised = new SegmentGrid(12);
   private readonly raisedSegs: RoadSeg[] = [];
   private readonly canals = new SegmentGrid(12);
@@ -95,21 +99,20 @@ class City implements CityService {
   }
 
   surfaceAt(x: number, z: number): 'asphalt' | 'brick' | 'dirt' | 'field' | 'water' {
-    const h = this.roads.nearest(x, z);
-    if (h.index >= 0) { const r = this.roadSegs[h.index]!.road; if (h.dist <= r.width / 2) return r.surface; }
+    // The nearest edge, not the nearest middle line: beside a narrow side street the wide road goes on.
+    const h = this.roads.nearest(x, z, undefined, this.paved);
+    if (h.index >= 0 && h.dist <= 0) return this.roadSegs[h.index]!.road.surface;
     if (this.isWater(x, z)) return 'water';
     for (const f of this.fieldCells.get(cell(x, z)) ?? []) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) return 'field';
     return 'dirt';
   }
 
   roadEdge(x: number, z: number): number {
-    const h = this.roads.nearest(x, z);
-    return h.index < 0 ? Infinity : h.dist - this.roadSegs[h.index]!.road.width / 2;
+    return this.roads.nearest(x, z, undefined, this.paved).dist;
   }
 
   private onRoad(x: number, z: number, pad: number): boolean {
-    const h = this.roads.nearest(x, z);
-    return h.index >= 0 && h.dist <= this.roadSegs[h.index]!.road.width / 2 + pad;
+    return this.roads.nearest(x, z, undefined, this.paved).dist <= pad;
   }
 
   private bankHeight(x: number, z: number): number {
@@ -147,7 +150,7 @@ class City implements CityService {
     for (const road of this.json.roads) {
       for (let i = 1; i < road.pts.length; i++) {
         const a = road.pts[i - 1]!, b = road.pts[i]!, seg = { road, z0: a[2], z1: b[2] };
-        this.roads.add(a[0], -a[1], b[0], -b[1]); this.roadSegs.push(seg);
+        this.roads.add(a[0], -a[1], b[0], -b[1]); this.roadSegs.push(seg); this.paved.push(seg.road.width / 2 + (seg.road.divided ? MIDDLE : 0));
         if (a[2] > 0.02 || b[2] > 0.02) { this.raised.add(a[0], -a[1], b[0], -b[1]); this.raisedSegs.push(seg); }
       }
     }

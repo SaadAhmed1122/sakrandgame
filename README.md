@@ -122,9 +122,9 @@ The simulation knows nothing about Three.js or the page, so a bot can play every
 
 ## How real data is used
 
-- Roads, canals, the railway and named places come from OpenStreetMap (`scripts/data/compile_city.py` turns them into `game/data/city.json`): 726 roads and 42 places.
+- Roads, canals, the railway and named places come from OpenStreetMap (`scripts/data/compile_city.py` turns them into `game/data/city.json`): 737 roads and 42 places. Cinema Chowk, the Town Committee gate, the divider of Main Road and the paintings on the flyover follow street pictures.
 - 129 real shops, offices, banks, schools and mosques stand at or near their real position, half of them within 7 m, the farthest 89 m away (`scripts/data/shops.txt`). Names and approximate positions were read from public map listings; the buildings, logos and people are invented.
-- The other shops (about 7,400) and the houses (about 18,170) are generated along the real streets and are invented.
+- The houses (about 17,500) have the position, size and shape of real ones, from outlines that a computer traced from aerial pictures. Their heights, colours, doors, windows and yards are invented, and so are the other shops (about 3,900).
 - The roofed bazaar lanes, Qingqi rows, vegetable carts, paving work and highway signs follow videos of the town, which were studied and not copied.
 - Landmarks were modelled from the reference photos. The photos themselves are not used as textures. Parts that no photo shows are invented, such as the inside layout of the hospital and mill.
 

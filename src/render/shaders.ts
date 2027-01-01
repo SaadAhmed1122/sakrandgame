@@ -24,6 +24,13 @@ ${COMMON_UNIFORMS}
 #ifdef COVER
 uniform float uReach;
 #endif
+// joinedForms.ts: many things in one mesh, already at their place. aSpot: where each stands, from and up to which distance it is drawn (negative: shorter on a slow device).
+#ifdef JOINED
+attribute vec4 aSpot; uniform vec3 uSpot;
+#define ROOT aSpot.xy
+#else
+#define ROOT instanceMatrix[3].xz
+#endif
 #ifdef ANIMATED
 attribute vec4 aJoint; attribute vec4 aWeight; attribute vec4 aAnim;
 varying vec3 vRest;
@@ -87,9 +94,9 @@ vCol = aCol.rgb * aCol.rgb * 2.;
 	else if (kind == 14) vTint = wallTint(v * 5 + 1);
 	else if (kind == 15) vTint = mix(vec3(1.), wallTint(v * 5 + 1) * 1.25, .5);
 	else if (kind == 10 || kind == 11 || kind == 24) { vec3 c = unpackRgb(aInst.z); vTint = c * c; }
-	#ifdef USE_INSTANCING
+	#if defined(USE_INSTANCING) || defined(JOINED)
 	if (kind == 16) { // animals: uv.x follows the head, uv.y the tail
-		float ph = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.23))) * 43758.5) * 6.28;
+		float ph = fract(sin(dot(ROOT, vec2(12.98, 78.23))) * 43758.5) * 6.28;
 		float low = smoothstep(-.2, .7, sin(uTime * .23 + ph)) * .13, nod = sin(uTime * 1.1 + ph * 2.) * .018;
 		transformed.y -= uv.x * uv.x * (low - nod); transformed.x += uv.x * sin(uTime * .41 + ph * 3.) * .08 + uv.y * sin(uTime * 2.6 + ph) * .1;
 		vTint = v == 0 ? vec3(1.) : v == 1 ? vec3(.36, .17, .075) : v == 2 ? vec3(.06, .05, .045) : vec3(.66, .43, .23);
@@ -97,10 +104,15 @@ vCol = aCol.rgb * aCol.rgb * 2.;
 	#endif
 	#ifdef FOLIAGE
 	if (kind == 12) {
-		vec3 o = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz; float h = min(max(position.y, 0.), 6.);
+		#ifdef JOINED
+		vec3 o = position;
+		#else
+		vec3 o = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz;
+		#endif
+		float h = min(max(position.y, 0.), 6.);
 		transformed.x += sin(uTime * 1.7 + o.x * .6 + o.z * .4) * .014 * h * (.35 + uWind * 1.6);
 		transformed.z += cos(uTime * 1.3 + o.z * .7) * .01 * h * (.35 + uWind * 1.6);
-		vTint = mix(vec3(.8,.86,.78), vec3(1.14,1.05,.86), fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.23))) * 43758.5));
+		vTint = mix(vec3(.8,.86,.78), vec3(1.14,1.05,.86), fract(sin(dot(ROOT, vec2(12.98, 78.23))) * 43758.5));
 	}
 	#endif
 	#ifdef COVER
@@ -118,6 +130,9 @@ vCol = aCol.rgb * aCol.rgb * 2.;
 	#endif
 	if (kind == 2) transformed.z += sin(uTime * 2.3 + position.x * 1.4 + aInst.x) * .12 * (.3 + uWind);
 }
+#ifdef JOINED
+{ float away = distance(ROOT, uSpot.xy), last = aSpot.w < 0. ? -aSpot.w * uSpot.z : aSpot.w; if (away < aSpot.z * uSpot.z || away > last) transformed = vec3(0.); }
+#endif
 `;
 
 export const VERT_WORLD = /* glsl */ `

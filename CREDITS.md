@@ -2,6 +2,8 @@
 
 **Map data:** © OpenStreetMap contributors, Open Database Licence (ODbL) 1.0, <https://www.openstreetmap.org/copyright>. `game/data/city.json` and `public/assets/city.json` are derived from it and stay under the ODbL.
 
+**House outlines** in the whole town: [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), [Community Data License Agreement, Permissive, Version 2.0](https://cdla.dev/permissive-2-0/) (the full text is at that address). Changes: cut out for Sakrand, moved into the game's coordinates, simplified, cut around lanes, shops and landmarks, large blocks divided, openings for small shops. Heights, colours, doors, windows, yards and the names of those shops are invented.
+
 **Loading screen photos** (Wikimedia Commons; cropped, resized and converted to WebP; the edited versions keep the same licences):
 
 | File | Subject | Author | Licence |
